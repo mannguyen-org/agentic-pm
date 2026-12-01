@@ -22,9 +22,10 @@
 - **Phụ thuộc:** —
 - **Các bước:**
   - [x] Tạo user deploy, tắt SSH password, bật UFW + fail2ban, timezone OS Asia/Ho_Chi_Minh (`infra/vps/bootstrap.sh`)
-  - [ ] Xoá entry `server-b` trùng lặp trong Coolify, thu hồi key `server-b`
-  - [ ] Kiểm tra UFW không chặn dịch vụ đang chạy trên host
-  - [ ] Timezone Asia/Ho_Chi_Minh cho server `localhost` và instance trong Coolify
+  - [x] Xoá entry `server-b` trùng lặp trong Coolify, thu hồi key `server-b`
+  - [x] Kiểm tra UFW không chặn dịch vụ đang chạy trên host
+  - [x] Timezone Asia/Ho_Chi_Minh cho server `localhost` và instance trong Coolify
+  - [x] Chặn port Coolify 8000/6001/6002 từ Internet (firewall Hostinger + `infra/vps/docker-user-firewall.sh`)
   - [ ] Đánh giá cấu hình VPS (hiện 2 vCPU / 8 GB), lên kế hoạch nâng ≥ 4 vCPU / 16 GB trước RUN-05
 - **DoD:** `infra/vps/verify.sh` không có FAIL; Coolify chỉ còn server `localhost` (xanh) và chạy được container test
 

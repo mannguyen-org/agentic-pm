@@ -4,6 +4,7 @@
 > Quyết định nền: [ADR-001 · Chạy toàn bộ hệ thống trên 1 VPS](../decisions/ADR-001-single-vps.md).
 > Script: `infra/vps/bootstrap.sh` (harden) và `infra/vps/verify.sh` (kiểm tra).
 > **DoD:** `verify.sh` không có FAIL; Coolify chỉ còn server `localhost` (xanh) và chạy được container test.
+> **Trạng thái 02/12/2026:** DoD đạt. `whoami` chạy trên `localhost`, gọi qua Traefik trả HTTP 200.
 
 Toàn bộ hệ thống (Coolify, Console, API, DB, Redis, MinIO, Agent Runner, app của khách) chạy trên VPS Hostinger hiện có (`srv2208899`). Không có Server B.
 
@@ -19,17 +20,17 @@ Khi cần chạy lại (script chạy lại nhiều lần vẫn an toàn), `COOL
 
 Lúc làm INF-01, chính VPS này đã được thêm vào Coolify lần thứ hai dưới tên `server-b` (cùng SSH host key với `localhost`). Phải bỏ entry này để không deploy nhầm lên đó.
 
-- [ ] Coolify → **Servers → `server-b`**: xác nhận chưa có resource nào chạy trên server này
-- [ ] Mở trang Coolify ở một tab khác để lát nữa kiểm tra lại
-- [ ] `server-b` → **Delete** (chỉ xoá entry trong Coolify, không đụng tới máy)
-- [ ] Ngay sau đó mở `https://coolify.mndev.io` và một app đang chạy: vẫn vào được. Nếu proxy bị dừng: **Servers → `localhost` → Proxy → Start**
-- [ ] Thu hồi key `server-b` trên VPS. Lệnh này chỉ xoá dòng chứa key `server-b`, giữ nguyên "localhost's key" và key của bạn:
+- [x] Coolify → **Servers → `server-b`**: xác nhận chưa có resource nào chạy trên server này
+- [x] Mở trang Coolify ở một tab khác để lát nữa kiểm tra lại
+- [x] `server-b` → **Delete** (chỉ xoá entry trong Coolify, không đụng tới máy)
+- [x] Ngay sau đó mở `https://coolify.mndev.io` và một app đang chạy: vẫn vào được. Nếu proxy bị dừng: **Servers → `localhost` → Proxy → Start**
+- [x] Thu hồi key `server-b` trên VPS. Lệnh này chỉ xoá dòng chứa key `server-b`, giữ nguyên "localhost's key" và key của bạn:
   ```bash
   cp /root/.ssh/authorized_keys /root/.ssh/authorized_keys.bak
   sed -i '/ICk7KWmaYSwVhnnncQ4oGoTIHsPSh6cERessYUjHhkIs/d' /root/.ssh/authorized_keys
   ```
-- [ ] Coolify → **Keys & Tokens → Private Keys → `server-b` → Delete**
-- [ ] Coolify → Servers → `localhost` vẫn **xanh (reachable)**
+- [x] Coolify → **Keys & Tokens → Private Keys → `server-b` → Delete**
+- [x] Coolify → Servers → `localhost` vẫn **xanh (reachable)**
 
 ## 3. Kiểm tra UFW không chặn dịch vụ trên host (~5 phút)
 
@@ -40,7 +41,7 @@ ss -tlnp | grep -v -E 'docker-proxy|127\.0\.0\.1|\[::1\]'
 ```
 
 - [x] Ngoài `sshd` (:22), các dòng còn lại là dịch vụ trên host. Gửi output cho Claude xem có cần mở cổng không. *(02/12: chỉ có sshd và systemd-resolved ở localhost, không cần mở thêm)*
-- [ ] Kiểm tra lại các app đang public vẫn truy cập được.
+- [x] Kiểm tra lại các app đang public vẫn truy cập được.
 
 ## 3b. Chặn port Docker publish ra Internet (~10 phút)
 
@@ -74,14 +75,14 @@ ssh root@187.52.124.179 'bash /root/docker-user-firewall.sh install'
   curl -s -o /dev/null -w "HTTP %{http_code}\n" --max-time 6 http://187.52.124.179:8000
   ```
 - [x] `https://coolify.mndev.io` vẫn đăng nhập được *(02/12: HTTP 302 về trang đăng nhập)*
-- [ ] Mở **Terminal** của một resource trong Coolify: gõ được lệnh (realtime và terminal chạy qua Traefik)
+- [x] Mở **Terminal** của một resource trong Coolify: gõ được lệnh (realtime và terminal chạy qua Traefik)
 - [ ] Nếu Terminal hỏng: `ssh root@187.52.124.179 'BLOCK_TCP_PORTS=8000 bash /root/docker-user-firewall.sh install'` (chỉ chặn 8000), rồi báo Claude
 - Gỡ toàn bộ: `bash /root/docker-user-firewall.sh remove`
 
 ## 4. Timezone trong Coolify (~3 phút)
 
-- [ ] **Servers → `localhost` → Server timezone** = `Asia/Ho_Chi_Minh` → Save (hiện đang là `UTC`)
-- [ ] **Settings → Instance's Timezone** = `Asia/Ho_Chi_Minh`
+- [x] **Servers → `localhost` → Server timezone** = `Asia/Ho_Chi_Minh` → Save (hiện đang là `UTC`)
+- [x] **Settings → Instance's Timezone** = `Asia/Ho_Chi_Minh`
 
 ## 5. Kiểm tra cuối bằng script (~3 phút)
 
@@ -89,17 +90,17 @@ ssh root@187.52.124.179 'bash /root/docker-user-firewall.sh install'
 ssh deploy@187.52.124.179 'sudo bash /root/verify.sh'
 ```
 
-- [ ] Không có dòng `FAIL`
-- [ ] Hai dòng `WARN` sau là **bình thường** trên máy này:
+- [x] Không có dòng `FAIL`
+- [x] Hai dòng `WARN` sau là **bình thường** trên máy này:
   - cấu hình máy dưới mức (2 vCPU / 8 GB), xem bước 7
   - container publish port: Traefik 80/443 và Coolify
 
 ## 6. Container test qua Coolify (DoD, ~10 phút)
 
-- [ ] **Projects → + Add** tên `inf01-smoke` (project tạm)
-- [ ] **+ New → Docker Image** `traefik/whoami:latest`, server **`localhost`**
-- [ ] Không gán domain, không mở port → **Deploy**
-- [ ] Deploy thành công, trạng thái **Running**, chụp màn hình
+- [x] **Projects → + Add** tên `inf01-smoke` (project tạm)
+- [x] **+ New → Docker Image** `traefik/whoami:latest`, server **`localhost`**
+- [x] Không gán domain, không mở port → **Deploy**
+- [x] Deploy thành công, trạng thái **Running**, chụp màn hình
 - [ ] **Xoá** resource và project `inf01-smoke`
 
 ## 7. Dung lượng VPS (quyết định của PM)
