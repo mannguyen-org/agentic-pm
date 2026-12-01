@@ -1,5 +1,5 @@
 flowchart TB
-  subgraph SA["Server A · VPS Hostinger (Coolify)"]
+  subgraph SA["VPS Hostinger duy nhất (Coolify)"]
     direction TB
     TR["Traefik proxy + Let's Encrypt"]
     subgraph P1["Coolify Project: agentic-pm (production)"]
@@ -19,11 +19,11 @@ flowchart TB
       E2["staging"]
       E3["production"]
     end
-  end
-  subgraph SB["Server B · Worker node"]
-    direction LR
-    W["agent-runner × n<br/>Docker Compose"]
-    W2["sandbox network<br/>egress allowlist"]
+    subgraph SB["Agent sandbox · cùng VPS (ADR-001, RUN-05)"]
+      direction LR
+      W["agent-runner × 1<br/>Docker Compose<br/>giới hạn CPU/RAM"]
+      W2["sandbox network<br/>egress allowlist"]
+    end
   end
   BK[("S3 backup off-site")]
   TR --> P1

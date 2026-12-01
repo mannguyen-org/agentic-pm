@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Trạng thái: `todo` · `doing` · `review` · `
 
 | ID | Việc | Mốc | Kế hoạch xong | Trạng thái | Giờ thực tế | Ghi chú |
 |---|---|---|---|---|---|---|
-| INF-01 | Chuẩn bị Server B (worker) | M0 | 07/12/2026 | doing | | Checklist + script ở docs/runbook/INF-01-server-b.md, chờ PM thao tác |
+| INF-01 | Harden VPS (1 máy, ADR-001) | M0 | 07/12/2026 | doing | | Đã bootstrap VPS. Còn: xoá entry server-b, timezone Coolify, container test. Xem docs/runbook/INF-01-harden-vps.md |
 | INF-02 | GitHub org + monorepo | M0 | 09/12/2026 | todo | | |
 | INF-03 | CI GitHub Actions | M0 | 10/12/2026 | todo | | |
 | INF-04 | Coolify project agentic-pm | M0 | 12/12/2026 | todo | | |
@@ -22,7 +22,7 @@ Cập nhật sau mỗi việc. Trạng thái: `todo` · `doing` · `review` · `
 | RUN-02 | Runner skeleton | M1 | 27/12/2026 | todo | | |
 | RUN-03 | Chạy Claude Code headless | M1 | 30/12/2026 | todo | | |
 | RUN-04 | Xử lý kết quả run | M1 | 02/01/2027 | todo | | |
-| RUN-05 | Sandbox & deploy runner lên Server B | M1 | 03/01/2027 | todo | | |
+| RUN-05 | Sandbox runner trên VPS dùng chung | M1 | 03/01/2027 | todo | | |
 | SKL-01 | Repo agentic-pm-skills | M1 | 03/01/2027 | todo | | |
 | GH-03 | Bootstrap repo dự án | M1 | 05/01/2027 | todo | | |
 | SKL-02 | Skill req-clarify (P0) | M1 | 07/01/2027 | todo | | |

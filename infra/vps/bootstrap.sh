@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# INF-01 · Bootstrap Server B (worker node) cho Agentic PM Studio.
+# INF-01 · Harden VPS (máy duy nhất, ADR-001) cho Agentic PM Studio.
 #
 # Chạy bằng root trên Ubuntu 22.04/24.04 mới cài. Chạy lại nhiều lần vẫn an toàn.
-# Hướng dẫn đầy đủ: docs/runbook/INF-01-server-b.md
+# Hướng dẫn đầy đủ: docs/runbook/INF-01-harden-vps.md
 #
 # Biến môi trường:
 #   ADMIN_PUBKEY    (bắt buộc) public key của PM, dùng để đăng nhập user deploy
-#   COOLIFY_PUBKEY  (bắt buộc) public key của Coolify, dùng để đăng nhập root
+#   COOLIFY_PUBKEY  (bắt buộc) public key của Coolify (Keys & Tokens → "localhost's key"), dùng để đăng nhập root
 #   SSH_ALLOW_FROM  (tuỳ chọn) danh sách IP/CIDR được SSH, cách nhau bởi dấu phẩy.
-#                   Để trống = mọi IP. Nếu có giá trị thì PHẢI chứa IP Server A.
+#                   Để trống = mọi IP. Để trống nếu IP của bạn là IP động.
 #   DEPLOY_USER     (tuỳ chọn, mặc định: deploy)
 #   TIMEZONE        (tuỳ chọn, mặc định: Asia/Ho_Chi_Minh)
 set -euo pipefail
@@ -107,7 +107,7 @@ if ! grep -qiE '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config\.d/\*\.conf
 fi
 # Tiền tố 00- để file này được đọc trước 50-cloud-init.conf (sshd lấy giá trị xuất hiện đầu tiên).
 cat > "$SSHD_DROPIN" <<'EOF'
-# Quản lý bởi infra/server-b/bootstrap.sh (INF-01). Không sửa tay.
+# Quản lý bởi infra/vps/bootstrap.sh (INF-01). Không sửa tay.
 PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -195,6 +195,6 @@ cat <<EOF
 
 Bước tiếp theo:
   1. Giữ phiên này. Mở terminal khác thử: ssh ${DEPLOY_USER}@<IP> và sudo whoami
-  2. Thêm server vào Coolify (user root, key server-b) → Validate & Install
+  2. Kiểm tra server localhost trong Coolify vẫn xanh
   3. Chạy: sudo bash /root/verify.sh
 EOF

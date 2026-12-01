@@ -73,9 +73,11 @@ Hình 2.1 – Kiến trúc tổng thể: Control Plane, Agent Plane, Delivery, l
 
 # 3. Triển khai trên Coolify
 
-Hệ thống dùng hai server, cùng được quản lý bởi một instance Coolify. Server A là VPS Hostinger hiện có, chạy control plane và app của khách. Server B là worker node, chỉ chạy Agent Runner. Agent build và test rất tốn CPU/RAM, tách riêng như vậy để không ảnh hưởng tới production.
+> **Cập nhật 02/12/2026 ([ADR-001](../decisions/ADR-001-single-vps.md)):** toàn bộ hệ thống chạy trên **một VPS** (VPS Hostinger hiện có). Không còn Server B: Agent Runner chạy chung host, được cách ly bằng sandbox và giới hạn tài nguyên (RUN-05). Sơ đồ dưới đây giữ nguyên các thành phần, chỉ khác là tất cả nằm trên cùng một máy.
 
-Server A · VPS Hostinger · Coolify master · Traefik + Let's Encrypt
+Hệ thống dùng một VPS do Coolify quản lý (server `localhost`): chạy control plane, Agent Runner và app của khách. Agent build và test rất tốn CPU/RAM, nên runner bị giới hạn tài nguyên để không ảnh hưởng tới production.
+
+VPS Hostinger · Coolify · Traefik + Let's Encrypt
 
 Coolify Project: `agentic-pm` · Environment: production
 
@@ -107,9 +109,9 @@ productionchỉ deploy sau G6
 
 db riêng mỗi envDatabase + backup S3
 
-▲ Runner gọi Orchestrator API, Redis, MinIO, Gitea qua mạng nội bộ / Tailscale ▲
+▲ Runner gọi Orchestrator API, Redis, MinIO qua mạng Docker nội bộ (cùng host) ▲
 
-Server B · Worker node (thêm vào Coolify bằng SSH)
+Agent Runner · cùng VPS, sandbox (RUN-05)
 
 agent-runner × nDocker Compose · replicas
 
@@ -123,7 +125,7 @@ egress allowlistClaude API, Git, npm/pip
 |------------------|---------------------------|-------------------|--------------------------|---------------------|
 | pm-console       | Application (Dockerfile)  | pm.\<domain\>     | —                        | `/api/health`       |
 | orchestrator-api | Application (Dockerfile)  | api.pm.\<domain\> | —                        | `/health`           |
-| agent-runner     | Docker Compose (Server B) | không public      | `/workspaces` (tạm)      | heartbeat lên Redis |
+| agent-runner     | Docker Compose (cùng VPS) | không public      | `/workspaces` (tạm)      | heartbeat lên Redis |
 | hermes-agent     | Application (Dockerfile)  | không public      | `~/.hermes`              | process             |
 | postgres-16      | Database                  | nội bộ            | có · backup S3 hằng ngày | built-in            |
 | redis-7          | Database                  | nội bộ            | có (AOF)                 | built-in            |
@@ -549,7 +551,7 @@ Telegram chỉ dùng để **thông báo**. Mọi phê duyệt làm trên PM Con
 
 | Rủi ro                             | Biện pháp                                                                                                                                                                                                |
 |------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Agent phá hoại hạ tầng             | Runner nằm ở Server B riêng, container không có quyền root, **không mount Docker socket** (integration test dùng service tạm trong compose). Mạng egress chỉ cho phép Claude API, Git, registry npm/pip. |
+| Agent phá hoại hạ tầng             | Runner chạy chung VPS nhưng bị cô lập (ADR-001): network riêng, giới hạn CPU/RAM, container không có quyền root, **không mount Docker socket** (integration test dùng service tạm trong compose). Mạng egress chỉ cho phép Claude API, Git, registry npm/pip. |
 | Prompt injection từ tài liệu khách | Tài liệu khách được coi là dữ liệu, không phải lệnh. Agent không có tool deploy/secrets. Output luôn qua PM duyệt.                                                                                       |
 | Lộ secrets                         | Secrets nằm trong Coolify env, không vào prompt hay repo. Gitleaks chạy trong CI. Token Git riêng từng dự án, giới hạn repo đó.                                                                          |
 | Tự ý deploy production             | Chỉ Orchestrator giữ `COOLIFY_API_TOKEN`. Deploy prod bắt buộc G6 approved, ghi audit.                                                                                                                   |
@@ -566,7 +568,7 @@ Telegram chỉ dùng để **thông báo**. Mọi phê duyệt làm trên PM Con
 | **MVP-1** | 2 tuần    | Orchestrator, Console (Dashboard, Dự án, Review), Runner 1 replica, skill P0–P1, Coolify Scheduled Task, báo cáo Hermes | Từ 1 yêu cầu thật ra được PRD đã duyệt |
 | **MVP-2** | 2 tuần    | P2 thiết kế (C4, ERD, OpenAPI, mock UI preview), consistency-check, Artifact viewer                                     | Mock UI click được trên Coolify        |
 | **MVP-3** | 3 tuần    | P3–P4: TDD, code-review, CI Gitea Actions, preview deployment, Playwright                                               | 3 story merge qua TDD, E2E xanh        |
-| **MVP-4** | 2 tuần    | P5–P6: security pipeline, ops-readiness, release + rollback tự động, Server B                                           | 1 dự án lên production an toàn         |
+| **MVP-4** | 2 tuần    | P5–P6: security pipeline, ops-readiness, release + rollback tự động                                                   | 1 dự án lên production an toàn         |
 
 ## 15.1 KPI theo dõi
 
@@ -584,7 +586,7 @@ Telegram chỉ dùng để **thông báo**. Mọi phê duyệt làm trên PM Con
 |-----|----------------------|-----------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
 | 1   | Git provider         | Gitea tự host · GitHub                              | GitHub nếu muốn dùng Preview Deployments của Coolify qua GitHub App. Gitea nếu cần dữ liệu nội bộ hoàn toàn. |
 | 2   | Runner engine        | Claude Code CLI headless · Claude Agent SDK         | CLI cho MVP, chuyển SDK khi cần hook/quyền chi tiết                                                          |
-| 3   | Server B             | VPS riêng · dùng chung Server A                     | VPS riêng (≥ 4 vCPU, 16 GB RAM)                                                                              |
+| 3   | Server B             | VPS riêng · dùng chung Server A                     | **Đã quyết (02/12/2026): dùng chung 1 VPS**, xem ADR-001. Nâng VPS lên ≥ 4 vCPU / 16 GB RAM trước RUN-05.    |
 | 4   | Workflow engine      | State machine tự viết + BullMQ · Temporal           | Tự viết cho MVP. Temporal khi workflow phức tạp hơn.                                                         |
 | 5   | Câu hỏi cho khách    | PM gửi thủ công · cổng khách hàng trả lời trực tiếp | Thủ công ở MVP, client portal ở V1.1                                                                         |
 | 6   | Model cho từng agent | Theo bảng 1.3                                       | Đo first-pass rate và chi phí rồi điều chỉnh                                                                 |

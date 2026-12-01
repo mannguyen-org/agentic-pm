@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# INF-01 · Kiểm tra Server B sau khi bootstrap. Chạy bằng root: sudo bash verify.sh
+# INF-01 · Kiểm tra VPS sau khi bootstrap. Chạy bằng root: sudo bash verify.sh
 # Không thay đổi gì trên server (trừ việc chạy và xoá container hello-world).
 set -uo pipefail
 
@@ -49,13 +49,13 @@ published=$(docker ps --format '{{.Names}} {{.Ports}}' | grep -E '0\.0\.0\.0:|\[
 if [[ -z "$published" ]]; then
   pass "Không container nào publish port ra Internet"
 else
-  warn "Có container publish port (Docker bỏ qua UFW):"; echo "$published"
+  warn "Container publish port (Docker bỏ qua UFW). Trên VPS dùng chung, Traefik/Coolify publish là bình thường, cần rà các port khác:"; echo "$published"
 fi
 
 echo
 if (( fails == 0 )); then
-  echo "Server B đạt mọi kiểm tra. Còn lại: xác nhận server xanh trong Coolify và deploy thử container (runbook bước 3, 5)."
+  echo "VPS đạt mọi kiểm tra. Còn lại: các bước trong Coolify ở runbook INF-01."
 else
-  echo "$fails kiểm tra FAIL. Xem docs/runbook/INF-01-server-b.md mục 'Khi gặp sự cố'."
+  echo "$fails kiểm tra FAIL. Xem docs/runbook/INF-01-harden-vps.md mục 'Khi gặp sự cố'."
 fi
 exit $(( fails > 0 ))

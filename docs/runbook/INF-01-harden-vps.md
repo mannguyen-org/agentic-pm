@@ -1,0 +1,93 @@
+# INF-01 · Harden VPS (1 máy): checklist
+
+> Việc làm tay. PM tự làm từng bước, đánh dấu `[x]` khi xong.
+> Quyết định nền: [ADR-001 · Chạy toàn bộ hệ thống trên 1 VPS](../decisions/ADR-001-single-vps.md).
+> Script: `infra/vps/bootstrap.sh` (harden) và `infra/vps/verify.sh` (kiểm tra).
+> **DoD:** `verify.sh` không có FAIL; Coolify chỉ còn server `localhost` (xanh) và chạy được container test.
+
+Toàn bộ hệ thống (Coolify, Console, API, DB, Redis, MinIO, Agent Runner, app của khách) chạy trên VPS Hostinger hiện có (`srv2208899`). Không có Server B.
+
+---
+
+## 1. Bootstrap VPS ✅ đã làm 02/12/2026
+
+`bootstrap.sh` đã chạy trên VPS: user `deploy` (chỉ đăng nhập bằng key, sudo), SSH tắt mật khẩu (`PermitRootLogin prohibit-password`), UFW chỉ mở 22, fail2ban, unattended-upgrades, timezone OS `Asia/Ho_Chi_Minh`. Docker đã có sẵn từ Coolify nên script không cài lại.
+
+Khi cần chạy lại (script chạy lại nhiều lần vẫn an toàn), `COOLIFY_PUBKEY` phải là public key của **"localhost's key"** trong Coolify (Keys & Tokens).
+
+## 2. Dọn entry `server-b` trùng lặp (~10 phút)
+
+Lúc làm INF-01, chính VPS này đã được thêm vào Coolify lần thứ hai dưới tên `server-b` (cùng SSH host key với `localhost`). Phải bỏ entry này để không deploy nhầm lên đó.
+
+- [ ] Coolify → **Servers → `server-b`**: xác nhận chưa có resource nào chạy trên server này
+- [ ] Mở trang Coolify ở một tab khác để lát nữa kiểm tra lại
+- [ ] `server-b` → **Delete** (chỉ xoá entry trong Coolify, không đụng tới máy)
+- [ ] Ngay sau đó mở `https://coolify.mndev.io` và một app đang chạy: vẫn vào được. Nếu proxy bị dừng: **Servers → `localhost` → Proxy → Start**
+- [ ] Thu hồi key `server-b` trên VPS. Lệnh này chỉ xoá dòng chứa key `server-b`, giữ nguyên "localhost's key" và key của bạn:
+  ```bash
+  cp /root/.ssh/authorized_keys /root/.ssh/authorized_keys.bak
+  sed -i '/ICk7KWmaYSwVhnnncQ4oGoTIHsPSh6cERessYUjHhkIs/d' /root/.ssh/authorized_keys
+  ```
+- [ ] Coolify → **Keys & Tokens → Private Keys → `server-b` → Delete**
+- [ ] Coolify → Servers → `localhost` vẫn **xanh (reachable)**
+
+## 3. Kiểm tra UFW không chặn dịch vụ trên host (~5 phút)
+
+UFW chỉ mở 22. Các container có publish port (Traefik 80/443, Coolify) **không bị ảnh hưởng** vì Docker bỏ qua UFW. Chỉ các dịch vụ chạy trực tiếp trên host (không qua Docker) mới có thể bị chặn.
+
+```bash
+ss -tlnp | grep -v -E 'docker-proxy|127\.0\.0\.1|\[::1\]'
+```
+
+- [ ] Ngoài `sshd` (:22), các dòng còn lại là dịch vụ trên host. Gửi output cho Claude xem có cần mở cổng không.
+- [ ] Kiểm tra lại các app đang public vẫn truy cập được.
+
+## 4. Timezone trong Coolify (~3 phút)
+
+- [ ] **Servers → `localhost` → Server timezone** = `Asia/Ho_Chi_Minh` → Save (hiện đang là `UTC`)
+- [ ] **Settings → Instance's Timezone** = `Asia/Ho_Chi_Minh`
+
+## 5. Kiểm tra cuối bằng script (~3 phút)
+
+```bash
+ssh deploy@187.52.124.179 'sudo bash /root/verify.sh'
+```
+
+- [ ] Không có dòng `FAIL`
+- [ ] Hai dòng `WARN` sau là **bình thường** trên máy này:
+  - cấu hình máy dưới mức (2 vCPU / 8 GB), xem bước 7
+  - container publish port: Traefik 80/443 và Coolify
+
+## 6. Container test qua Coolify (DoD, ~10 phút)
+
+- [ ] **Projects → + Add** tên `inf01-smoke` (project tạm)
+- [ ] **+ New → Docker Image** `traefik/whoami:latest`, server **`localhost`**
+- [ ] Không gán domain, không mở port → **Deploy**
+- [ ] Deploy thành công, trạng thái **Running**, chụp màn hình
+- [ ] **Xoá** resource và project `inf01-smoke`
+
+## 7. Dung lượng VPS (quyết định của PM)
+
+VPS hiện có **2 vCPU / 8 GB RAM**. ADR-001 đề xuất nâng lên **≥ 4 vCPU / 16 GB** (nâng gói tại chỗ, vẫn 1 máy) **trước RUN-05** (02/01/2027), vì runner sẽ chạy chung với Coolify, DB, MinIO và app của khách.
+
+- [ ] PM quyết định thời điểm nâng gói (không chặn INF-01)
+- [ ] Khi tiện: reboot VPS để nạp kernel mới (Coolify báo `reboot_required`). Reboot làm gián đoạn mọi app vài phút, nên chọn giờ ít người dùng.
+
+---
+
+## Ghi chú an toàn
+
+- **Docker bỏ qua UFW với các port publish.** Không publish port cho runner hay DB. Chỉ Traefik được mở 80/443.
+- User `deploy` có sudo không cần mật khẩu, chỉ đăng nhập được bằng key. Nếu muốn sudo phải nhập mật khẩu: `passwd deploy` rồi xoá `/etc/sudoers.d/90-deploy`.
+- Không thêm `deploy` vào group `docker` (quyền tương đương root).
+- Không lưu IP, key, mật khẩu vào repo.
+
+## Khi gặp sự cố
+
+| Triệu chứng | Cách xử lý |
+|---|---|
+| Tự khóa SSH | Vào web console/VNC của Hostinger → `rm /etc/ssh/sshd_config.d/00-agentic-pm.conf && systemctl restart ssh`, hoặc `ufw disable` |
+| Coolify báo `localhost` *not reachable* | Kiểm tra "localhost's key" còn trong `/root/.ssh/authorized_keys`; khôi phục từ `authorized_keys.bak` nếu cần |
+| Script báo `sshd_config thiếu dòng Include` | Bình thường với image của Hostinger. Script tự chèn `Include` vào đầu file, giữ backup `/etc/ssh/sshd_config.bak.*` |
+| Một app không truy cập được sau khi bật UFW | App đó không chạy qua Docker publish. Mở cổng cần thiết: `ufw allow <port>/tcp`, rồi ghi lại trong runbook này |
+| `apt` báo bị lock | Unattended-upgrades đang chạy, đợi vài phút |
