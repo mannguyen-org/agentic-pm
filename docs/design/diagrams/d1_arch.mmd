@@ -1,0 +1,31 @@
+flowchart TB
+  PM(["👤 Project<br/>Manager"])
+  TG["Telegram"]
+  subgraph CP["Control Plane · Server A"]
+    UI["PM Console<br/>Next.js"]
+    API["Orchestrator API<br/>+ Workflow Engine"]
+    DB[("PostgreSQL")]
+    Q[("Redis<br/>BullMQ")]
+    S3[("MinIO<br/>artifacts")]
+  end
+  subgraph AG["Agent Plane · Server B"]
+    R["Agent Runner pool<br/>Claude Code headless"]
+    SK["Skills repo"]
+  end
+  SCH["Coolify<br/>Scheduled Tasks"]
+  HER["Hermes Agent<br/>cron 18:00"]
+  LLM["Claude API"]
+  GIT["Gitea / GitHub"]
+  COOL["Coolify deploy<br/>preview · staging · prod"]
+  PM -->|duyệt, ra lệnh| UI --> API
+  API --> DB
+  API --> S3
+  API --> Q --> R
+  SK -.->|mount| R
+  R -->|kết quả| API
+  R --> LLM
+  R -->|branch, PR| GIT -->|webhook| COOL
+  API -->|deploy sau duyệt| COOL
+  SCH -->|daily-run| API
+  HER -->|/reports/daily| API
+  HER --> TG --> PM

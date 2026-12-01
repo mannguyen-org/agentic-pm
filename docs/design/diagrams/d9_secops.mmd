@@ -1,0 +1,12 @@
+flowchart TB
+  ST["Bản build trên <b>staging</b>"] --> SEC
+  SEC["<b>Security agent · security-review</b><br/>SAST: Semgrep<br/>SCA: Trivy / OSV<br/>Secrets: Gitleaks<br/>DAST: OWASP ZAP baseline<br/>Container: Trivy image"]
+  SEC --> RPT["Security report<br/>Critical / High / Medium / Low"]
+  RPT --> FIX{"Có Critical<br/>hoặc High?"}
+  FIX -- Có --> BUG["Tạo task fix<br/>quay lại P3"]
+  BUG -.-> ST
+  FIX -- Không --> OPS["<b>SRE agent · ops-readiness</b><br/>Healthcheck + resource limit<br/>Backup DB → S3 + thử restore<br/>Monitoring + alert<br/>Runbook + rollback plan"]
+  OPS --> RR["Release Readiness Report"]
+  RR --> G6{"G6 · Go / No-Go"}
+  classDef gate fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class G6,FIX gate

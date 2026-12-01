@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  actor PM
+  participant U as PM Console
+  participant O as Orchestrator
+  participant R as Runner
+  PM->>U: mở Review Inbox
+  U->>O: GET /reviews?pending
+  O-->>U: artifact, diff, checklist
+  alt Approve
+    PM->>U: Approve
+    U->>O: POST /tasks/:id/approve
+  else Request changes
+    PM->>U: feedback
+    U->>O: POST /tasks/:id/request-changes
+    O->>R: job mới + feedback
+  else Reject
+    PM->>U: lý do
+    U->>O: POST /tasks/:id/reject
+  end
+  PM->>U: Gửi lệnh tiếp tục
+  U->>O: POST /gates/:id/approve
+  O->>O: sinh task phase kế tiếp

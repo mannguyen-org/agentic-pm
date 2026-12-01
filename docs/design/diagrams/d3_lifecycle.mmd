@@ -1,0 +1,16 @@
+flowchart TB
+  subgraph R1["① Chuẩn bị"]
+    direction LR
+    IN["📥 Yêu cầu<br/>khách hàng"] --> P0["P0 · Intake<br/>& làm rõ"] --> G1{"G1"} --> P1["P1 · Tài liệu<br/>khởi động"] --> G2{"G2"}
+  end
+  subgraph R2["② Thiết kế & xây dựng"]
+    direction LR
+    P2["P2 · Thiết kế<br/>hệ thống & UI"] --> G3{"G3"} --> P3["P3 · Implement<br/>TDD"] --> G4{"G4"} --> P4["P4 · Test<br/>automation"]
+  end
+  subgraph R3["③ Phát hành"]
+    direction LR
+    G5{"G5"} --> P5["P5 · Bảo mật<br/>& vận hành"] --> G6{"G6"} --> P6["P6 · Phát<br/>hành"] --> G7{"G7"} --> P7["P7 · Vận<br/>hành"]
+  end
+  R1 --> R2 --> R3
+  classDef gate fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class G1,G2,G3,G4,G5,G6,G7 gate

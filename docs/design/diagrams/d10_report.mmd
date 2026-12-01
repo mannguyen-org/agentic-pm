@@ -1,0 +1,15 @@
+sequenceDiagram
+  autonumber
+  participant H as Hermes cron
+  participant SC as fetch_report.py
+  participant O as Orchestrator
+  participant T as Telegram
+  actor PM
+  H->>SC: 18:00 chạy script
+  SC->>O: GET /reports/daily
+  O-->>SC: JSON tiến độ
+  SC-->>H: stdout
+  H->>H: LLM định dạng báo cáo
+  H->>T: --deliver telegram
+  T-->>PM: 📊 báo cáo ngày
+  PM->>O: bấm link → duyệt trên UI

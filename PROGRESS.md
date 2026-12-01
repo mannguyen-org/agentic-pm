@@ -1,0 +1,78 @@
+# PROGRESS
+
+Cập nhật sau mỗi việc. Trạng thái: `todo` · `doing` · `review` · `done` · `blocked`.
+
+| ID | Việc | Mốc | Kế hoạch xong | Trạng thái | Giờ thực tế | Ghi chú |
+|---|---|---|---|---|---|---|
+| INF-01 | Chuẩn bị Server B (worker) | M0 | 07/12/2026 | todo | | |
+| INF-02 | GitHub org + monorepo | M0 | 09/12/2026 | todo | | |
+| INF-03 | CI GitHub Actions | M0 | 10/12/2026 | todo | | |
+| INF-04 | Coolify project agentic-pm | M0 | 12/12/2026 | todo | | |
+| GH-01 | Kết nối Coolify ↔ GitHub App | M0 | 12/12/2026 | todo | | |
+| GH-02 | GitHub App 'agentic-pm-bot' | M0 | 13/12/2026 | todo | | |
+| DB-01 | Schema Prisma v1 | M1 | 13/12/2026 | todo | | |
+| API-01 | Khung NestJS | M1 | 15/12/2026 | todo | | |
+| API-02 | Xác thực & phân quyền | M1 | 17/12/2026 | todo | | |
+| API-03 | Module Projects & Requirements | M1 | 18/12/2026 | todo | | |
+| API-04 | Workflow engine: state machine Task | M1 | 20/12/2026 | todo | | |
+| API-05 | Phase & Gate engine | M1 | 22/12/2026 | todo | | |
+| API-06 | Reviews, comments & feedback | M1 | 24/12/2026 | todo | | |
+| API-07 | Audit log | M1 | 25/12/2026 | todo | | |
+| RUN-01 | Queue BullMQ | M1 | 26/12/2026 | todo | | |
+| RUN-02 | Runner skeleton | M1 | 27/12/2026 | todo | | |
+| RUN-03 | Chạy Claude Code headless | M1 | 30/12/2026 | todo | | |
+| RUN-04 | Xử lý kết quả run | M1 | 02/01/2027 | todo | | |
+| RUN-05 | Sandbox & deploy runner lên Server B | M1 | 03/01/2027 | todo | | |
+| SKL-01 | Repo agentic-pm-skills | M1 | 03/01/2027 | todo | | |
+| GH-03 | Bootstrap repo dự án | M1 | 05/01/2027 | todo | | |
+| SKL-02 | Skill req-clarify (P0) | M1 | 07/01/2027 | todo | | |
+| SKL-03 | Skill kickoff-docs (P1) | M1 | 09/01/2027 | todo | | |
+| UI-01 | Khung Console | M1 | 10/01/2027 | todo | | |
+| UI-02 | Dashboard | M1 | 11/01/2027 | todo | | |
+| UI-03 | Wizard tạo dự án | M1 | 13/01/2027 | todo | | |
+| UI-04 | Chi tiết dự án | M1 | 16/01/2027 | todo | | |
+| UI-05 | Màn hình duyệt | M1 | 17/01/2027 | todo | | |
+| UI-06 | Agent Runs & log realtime | M1 | 19/01/2027 | todo | | |
+| SCH-01 | Scheduler | M1 | 20/01/2027 | todo | | |
+| REP-01 | Hermes + Telegram | M1 | 22/01/2027 | todo | | |
+| QA-01 | E2E test của Console | M1 | 23/01/2027 | todo | | |
+| QA-02 | Pilot 1: P0–P1 trên yêu cầu thật | M1 | 29/01/2027 | todo | | |
+| SKL-04 | Tinh chỉnh skill sau Pilot 1 | M1 | 30/01/2027 | todo | | |
+| DOC-01 | Runbook hệ thống v1 | M1 | 31/01/2027 | todo | | |
+| BUF-1 | Buffer M1 | M1 | 01/02/2027 | todo | | |
+| SKL-05 | Skill system-design | M2 | 15/02/2027 | todo | | |
+| SKL-06 | Skill ui-design | M2 | 19/02/2027 | todo | | |
+| SKL-07 | Skill threat-model | M2 | 20/02/2027 | todo | | |
+| SKL-08 | Skill consistency-check | M2 | 21/02/2027 | todo | | |
+| CF-01 | Coolify API client | M2 | 21/02/2027 | todo | | |
+| CF-02 | Tự tạo hạ tầng cho dự án khách | M2 | 24/02/2027 | todo | | |
+| GH-04 | Webhooks GitHub | M2 | 26/02/2027 | todo | | |
+| UI-07 | Artifact viewer nâng cao | M2 | 27/02/2027 | todo | | |
+| QA-03 | Pilot P2 → G3 | M2 | 03/03/2027 | todo | | |
+| BUF-2 | Buffer M2 | M2 | 05/03/2027 | todo | | |
+| SKL-09 | Skill tdd-implement + CI template | M3 | 07/03/2027 | todo | | |
+| SKL-10 | Skill code-review | M3 | 09/03/2027 | todo | | |
+| GH-05 | Preview deployment theo PR | M3 | 10/03/2027 | todo | | |
+| API-08 | Lập lịch theo phụ thuộc | M3 | 12/03/2027 | todo | | |
+| SKL-11 | Skill test-automation | M3 | 14/03/2027 | todo | | |
+| SKL-12 | Skill perf-test | M3 | 14/03/2027 | todo | | |
+| API-09 | Quản lý ngân sách & chi phí | M3 | 16/03/2027 | todo | | |
+| QA-04 | Pilot P3–P4 | M3 | 23/03/2027 | todo | | |
+| BUF-3 | Buffer M3 | M3 | 25/03/2027 | todo | | |
+| SEC-01 | Skill security-review + workflow | M4 | 27/03/2027 | todo | | |
+| SEC-02 | DAST OWASP ZAP | M4 | 28/03/2027 | todo | | |
+| SEC-03 | Tổng hợp findings → task fix | M4 | 30/03/2027 | todo | | |
+| UI-08 | Tab Security | M4 | 31/03/2027 | todo | | |
+| OPS-01 | Skill ops-readiness | M4 | 03/04/2027 | todo | | |
+| OPS-02 | Giám sát | M4 | 04/04/2027 | todo | | |
+| UI-09 | Tab Deployments | M4 | 05/04/2027 | todo | | |
+| OPS-03 | Skill release + rollback | M4 | 08/04/2027 | todo | | |
+| OPS-04 | Skill ops-monitor + báo cáo tuần | M4 | 10/04/2027 | todo | | |
+| BUF-4 | Buffer M4 | M4 | 10/04/2027 | todo | | |
+| HRD-01 | Security review chính hệ thống | M5 | 12/04/2027 | todo | | |
+| HRD-02 | Diễn tập backup/restore | M5 | 13/04/2027 | todo | | |
+| QA-05 | Load & chaos test | M5 | 15/04/2027 | todo | | |
+| UI-10 | Hoàn thiện UI | M5 | 17/04/2027 | todo | | |
+| DOC-02 | Tài liệu người dùng | M5 | 17/04/2027 | todo | | |
+| QA-06 | Pilot 2: dự án thật end-to-end | M5 | 01/05/2027 | todo | | |
+| REL-1 | Retro + phát hành V1.0 | M5 | 02/05/2027 | todo | | |

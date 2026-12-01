@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> draft
+  draft --> queued: approve / scheduler
+  queued --> running: runner nhận job
+  running --> awaiting_review: agent xong
+  running --> failed: lỗi, timeout, hết budget
+  failed --> queued: retry ≤ 2
+  failed --> blocked: hết retry
+  blocked --> queued: PM gỡ blocker
+  awaiting_review --> approved: Approve
+  awaiting_review --> changes_requested: Request changes
+  awaiting_review --> rejected: Reject
+  changes_requested --> queued: chạy lại + feedback
+  approved --> [*]
+  rejected --> [*]

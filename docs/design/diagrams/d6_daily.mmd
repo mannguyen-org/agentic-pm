@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant S as Scheduler
+  participant O as Orchestrator
+  participant Q as Queue
+  participant R as Runner
+  participant C as Claude
+  participant G as Git
+  participant M as MinIO
+  S->>O: 08:00 daily-run
+  O->>O: chọn task (ưu tiên, budget)
+  O->>Q: enqueue job
+  Q->>R: nhận job
+  R->>G: clone, tạo branch
+  R->>R: nạp skill + context + feedback
+  loop agent loop
+    R->>C: prompt / tool call
+    C-->>R: hành động
+  end
+  R->>G: commit + PR
+  R->>M: upload artifact
+  R->>O: run complete
+  O->>O: task → awaiting_review

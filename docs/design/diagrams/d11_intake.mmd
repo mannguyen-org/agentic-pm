@@ -1,0 +1,9 @@
+flowchart TB
+  A["PM tạo dự án + upload yêu cầu"] --> B["Analyst agent · req-clarify"]
+  B --> C["Ma trận độ đầy đủ + câu hỏi"]
+  C --> E{"Còn câu hỏi<br/>blocking?"}
+  E -- Có --> F["PM gửi khách,<br/>nhập trả lời vào UI"]
+  F --> B
+  E -- Không --> H["Requirement Baseline v1"] --> G1{"G1"}
+  classDef gate fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class G1,E gate

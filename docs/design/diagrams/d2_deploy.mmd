@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph SA["Server A · VPS Hostinger (Coolify)"]
+    direction TB
+    TR["Traefik proxy + Let's Encrypt"]
+    subgraph P1["Coolify Project: agentic-pm (production)"]
+      direction LR
+      A1["pm-console"]
+      A2["orchestrator-api"]
+      A3["hermes-agent"]
+      D1[("postgres-16")]
+      D2[("redis-7")]
+      S1["minio"]
+      S2["gitea"]
+      S3["uptime-kuma"]
+    end
+    subgraph P2["Coolify Project: dự án khách hàng X"]
+      direction LR
+      E1["preview (PR)"]
+      E2["staging"]
+      E3["production"]
+    end
+  end
+  subgraph SB["Server B · Worker node"]
+    direction LR
+    W["agent-runner × n<br/>Docker Compose"]
+    W2["sandbox network<br/>egress allowlist"]
+  end
+  BK[("S3 backup off-site")]
+  TR --> P1
+  TR --> P2
+  SB --> P1
+  P1 -. backup hằng ngày .-> BK

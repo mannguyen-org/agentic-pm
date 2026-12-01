@@ -1,0 +1,13 @@
+flowchart TB
+  subgraph L1["Vòng TDD (mỗi acceptance criterion)"]
+    direction LR
+    ST["User story"] --> T1["🔴 Viết test"] --> T2{"Fail đúng<br/>lý do?"} --> I["🟢 Code tối thiểu"] --> T3{"Tất cả<br/>pass?"} --> RF["🔵 Refactor"]
+  end
+  subgraph L2["Tích hợp"]
+    direction LR
+    PR["Mở PR"] --> CI["CI: lint · test<br/>coverage ≥ 80%"] --> RV["Reviewer<br/>agent"] --> PV["Coolify<br/>preview"] --> G4{"G4"}
+  end
+  RF -->|"còn tiêu chí"| T1
+  RF -->|"xong story"| PR
+  classDef gate fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class G4 gate

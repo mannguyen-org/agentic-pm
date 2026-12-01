@@ -1,0 +1,15 @@
+erDiagram
+  direction LR
+  CUSTOMER ||--o{ PROJECT : "đặt hàng"
+  PROJECT ||--|{ PHASE : "gồm"
+  PHASE ||--|| GATE : "kết thúc bằng"
+  PHASE ||--o{ TASK : "chứa"
+  TASK ||--o{ AGENT_RUN : "thực thi"
+  AGENT_RUN }o--|| AGENT_PROFILE : "dùng"
+  AGENT_RUN }o--|| SKILL_VERSION : "nạp"
+  AGENT_RUN ||--o{ ARTIFACT : "tạo ra"
+  TASK ||--o{ REVIEW : "được duyệt"
+  GATE ||--o{ REVIEW : "quyết định"
+  REVIEW ||--o{ COMMENT : "kèm"
+  PROJECT ||--o{ DEPLOYMENT : "triển khai"
+  PROJECT ||--o{ QUESTION : "hỏi khách"

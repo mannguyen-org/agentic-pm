@@ -1,0 +1,13 @@
+flowchart TB
+  subgraph A[" "]
+    direction LR
+    G6{"G6 Go"} --> T["Tag + changelog"] --> BK["Backup DB"] --> DP["Coolify deploy<br/>production"]
+  end
+  subgraph B[" "]
+    direction LR
+    SM["Smoke test"] --> OK{"Pass?"} --> MON["Theo dõi 24h"] --> G7{"G7"}
+    OK -- Không --> RB["Rollback<br/>image trước"]
+  end
+  DP --> SM
+  classDef gate fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class G6,G7,OK gate
