@@ -44,7 +44,9 @@ ss -tlnp | grep -v -E 'docker-proxy|127\.0\.0\.1|\[::1\]'
 
 ## 3b. Chặn port Docker publish ra Internet (~10 phút)
 
-Coolify mặc định publish `8000` (UI qua HTTP thường), `6001` (realtime), `6002` (terminal) ra mọi IP. Khi đã vào Coolify bằng domain (`https://coolify.mndev.io`, qua Traefik) thì không cần mở các cổng này. **UFW không chặn được** chúng, và thử ngày 02/12 cho thấy firewall của Hostinger cũng không chặn được, nên chặn ngay trên VPS bằng chain `DOCKER-USER`.
+Coolify mặc định publish `8000` (UI qua HTTP thường), `6001` (realtime), `6002` (terminal) ra mọi IP. Khi đã vào Coolify bằng domain (`https://coolify.mndev.io`, qua Traefik) thì không cần mở các cổng này. **UFW không chặn được** chúng. Có hai lớp chặn: firewall của Hostinger, và chain `DOCKER-USER` ngay trên VPS (lớp này không phụ thuộc nhà cung cấp).
+
+> **Khi kiểm tra từ laptop, phải tắt WireGuard "mn-pc" trước.** VPN này chạy trên chính VPS (`wg-easy`), nên traffic đi qua tunnel không đi vào từ `eth0` và không bị cả hai lớp chặn. Ngày 02/12 đã có lần kết luận sai "firewall không chặn được" vì thử khi VPN đang bật. Từ trong VPN vẫn vào được 8000, 6001, 6002: đây là chủ ý, vì VPN là mạng tin cậy.
 
 Lớp 1 · firewall Hostinger (giữ làm lớp phụ). Rule hiện tại:
 
@@ -67,11 +69,11 @@ scp infra/vps/docker-user-firewall.sh infra/vps/verify.sh root@187.52.124.179:/r
 ssh root@187.52.124.179 'bash /root/docker-user-firewall.sh install'
 ```
 
-- [ ] Từ laptop, lệnh dưới in ra `HTTP 000` (đã chặn), không phải `HTTP 302`:
+- [x] Từ laptop (**đã tắt VPN**), lệnh dưới in ra `HTTP 000` (đã chặn), không phải `HTTP 302`: *(02/12: 8000, 6001, 6002, 8080 đều bị chặn; 22, 80, 443 mở)*
   ```bash
   curl -s -o /dev/null -w "HTTP %{http_code}\n" --max-time 6 http://187.52.124.179:8000
   ```
-- [ ] `https://coolify.mndev.io` vẫn đăng nhập được
+- [x] `https://coolify.mndev.io` vẫn đăng nhập được *(02/12: HTTP 302 về trang đăng nhập)*
 - [ ] Mở **Terminal** của một resource trong Coolify: gõ được lệnh (realtime và terminal chạy qua Traefik)
 - [ ] Nếu Terminal hỏng: `ssh root@187.52.124.179 'BLOCK_TCP_PORTS=8000 bash /root/docker-user-firewall.sh install'` (chỉ chặn 8000), rồi báo Claude
 - Gỡ toàn bộ: `bash /root/docker-user-firewall.sh remove`
