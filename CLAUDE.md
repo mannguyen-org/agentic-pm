@@ -53,4 +53,4 @@ docker compose -f docker-compose.dev.yml up -d   # postgres, redis, minio local
 - Agent không có quyền deploy production. Chỉ Orchestrator gọi Coolify API, và chỉ sau khi G6 đã được approve.
 
 ## Việc hạ tầng làm tay
-INF-01 (Server B), INF-04 (Coolify UI), GH-01, GH-02 (tạo GitHub App) cần thao tác trên web hoặc SSH. Với các việc này Claude viết checklist từng bước, viết script/IaC nếu có thể, rồi PM tự bấm.
+INF-01 (harden VPS), INF-04 (Coolify UI), GH-01, GH-02 (tạo GitHub App) cần thao tác trên web hoặc SSH. Với các việc này Claude viết checklist từng bước, viết script/IaC nếu có thể, rồi PM tự bấm.

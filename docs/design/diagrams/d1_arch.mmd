@@ -1,14 +1,14 @@
 flowchart TB
   PM(["👤 Project<br/>Manager"])
   TG["Telegram"]
-  subgraph CP["Control Plane · Server A"]
+  subgraph CP["Control Plane · VPS"]
     UI["PM Console<br/>Next.js"]
     API["Orchestrator API<br/>+ Workflow Engine"]
     DB[("PostgreSQL")]
     Q[("Redis<br/>BullMQ")]
     S3[("MinIO<br/>artifacts")]
   end
-  subgraph AG["Agent Plane · Server B"]
+  subgraph AG["Agent Plane · cùng VPS, sandbox"]
     R["Agent Runner pool<br/>Claude Code headless"]
     SK["Skills repo"]
   end

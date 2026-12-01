@@ -6,7 +6,7 @@
 
 | Mốc | Nội dung | Hoàn thành | Tiêu chí |
 |---|---|---|---|
-| M0 | Nền tảng hạ tầng | 13/12/2026 | Coolify, GitHub, CI, Server B sẵn sàng |
+| M0 | Nền tảng hạ tầng | 13/12/2026 | Coolify, GitHub, CI, VPS đã harden sẵn sàng |
 | M1 | MVP-1: P0–P1 + Console + báo cáo | 01/02/2027 | Một yêu cầu thật thành PRD đã duyệt; báo cáo Telegram 18:00 chạy |
 | M2 | MVP-2: Thiết kế (P2) | 05/03/2027 | Mock UI click được trên Coolify; G3 approve trên pilot |
 | M3 | MVP-3: TDD + Test (P3–P4) | 25/03/2027 | 3 story merged qua TDD, E2E xanh, preview theo PR |
@@ -16,15 +16,18 @@
 
 ## M0 · Nền tảng hạ tầng
 
-### INF-01 · Chuẩn bị Server B (worker)
+### INF-01 · Harden VPS (1 máy, xem ADR-001)
+> Đổi phạm vi ngày 02/12/2026: hệ thống chạy trên 1 VPS duy nhất, không có Server B. Xem `docs/decisions/ADR-001-single-vps.md`.
 - **Thành phần:** INF (Hạ tầng: GitHub + Coolify + Server) · **Ước lượng:** 3h · **Lịch:** 07/12/2026 → 07/12/2026
 - **Phụ thuộc:** —
 - **Các bước:**
-  - [ ] Thuê VPS ≥ 4 vCPU / 16 GB RAM / 160 GB SSD
-  - [ ] Cài Docker, tạo user deploy, tắt SSH password, bật UFW
-  - [ ] Add server vào Coolify qua SSH key, kiểm tra 'Validate & Install'
-  - [ ] Đặt timezone Asia/Ho_Chi_Minh cho cả 2 server
-- **DoD:** Server B xanh trong Coolify, chạy được container test
+  - [x] Tạo user deploy, tắt SSH password, bật UFW + fail2ban, timezone OS Asia/Ho_Chi_Minh (`infra/vps/bootstrap.sh`)
+  - [x] Xoá entry `server-b` trùng lặp trong Coolify, thu hồi key `server-b`
+  - [x] Kiểm tra UFW không chặn dịch vụ đang chạy trên host
+  - [x] Timezone Asia/Ho_Chi_Minh cho server `localhost` và instance trong Coolify
+  - [x] Chặn port Coolify 8000/6001/6002 từ Internet (firewall Hostinger + `infra/vps/docker-user-firewall.sh`)
+  - [ ] Đánh giá cấu hình VPS (hiện 2 vCPU / 8 GB), lên kế hoạch nâng ≥ 4 vCPU / 16 GB trước RUN-05
+- **DoD:** `infra/vps/verify.sh` không có FAIL; Coolify chỉ còn server `localhost` (xanh) và chạy được container test
 
 ### INF-02 · GitHub org + monorepo
 - **Thành phần:** INF (Hạ tầng: GitHub + Coolify + Server) · **Ước lượng:** 4h · **Lịch:** 08/12/2026 → 09/12/2026
@@ -194,15 +197,18 @@
   - [ ] Ghi tokens_in/out, cost_usd; task → awaiting_review
 - **DoD:** Run hoàn tất có PR + artifact + chi phí
 
-### RUN-05 · Sandbox & deploy runner lên Server B
+### RUN-05 · Sandbox runner trên VPS dùng chung
+> Runner chạy chung host với Coolify và production (ADR-001), nên cách ly và giới hạn tài nguyên là bắt buộc.
 - **Thành phần:** RUN (Queue & Agent Runner) · **Ước lượng:** 6h · **Lịch:** 02/01/2027 → 03/01/2027
 - **Phụ thuộc:** RUN-04, INF-01
 - **Các bước:**
-  - [ ] Container non-root, read-only rootfs trừ workspace
+  - [ ] Container non-root, read-only rootfs trừ workspace, `cap_drop: ALL`, `no-new-privileges`
   - [ ] Không mount docker.sock; service postgres-test/redis-test trong compose
+  - [ ] Network riêng cho runner, không gắn vào network `coolify`; chỉ thấy API, Redis, MinIO
   - [ ] Egress allowlist (Claude API, GitHub, npm, pypi) qua proxy
-  - [ ] CPU/RAM limit; scale 2 replica trên Coolify
-- **DoD:** Runner không truy cập được Internet ngoài allowlist
+  - [ ] Giới hạn `cpus`/`mem_limit`/`pids_limit` cho runner và service test; 1 replica, BullMQ concurrency 1
+  - [ ] Dọn `/workspaces` sau mỗi run; cảnh báo disk ≥ 80%
+- **DoD:** Runner không truy cập được Internet ngoài allowlist; một run nặng không làm Console/API chậm quá ngưỡng (đo trong QA-02)
 
 ### SKL-01 · Repo agentic-pm-skills
 - **Thành phần:** SKL (Thư viện Skills) · **Ước lượng:** 4h · **Lịch:** 03/01/2027 → 03/01/2027
