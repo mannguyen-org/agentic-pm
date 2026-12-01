@@ -39,8 +39,42 @@ UFW chỉ mở 22. Các container có publish port (Traefik 80/443, Coolify) **k
 ss -tlnp | grep -v -E 'docker-proxy|127\.0\.0\.1|\[::1\]'
 ```
 
-- [ ] Ngoài `sshd` (:22), các dòng còn lại là dịch vụ trên host. Gửi output cho Claude xem có cần mở cổng không.
+- [x] Ngoài `sshd` (:22), các dòng còn lại là dịch vụ trên host. Gửi output cho Claude xem có cần mở cổng không. *(02/12: chỉ có sshd và systemd-resolved ở localhost, không cần mở thêm)*
 - [ ] Kiểm tra lại các app đang public vẫn truy cập được.
+
+## 3b. Chặn port Docker publish ra Internet (~10 phút)
+
+Coolify mặc định publish `8000` (UI qua HTTP thường), `6001` (realtime), `6002` (terminal) ra mọi IP. Khi đã vào Coolify bằng domain (`https://coolify.mndev.io`, qua Traefik) thì không cần mở các cổng này. **UFW không chặn được** chúng, và thử ngày 02/12 cho thấy firewall của Hostinger cũng không chặn được, nên chặn ngay trên VPS bằng chain `DOCKER-USER`.
+
+Lớp 1 · firewall Hostinger (giữ làm lớp phụ). Rule hiện tại:
+
+| Action | Protocol | Port | Source |
+|---|---|---|---|
+| Accept | TCP | 22 | Any |
+| Accept | TCP | 80 | Any |
+| Accept | TCP | 443 | Any |
+| Accept | UDP | 443 | Any |
+| Accept | UDP | 51820 | Any (WireGuard `wg-easy`) |
+| Drop | Any | Any | Any |
+
+Lớp 2 · `DOCKER-USER` trên VPS (lớp chặn thật sự):
+
+```bash
+scp infra/vps/docker-user-firewall.sh infra/vps/verify.sh root@187.52.124.179:/root/
+```
+
+```bash
+ssh root@187.52.124.179 'bash /root/docker-user-firewall.sh install'
+```
+
+- [ ] Từ laptop, lệnh dưới in ra `HTTP 000` (đã chặn), không phải `HTTP 302`:
+  ```bash
+  curl -s -o /dev/null -w "HTTP %{http_code}\n" --max-time 6 http://187.52.124.179:8000
+  ```
+- [ ] `https://coolify.mndev.io` vẫn đăng nhập được
+- [ ] Mở **Terminal** của một resource trong Coolify: gõ được lệnh (realtime và terminal chạy qua Traefik)
+- [ ] Nếu Terminal hỏng: `ssh root@187.52.124.179 'BLOCK_TCP_PORTS=8000 bash /root/docker-user-firewall.sh install'` (chỉ chặn 8000), rồi báo Claude
+- Gỡ toàn bộ: `bash /root/docker-user-firewall.sh remove`
 
 ## 4. Timezone trong Coolify (~3 phút)
 

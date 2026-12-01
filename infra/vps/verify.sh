@@ -45,6 +45,9 @@ check "Docker đang chạy"                    systemctl is-active --quiet docke
 check "Docker compose plugin có sẵn"        docker compose version
 check "Chạy được container hello-world"     docker run --rm hello-world
 
+check "DOCKER-USER chặn port Coolify (8000, 6001-6002) từ Internet" bash -c "iptables -S DOCKER-USER | grep -q agentic-pm-block"
+check "Unit agentic-pm-docker-firewall đã bật"  systemctl is-enabled --quiet agentic-pm-docker-firewall.service
+
 published=$(docker ps --format '{{.Names}} {{.Ports}}' | grep -E '0\.0\.0\.0:|\[::\]:' || true)
 if [[ -z "$published" ]]; then
   pass "Không container nào publish port ra Internet"
