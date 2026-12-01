@@ -95,8 +95,16 @@ add_authorized_key root /root "$COOLIFY_PUBKEY"
 
 # ---------------------------------------------------------------- sshd
 log "Siết SSH: tắt đăng nhập bằng mật khẩu, root chỉ dùng key"
-grep -qE '^\s*Include\s+/etc/ssh/sshd_config\.d/\*\.conf' /etc/ssh/sshd_config \
-  || die "sshd_config không Include sshd_config.d, cần kiểm tra tay."
+install -d -m 755 /etc/ssh/sshd_config.d
+sshd_backup=""
+if ! grep -qiE '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config\.d/\*\.conf' /etc/ssh/sshd_config; then
+  # Một số image của nhà cung cấp VPS bỏ dòng Include mặc định của Ubuntu.
+  # Chèn vào DÒNG ĐẦU để giá trị trong sshd_config.d được ưu tiên (sshd lấy giá trị xuất hiện đầu tiên).
+  sshd_backup="/etc/ssh/sshd_config.bak.$(date +%Y%m%d%H%M%S)"
+  cp -a /etc/ssh/sshd_config "$sshd_backup"
+  sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config
+  warn "sshd_config thiếu dòng Include, đã thêm vào đầu file (backup: $sshd_backup)"
+fi
 # Tiền tố 00- để file này được đọc trước 50-cloud-init.conf (sshd lấy giá trị xuất hiện đầu tiên).
 cat > "$SSHD_DROPIN" <<'EOF'
 # Quản lý bởi infra/server-b/bootstrap.sh (INF-01). Không sửa tay.
@@ -110,7 +118,15 @@ LoginGraceTime 30
 X11Forwarding no
 EOF
 chmod 644 "$SSHD_DROPIN"
-sshd -t || { rm -f "$SSHD_DROPIN"; die "Cấu hình sshd lỗi, đã hoàn tác."; }
+if ! sshd -t; then
+  rm -f "$SSHD_DROPIN"
+  [[ -n "$sshd_backup" ]] && cp -a "$sshd_backup" /etc/ssh/sshd_config
+  die "Cấu hình sshd lỗi, đã hoàn tác."
+fi
+# Kiểm tra lại giá trị hiệu lực, phòng trường hợp file khác vẫn ghi đè.
+eff=$(sshd -T 2>/dev/null)
+grep -qx 'passwordauthentication no' <<< "$eff" \
+  || warn "sshd vẫn cho đăng nhập bằng mật khẩu, kiểm tra: grep -rn PasswordAuthentication /etc/ssh/"
 systemctl reload ssh 2>/dev/null || systemctl restart ssh
 
 # ---------------------------------------------------------------- firewall

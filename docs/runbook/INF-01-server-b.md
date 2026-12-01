@@ -118,5 +118,6 @@ ssh deploy@<IP_SERVER_B> 'sudo bash /root/verify.sh'
 |---|---|
 | Tự khóa SSH | Vào web console/VNC của nhà cung cấp → `rm /etc/ssh/sshd_config.d/00-agentic-pm.conf && systemctl restart ssh`, hoặc `ufw disable` |
 | Coolify báo *Server is not reachable* | Kiểm tra IP Server A có trong `SSH_ALLOW_FROM` không (`ufw status`), key Coolify có trong `/root/.ssh/authorized_keys` không, rồi chạy `ssh -v` từ Server A |
+| Script báo `sshd_config thiếu dòng Include` | Bình thường với một số image của nhà cung cấp. Script tự chèn `Include` vào đầu file và giữ backup `/etc/ssh/sshd_config.bak.*` |
 | `apt` báo bị lock | Unattended-upgrades đang chạy lần đầu, đợi vài phút rồi chạy lại script |
 | Validate báo lỗi Docker | `systemctl status docker`, `journalctl -u docker -n 50` |
