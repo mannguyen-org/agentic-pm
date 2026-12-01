@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Trạng thái: `todo` · `doing` · `review` · `
 
 | ID | Việc | Mốc | Kế hoạch xong | Trạng thái | Giờ thực tế | Ghi chú |
 |---|---|---|---|---|---|---|
-| INF-01 | Chuẩn bị Server B (worker) | M0 | 07/12/2026 | todo | | |
+| INF-01 | Chuẩn bị Server B (worker) | M0 | 07/12/2026 | doing | | Checklist + script ở docs/runbook/INF-01-server-b.md, chờ PM thao tác |
 | INF-02 | GitHub org + monorepo | M0 | 09/12/2026 | todo | | |
 | INF-03 | CI GitHub Actions | M0 | 10/12/2026 | todo | | |
 | INF-04 | Coolify project agentic-pm | M0 | 12/12/2026 | todo | | |
