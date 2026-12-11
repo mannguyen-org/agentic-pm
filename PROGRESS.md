@@ -5,7 +5,7 @@ Cập nhật sau mỗi việc. Trạng thái: `todo` · `doing` · `review` · `
 | ID | Việc | Mốc | Kế hoạch xong | Trạng thái | Giờ thực tế | Ghi chú |
 |---|---|---|---|---|---|---|
 | INF-01 | Harden VPS (1 máy, ADR-001) | M0 | 07/12/2026 | done | | PM duyệt 11/12, PR #1 đã merge. DoD đạt 02/12: verify.sh không FAIL, chỉ còn server localhost, whoami chạy qua Traefik (HTTP 200). Chặn thêm 8000/6001/6002. Còn mở: nâng VPS ≥4 vCPU/16 GB trước RUN-05 (ADR-001). PR #1 |
-| INF-02 | GitHub org + monorepo | M0 | 09/12/2026 | review | ~1,5h (Claude) | DoD đạt 11/12: clone mới → pnpm i && pnpm build xanh; lint/typecheck/test xanh; commitlint chặn message sai. Còn tay: bật 2FA org (docs/ops/INF-02-github-checklist.md). Branch protection tạm hoãn (Free plan, PM chọn c) → rủi ro mở, xem lại ở INF-03. |
+| INF-02 | GitHub org + monorepo | M0 | 09/12/2026 | done | ~1,5h (Claude) | PR #2 đã merge 11/12. DoD đạt. PM đổi sang phương án b: repo public để bật branch protection (checklist mục 2–3, docs/ops/INF-02-github-checklist.md). Còn tay: 2FA org, đổi visibility, ruleset main. |
 | INF-03 | CI GitHub Actions | M0 | 10/12/2026 | todo | | |
 | INF-04 | Coolify project agentic-pm | M0 | 12/12/2026 | todo | | |
 | GH-01 | Kết nối Coolify ↔ GitHub App | M0 | 12/12/2026 | todo | | |

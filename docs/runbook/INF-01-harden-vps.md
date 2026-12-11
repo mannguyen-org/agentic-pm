@@ -10,6 +10,8 @@ Toàn bộ hệ thống (Coolify, Console, API, DB, Redis, MinIO, Agent Runner, 
 
 ---
 
+> Thay `<VPS_IP>` và `<COOLIFY_DOMAIN>` bằng giá trị thật (lưu ngoài repo, ví dụ password manager). Repo là public.
+
 ## 1. Bootstrap VPS ✅ đã làm 02/12/2026
 
 `bootstrap.sh` đã chạy trên VPS: user `deploy` (chỉ đăng nhập bằng key, sudo), SSH tắt mật khẩu (`PermitRootLogin prohibit-password`), UFW chỉ mở 22, fail2ban, unattended-upgrades, timezone OS `Asia/Ho_Chi_Minh`. Docker đã có sẵn từ Coolify nên script không cài lại.
@@ -23,7 +25,7 @@ Lúc làm INF-01, chính VPS này đã được thêm vào Coolify lần thứ h
 - [x] Coolify → **Servers → `server-b`**: xác nhận chưa có resource nào chạy trên server này
 - [x] Mở trang Coolify ở một tab khác để lát nữa kiểm tra lại
 - [x] `server-b` → **Delete** (chỉ xoá entry trong Coolify, không đụng tới máy)
-- [x] Ngay sau đó mở `https://coolify.mndev.io` và một app đang chạy: vẫn vào được. Nếu proxy bị dừng: **Servers → `localhost` → Proxy → Start**
+- [x] Ngay sau đó mở `https://<COOLIFY_DOMAIN>` và một app đang chạy: vẫn vào được. Nếu proxy bị dừng: **Servers → `localhost` → Proxy → Start**
 - [x] Thu hồi key `server-b` trên VPS. Lệnh này chỉ xoá dòng chứa key `server-b`, giữ nguyên "localhost's key" và key của bạn:
   ```bash
   cp /root/.ssh/authorized_keys /root/.ssh/authorized_keys.bak
@@ -45,7 +47,7 @@ ss -tlnp | grep -v -E 'docker-proxy|127\.0\.0\.1|\[::1\]'
 
 ## 3b. Chặn port Docker publish ra Internet (~10 phút)
 
-Coolify mặc định publish `8000` (UI qua HTTP thường), `6001` (realtime), `6002` (terminal) ra mọi IP. Khi đã vào Coolify bằng domain (`https://coolify.mndev.io`, qua Traefik) thì không cần mở các cổng này. **UFW không chặn được** chúng. Có hai lớp chặn: firewall của Hostinger, và chain `DOCKER-USER` ngay trên VPS (lớp này không phụ thuộc nhà cung cấp).
+Coolify mặc định publish `8000` (UI qua HTTP thường), `6001` (realtime), `6002` (terminal) ra mọi IP. Khi đã vào Coolify bằng domain (`https://<COOLIFY_DOMAIN>`, qua Traefik) thì không cần mở các cổng này. **UFW không chặn được** chúng. Có hai lớp chặn: firewall của Hostinger, và chain `DOCKER-USER` ngay trên VPS (lớp này không phụ thuộc nhà cung cấp).
 
 > **Khi kiểm tra từ laptop, phải tắt WireGuard "mn-pc" trước.** VPN này chạy trên chính VPS (`wg-easy`), nên traffic đi qua tunnel không đi vào từ `eth0` và không bị cả hai lớp chặn. Ngày 02/12 đã có lần kết luận sai "firewall không chặn được" vì thử khi VPN đang bật. Từ trong VPN vẫn vào được 8000, 6001, 6002: đây là chủ ý, vì VPN là mạng tin cậy.
 
@@ -63,20 +65,20 @@ Lớp 1 · firewall Hostinger (giữ làm lớp phụ). Rule hiện tại:
 Lớp 2 · `DOCKER-USER` trên VPS (lớp chặn thật sự):
 
 ```bash
-scp infra/vps/docker-user-firewall.sh infra/vps/verify.sh root@187.52.124.179:/root/
+scp infra/vps/docker-user-firewall.sh infra/vps/verify.sh root@<VPS_IP>:/root/
 ```
 
 ```bash
-ssh root@187.52.124.179 'bash /root/docker-user-firewall.sh install'
+ssh root@<VPS_IP> 'bash /root/docker-user-firewall.sh install'
 ```
 
 - [x] Từ laptop (**đã tắt VPN**), lệnh dưới in ra `HTTP 000` (đã chặn), không phải `HTTP 302`: *(02/12: 8000, 6001, 6002, 8080 đều bị chặn; 22, 80, 443 mở)*
   ```bash
-  curl -s -o /dev/null -w "HTTP %{http_code}\n" --max-time 6 http://187.52.124.179:8000
+  curl -s -o /dev/null -w "HTTP %{http_code}\n" --max-time 6 http://<VPS_IP>:8000
   ```
-- [x] `https://coolify.mndev.io` vẫn đăng nhập được *(02/12: HTTP 302 về trang đăng nhập)*
+- [x] `https://<COOLIFY_DOMAIN>` vẫn đăng nhập được *(02/12: HTTP 302 về trang đăng nhập)*
 - [x] Mở **Terminal** của một resource trong Coolify: gõ được lệnh (realtime và terminal chạy qua Traefik)
-- [ ] Nếu Terminal hỏng: `ssh root@187.52.124.179 'BLOCK_TCP_PORTS=8000 bash /root/docker-user-firewall.sh install'` (chỉ chặn 8000), rồi báo Claude
+- [ ] Nếu Terminal hỏng: `ssh root@<VPS_IP> 'BLOCK_TCP_PORTS=8000 bash /root/docker-user-firewall.sh install'` (chỉ chặn 8000), rồi báo Claude
 - Gỡ toàn bộ: `bash /root/docker-user-firewall.sh remove`
 
 ## 4. Timezone trong Coolify (~3 phút)
@@ -87,7 +89,7 @@ ssh root@187.52.124.179 'bash /root/docker-user-firewall.sh install'
 ## 5. Kiểm tra cuối bằng script (~3 phút)
 
 ```bash
-ssh deploy@187.52.124.179 'sudo bash /root/verify.sh'
+ssh deploy@<VPS_IP> 'sudo bash /root/verify.sh'
 ```
 
 - [x] Không có dòng `FAIL`
