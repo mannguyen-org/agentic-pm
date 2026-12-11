@@ -7,20 +7,24 @@ Org: `mannguyen-org` · Repo: `agentic-pm`
 - [ ] Tick **Require two-factor authentication for everyone in the mannguyen-org organization** → **Save**
 - [ ] Kiểm tra: **People** → lọc `2FA: Disabled` → danh sách rỗng
 
-## 2. Branch protection `main` — TẠM HOÃN (quyết định PM 11/12/2026, phương án c)
-GitHub Free không cho bật branch protection/ruleset trên repo private (API trả 403 "Upgrade to GitHub Pro").
+## 2. Chuyển repo sang public (quyết định PM 11/12/2026, phương án b)
+Lý do: GitHub Free không cho bật branch protection/ruleset trên repo private.
 
-Trong lúc chờ:
-- Quy ước: **không push thẳng vào `main`**, mọi thay đổi đi qua PR và PM merge.
-- Rủi ro mở: có thể push nhầm vào `main`. Xem lại ở INF-03 (khi CI có job bắt buộc) hoặc khi nâng gói Team.
+Trước khi chuyển:
+- [ ] Rà lịch sử git: không có `.env`, private key, token, IP/hostname nội bộ
+- [ ] Xác nhận tài liệu (design, runbook, ADR) được phép công khai
 
-Khi nâng gói Team: **Settings → Rules → Rulesets → New branch ruleset**
+Chuyển: **Settings → General → Danger Zone → Change repository visibility → Make public**
+
+## 3. Branch protection `main`
+**Settings → Rules → Rulesets → New branch ruleset**
 - [ ] Target: `main` · Enforcement: Active
 - [ ] Restrict deletions, Block force pushes
-- [ ] Require a pull request before merging (1 approval)
-- [ ] Require status checks to pass → chọn job CI của INF-03
+- [ ] Require a pull request before merging
+- [ ] Require status checks to pass → chọn job CI của INF-03 (bật sau khi INF-03 merge)
+- [ ] Bật **Secret scanning** + **Push protection** (miễn phí với repo public)
 
-## 3. Hook commitlint ở máy local
+## 4. Hook commitlint ở máy local
 Sau `pnpm i`, husky tự cài hook `commit-msg`. Message sai Conventional Commits sẽ bị chặn:
 ```bash
 git commit -m "sửa linh tinh"      # ✖ bị chặn
