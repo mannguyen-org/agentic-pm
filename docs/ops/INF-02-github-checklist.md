@@ -11,7 +11,8 @@ Org: `mannguyen-org` · Repo: `agentic-pm`
 Lý do: GitHub Free không cho bật branch protection/ruleset trên repo private.
 
 Trước khi chuyển:
-- [ ] Rà lịch sử git: không có `.env`, private key, token, IP/hostname nội bộ
+- [x] Rà lịch sử git (11/12): không có token, key, `.env`. Có IP + domain VPS trong runbook INF-01 → đã thay bằng `<VPS_IP>` / `<COOLIFY_DOMAIN>` (lịch sử cũ vẫn còn, PM chấp nhận)
+- [ ] Trên VPS: `PermitRootLogin prohibit-password` (hoặc `no`) và `PasswordAuthentication no` trong `/etc/ssh/sshd_config`. Kiểm tra: `sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication'`
 - [ ] Xác nhận tài liệu (design, runbook, ADR) được phép công khai
 
 Chuyển: **Settings → General → Danger Zone → Change repository visibility → Make public**
