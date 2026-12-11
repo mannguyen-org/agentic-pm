@@ -18,6 +18,10 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "test:coverage": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
     }
   }
 }
