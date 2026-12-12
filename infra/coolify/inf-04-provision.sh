@@ -52,7 +52,7 @@ PROJECT_UUID=$(api GET /projects | jq -r --arg n "$PROJECT_NAME" '.[]|select(.na
 if [[ -z "$PROJECT_UUID" ]]; then
   will "project $PROJECT_NAME"
   if [[ "$MODE" == apply ]]; then
-    PROJECT_UUID=$(api POST /projects "$(jq -nc --arg n "$PROJECT_NAME" '{name:$n,description:"Agentic PM Studio · control plane (INF-04)"}')" | jq -r .uuid)
+    PROJECT_UUID=$(api POST /projects "$(jq -nc --arg n "$PROJECT_NAME" '{name:$n,description:"Agentic PM Studio - control plane (INF-04)"}')" | jq -r .uuid)
   fi
 else
   say "CÓ" "project $PROJECT_NAME"
