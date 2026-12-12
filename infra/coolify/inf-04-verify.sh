@@ -21,6 +21,8 @@ for n in agentic-pm-postgres agentic-pm-redis; do
 done
 st=$(api /services | jq -r '.[]|select(.name=="agentic-pm-garage")|.status' | head -1)
 [[ "$st" == running:healthy ]] && ok "agentic-pm-garage $st" || bad "agentic-pm-garage ${st:-không có}"
+net=$(api /services | jq -r '.[]|select(.name=="agentic-pm-garage")|.connect_to_docker_network' | head -1)
+[[ "$net" == true ]] && ok "agentic-pm-garage nối mạng coolify" || bad "agentic-pm-garage chưa nối mạng coolify (app/runner không gọi được)"
 
 keys=$( { api "/projects/$PROJECT_UUID/envs"; api "/projects/$PROJECT_UUID/environments/production/envs"; } | jq -r '.[].key')   # cấp project + environment
 for k in DATABASE_URL REDIS_URL S3_ENDPOINT S3_BUCKET S3_REGION S3_FORCE_PATH_STYLE S3_ACCESS_KEY S3_SECRET_KEY ANTHROPIC_API_KEY; do

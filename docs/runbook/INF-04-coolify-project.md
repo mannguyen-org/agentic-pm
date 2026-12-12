@@ -56,13 +56,15 @@ Coolify → Project `agentic-pm` → **Shared Variables**:
 ## 6. DNS + kết nối từ container test
 - [ ] Tại nhà cung cấp DNS, bản ghi A trỏ về IP VPS: `pm`, `api.pm`, `s3.pm`
 - [ ] Kiểm tra: `dig +short pm.<domain>` ra IP VPS
-- [ ] SSH vào VPS, chạy container test trong mạng `coolify` (thay `<uuid>` bằng UUID resource trên Coolify):
+- [ ] SSH vào VPS, chạy container test trong mạng `coolify` (UUID lấy trên Coolify hoặc `docker ps`):
 ```bash
-docker run --rm --network coolify postgres:16-alpine pg_isready -h <pg-uuid> -p 5432
-docker run --rm --network coolify redis:7-alpine redis-cli -h <redis-uuid> -a '<redis-password>' ping
-docker run --rm --network coolify curlimages/curl -s -o /dev/null -w '%{http_code}\n' http://garage-<garage-uuid>:3900/   # 403 = Garage trả lời (chưa ký request)
+PG=<pg-uuid>; RD=<redis-uuid>; G=$(sudo docker ps --filter 'name=^garage-' --format '{{.Names}}' | head -1)
+sudo docker run --rm --network coolify postgres:16-alpine pg_isready -h "$PG" -p 5432
+RP=$(sudo docker exec "$RD" printenv REDIS_PASSWORD)
+sudo docker run --rm --network coolify -e REDISCLI_AUTH="$RP" redis:7-alpine redis-cli -h "$RD" ping; unset RP
+sudo docker run --rm --network coolify curlimages/curl -s -o /dev/null -w '%{http_code}\n' "http://$G:3900/"
 ```
-Kỳ vọng: `accepting connections`, `PONG`, `403`.
+Kỳ vọng: `accepting connections`, `PONG`, `403` (Garage trả lời, request chưa ký). Garage phải bật **Connect to Predefined Network** (script đã bật).
 
 ## 7. Verify
 ```bash

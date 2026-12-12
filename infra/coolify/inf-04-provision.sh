@@ -106,7 +106,7 @@ if [[ -z "$GARAGE_UUID" ]]; then
   will "Garage '$GARAGE_NAME' (one-click, single-node, bucket mặc định '$S3_BUCKET_APP')"
   if [[ "$MODE" == apply ]]; then
     GARAGE_UUID=$(api POST /services "$(jq -nc --arg s "$SERVER_UUID" --arg p "$PROJECT_UUID" --arg e "$ENV_NAME" --arg n "$GARAGE_NAME" \
-      '{type:"garage",server_uuid:$s,project_uuid:$p,environment_name:$e,name:$n,instant_deploy:false}')" | jq -r .uuid)
+      '{type:"garage",server_uuid:$s,project_uuid:$p,environment_name:$e,name:$n,instant_deploy:false,connect_to_docker_network:true}')" | jq -r .uuid)
     if api GET "/services/$GARAGE_UUID/envs" | jq -e '.[]|select(.key=="GARAGE_DEFAULT_BUCKET")' >/dev/null; then
       api PATCH "/services/$GARAGE_UUID/envs" "$(jq -nc --arg v "$S3_BUCKET_APP" '{key:"GARAGE_DEFAULT_BUCKET",value:$v}')" >/dev/null
     else
