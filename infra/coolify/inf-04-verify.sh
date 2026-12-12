@@ -22,7 +22,7 @@ done
 st=$(api /services | jq -r '.[]|select(.name=="agentic-pm-garage")|.status' | head -1)
 [[ "$st" == running:healthy ]] && ok "agentic-pm-garage $st" || bad "agentic-pm-garage ${st:-không có}"
 
-keys=$(api "/projects/$PROJECT_UUID/envs" | jq -r '.[].key')
+keys=$( { api "/projects/$PROJECT_UUID/envs"; api "/projects/$PROJECT_UUID/environments/production/envs"; } | jq -r '.[].key')   # cấp project + environment
 for k in DATABASE_URL REDIS_URL S3_ENDPOINT S3_BUCKET S3_REGION S3_FORCE_PATH_STYLE S3_ACCESS_KEY S3_SECRET_KEY ANTHROPIC_API_KEY; do
   grep -qx "$k" <<<"$keys" && ok "shared var $k" || bad "shared var $k chưa có"
 done
