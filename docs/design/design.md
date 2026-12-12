@@ -77,6 +77,8 @@ Hình 2.1 – Kiến trúc tổng thể: Control Plane, Agent Plane, Delivery, l
 
 > **Cập nhật 12/12/2026 ([ADR-002](../decisions/ADR-002-garage-thay-minio.md)):** artifact store dùng **Garage** (S3 API) thay MinIO, vì Coolify 4.7.10 không còn template MinIO. Mọi chỗ nhắc MinIO bên dưới hiểu là Garage.
 
+> **Cập nhật 12/12/2026 ([ADR-003](../decisions/ADR-003-hostname-mot-cap.md)):** mọi hostname public chỉ **một cấp** dưới domain gốc (giữ proxy Cloudflare): `pm.<domain>`, `api-pm.<domain>`, `s3-pm.<domain>`. Preview theo PR và app của khách cũng theo quy tắc này.
+
 Hệ thống dùng một VPS do Coolify quản lý (server `localhost`): chạy control plane, Agent Runner và app của khách. Agent build và test rất tốn CPU/RAM, nên runner bị giới hạn tài nguyên để không ảnh hưởng tới production.
 
 VPS Hostinger · Coolify · Traefik + Let's Encrypt
@@ -126,12 +128,12 @@ egress allowlistClaude API, Git, npm/pip
 | Resource         | Loại Coolify              | Domain            | Volume bền vững          | Healthcheck         |
 |------------------|---------------------------|-------------------|--------------------------|---------------------|
 | pm-console       | Application (Dockerfile)  | pm.\<domain\>     | —                        | `/api/health`       |
-| orchestrator-api | Application (Dockerfile)  | api.pm.\<domain\> | —                        | `/health`           |
+| orchestrator-api | Application (Dockerfile)  | api-pm.\<domain\> | —                        | `/health`           |
 | agent-runner     | Docker Compose (cùng VPS) | không public      | `/workspaces` (tạm)      | heartbeat lên Redis |
 | hermes-agent     | Application (Dockerfile)  | không public      | `~/.hermes`              | process             |
 | postgres-16      | Database                  | nội bộ            | có · backup S3 hằng ngày | built-in            |
 | redis-7          | Database                  | nội bộ            | có (AOF)                 | built-in            |
-| minio            | Service                   | s3.pm.\<domain\>  | có                       | built-in            |
+| garage (ADR-002) | Service                   | s3-pm.\<domain\>  | có                       | built-in            |
 | gitea            | Service                   | git.\<domain\>    | có                       | built-in            |
 
 ## 3.2 Cấu hình & secrets

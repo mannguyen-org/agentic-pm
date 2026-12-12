@@ -46,7 +46,7 @@ sudo docker exec "$G" /garage bucket list             # có artifacts
 sudo docker exec "$G" /garage key list                # có 1 key
 sudo docker exec "$G" /garage bucket info artifacts   # key đó có quyền RWO
 ```
-- [ ] Không gán domain public cho Garage ở giai đoạn này: app và runner gọi nội bộ qua `S3_ENDPOINT`. Domain `s3.pm.<domain>` chỉ cần khi Console tải file trực tiếp (presigned URL), sẽ làm ở UI-04/UI-07
+- [ ] Không gán domain public cho Garage ở giai đoạn này: app và runner gọi nội bộ qua `S3_ENDPOINT`. Domain `s3-pm.<domain>` chỉ cần khi Console tải file trực tiếp (presigned URL), sẽ làm ở UI-04/UI-07
 
 ## 5. Shared Variables (PM nhập, Claude không đọc giá trị)
 Coolify → Project `agentic-pm` → **Shared Variables**:
@@ -54,10 +54,10 @@ Coolify → Project `agentic-pm` → **Shared Variables**:
 - Ứng dụng tham chiếu bằng `{{project.DATABASE_URL}}` …
 
 ## 6. DNS + kết nối từ container test
-- [ ] Tại nhà cung cấp DNS, bản ghi A trỏ về IP VPS: `pm`, `api.pm`, `s3.pm`
+- [ ] Cloudflare DNS, bản ghi A trỏ về IP VPS, **Proxied** (đám mây cam): `pm`, `api-pm`, `s3-pm` (một cấp, [ADR-003](../decisions/ADR-003-hostname-mot-cap.md)). SSL/TLS mode: **Full (strict)**
 - [ ] Kiểm tra: `dig +short pm.<domain>` ra IP VPS
 
-> ⚠️ **Proxy Cloudflare (đám mây cam):** Universal SSL miễn phí chỉ phủ `*.<domain>` (một cấp). `api.pm` và `s3.pm` là hai cấp → lỗi SSL nếu bật proxy. Ngoài ra gói free giới hạn upload 100 MB/request. Đặt `api.pm` và `s3.pm` ở **DNS only**; `pm` có thể giữ proxy (SSL/TLS mode **Full (strict)**). Phải xử lý trước khi deploy API/Console.
+> Đã đổi từ `api.pm`/`s3.pm` (hai cấp, Universal SSL không phủ) sang `api-pm`/`s3-pm` theo ADR-003. Giới hạn 100 MB/request qua proxy: upload lớn đi mạng nội bộ hoặc multipart.
 - [ ] SSH vào VPS, chạy container test trong mạng `coolify` (UUID lấy trên Coolify hoặc `docker ps`):
 ```bash
 PG=<pg-uuid>; RD=<redis-uuid>; G=$(sudo docker ps --filter 'name=^garage-' --format '{{.Names}}' | head -1)
