@@ -7,12 +7,12 @@ Script: `infra/coolify/inf-04-provision.sh` (plan/apply) · Kiểm tra: `infra/c
 | Bước | Ai | Trạng thái |
 |---|---|---|
 | 1. Dry-run script | Claude | ✅ 12/12/2026 |
-| 2. Cloudflare R2: bucket + API token, S3 storage trên Coolify | PM | ⏳ |
+| 2. Cloudflare R2: bucket + API token, S3 storage trên Coolify | PM | ✅ 12/12/2026 |
 | 3. Chạy script `apply` | Claude (sau khi PM duyệt) | ✅ 12/12/2026: project, Postgres, Redis, Garage, 8 shared vars |
 | 4. Garage: kiểm tra bucket `artifacts` | PM | ⏳ |
 | 5. Shared Variable `ANTHROPIC_API_KEY` | PM | ⏳ |
 | 6. DNS + kiểm tra kết nối từ container test | PM | ⏳ |
-| 7. Verify + backup đầu tiên | Claude | ⏳ |
+| 7. Verify + backup đầu tiên | Claude | ✅ 12/12/2026: lịch 30 2 * * *, backup đầu success (829 B). PM xác nhận file trên R2 |
 
 ## 1. Dry-run
 ```bash

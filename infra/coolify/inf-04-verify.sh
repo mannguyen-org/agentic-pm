@@ -32,7 +32,7 @@ if [[ -n "$PG_UUID" ]]; then
   B=$(api "/databases/$PG_UUID/backups" | jq -r '.[0].uuid // empty')
   if [[ -z "$B" ]]; then bad "chưa có lịch backup"; else
     ok "lịch backup: $(api "/databases/$PG_UUID/backups" | jq -r '.[0].frequency')"
-    last=$(api "/databases/$PG_UUID/backups/$B/executions" | jq -r '(.executions // .)[0] | "\(.status) s3=\(.s3_uploaded // "?") \(.created_at)"' 2>/dev/null)
+    last=$(api "/databases/$PG_UUID/backups/$B/executions" | jq -r '(.executions // .)[0] | "\(.status) size=\(.size)B \(.created_at) (xác nhận file trên R2 bằng tay: API không báo trạng thái upload)"' 2>/dev/null)
     [[ "$last" == success* ]] && ok "backup gần nhất: $last" || bad "backup gần nhất: ${last:-chưa chạy}"
   fi
 fi
