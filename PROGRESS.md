@@ -7,7 +7,7 @@ Cập nhật sau mỗi việc. Trạng thái: `todo` · `doing` · `review` · `
 | INF-01 | Harden VPS (1 máy, ADR-001) | M0 | 07/12/2026 | done | | PM duyệt 11/12, PR #1 đã merge. DoD đạt 02/12: verify.sh không FAIL, chỉ còn server localhost, whoami chạy qua Traefik (HTTP 200). Chặn thêm 8000/6001/6002. Còn mở: nâng VPS ≥4 vCPU/16 GB trước RUN-05 (ADR-001). PR #1 |
 | INF-02 | GitHub org + monorepo | M0 | 09/12/2026 | done | ~1,5h (Claude) | PR #2 đã merge 11/12. DoD đạt. PM đổi sang phương án b: repo public để bật branch protection (checklist mục 2–3, docs/ops/INF-02-github-checklist.md). Còn tay: 2FA org, đổi visibility, ruleset main. |
 | INF-03 | CI GitHub Actions | M0 | 10/12/2026 | done | ~1,5h (Claude) | PR #4 merge 11/12. CI PR 2m37s–2m59s (< 8 phút). Job Docker trên main push GHCR xanh (package private, PM xác nhận ở tab Packages). Dependabot: thêm cooldown 3 ngày, giữ @types/node major 22. |
-| INF-04 | Coolify project agentic-pm | M0 | 12/12/2026 | doing | | Script provision + verify xong, dry-run 12/12 OK. Chờ PM: R2 + S3 storage `r2-offsite` (runbook mục 2), duyệt apply. |
+| INF-04 | Coolify project agentic-pm | M0 | 12/12/2026 | doing | ~2h (Claude) | 12/12: apply xong: project, Postgres 16, Redis 7 AOF, Garage (ADR-002 thay MinIO), 8 shared vars; verify: 12 PASS. Chờ PM: R2 + `r2-offsite` → bật backup; ANTHROPIC_API_KEY; DNS + test kết nối (runbook mục 2, 4–6). |
 | GH-01 | Kết nối Coolify ↔ GitHub App | M0 | 12/12/2026 | todo | | |
 | GH-02 | GitHub App 'agentic-pm-bot' | M0 | 13/12/2026 | todo | | |
 | DB-01 | Schema Prisma v1 | M1 | 13/12/2026 | todo | | |

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# INF-04 · Tạo project agentic-pm trên Coolify: Postgres 16, Redis 7 (AOF), MinIO,
+# INF-04 · Tạo project agentic-pm trên Coolify: Postgres 16, Redis 7 (AOF), Garage (S3, ADR-002),
 # Shared Variables cấp project, lịch backup Postgres 02:30 lên R2.
 #
 # Dùng:
@@ -20,7 +20,7 @@ ENV_NAME="${ENV_NAME:-production}"
 SERVER_NAME="${SERVER_NAME:-localhost}"
 PG_NAME="agentic-pm-postgres"
 REDIS_NAME="agentic-pm-redis"
-MINIO_NAME="agentic-pm-minio"
+GARAGE_NAME="agentic-pm-garage"
 S3_STORAGE_NAME="${S3_STORAGE_NAME:-r2-offsite}"
 S3_BUCKET_APP="${S3_BUCKET_APP:-artifacts}"
 BACKUP_CRON="30 2 * * *"   # giờ server (Asia/Ho_Chi_Minh, xem INF-01)
@@ -63,7 +63,9 @@ if [[ -n "$PROJECT_UUID" ]]; then
     say "CÓ" "environment $ENV_NAME"
   else
     will "environment $ENV_NAME"
-    [[ "$MODE" == apply ]] && api POST "/projects/$PROJECT_UUID/environments" "$(jq -nc --arg e "$ENV_NAME" '{name:$e}')" >/dev/null
+    if [[ "$MODE" == apply ]]; then
+      api POST "/projects/$PROJECT_UUID/environments" "$(jq -nc --arg e "$ENV_NAME" '{name:$e}')" >/dev/null
+    fi
   fi
 else
   will "environment $ENV_NAME"
@@ -98,17 +100,25 @@ else
   say "CÓ" "Redis $REDIS_NAME"
 fi
 
-# --- MinIO (one-click service) -------------------------------------------
-MINIO_UUID=$(api GET /services | jq -r --arg n "$MINIO_NAME" '.[]|select(.name==$n)|.uuid' | head -1)
-if [[ -z "$MINIO_UUID" ]]; then
-  will "MinIO '$MINIO_NAME' (one-click; domain s3.pm.<domain> gán tay sau khi có DNS)"
+# --- Garage (one-click service, S3 API, ADR-002) -------------------------
+GARAGE_UUID=$(api GET /services | jq -r --arg n "$GARAGE_NAME" '.[]|select(.name==$n)|.uuid' | head -1)
+if [[ -z "$GARAGE_UUID" ]]; then
+  will "Garage '$GARAGE_NAME' (one-click, single-node, bucket mặc định '$S3_BUCKET_APP')"
   if [[ "$MODE" == apply ]]; then
-    MINIO_UUID=$(api POST /services "$(jq -nc --arg s "$SERVER_UUID" --arg p "$PROJECT_UUID" --arg e "$ENV_NAME" --arg n "$MINIO_NAME" \
-      '{type:"minio",server_uuid:$s,project_uuid:$p,environment_name:$e,name:$n,instant_deploy:true}')" | jq -r .uuid)
+    GARAGE_UUID=$(api POST /services "$(jq -nc --arg s "$SERVER_UUID" --arg p "$PROJECT_UUID" --arg e "$ENV_NAME" --arg n "$GARAGE_NAME" \
+      '{type:"garage",server_uuid:$s,project_uuid:$p,environment_name:$e,name:$n,instant_deploy:false}')" | jq -r .uuid)
+    if api GET "/services/$GARAGE_UUID/envs" | jq -e '.[]|select(.key=="GARAGE_DEFAULT_BUCKET")' >/dev/null; then
+      api PATCH "/services/$GARAGE_UUID/envs" "$(jq -nc --arg v "$S3_BUCKET_APP" '{key:"GARAGE_DEFAULT_BUCKET",value:$v}')" >/dev/null
+    else
+      api POST "/services/$GARAGE_UUID/envs" "$(jq -nc --arg v "$S3_BUCKET_APP" '{key:"GARAGE_DEFAULT_BUCKET",value:$v}')" >/dev/null
+    fi
+    api POST "/services/$GARAGE_UUID/start" >/dev/null
+    say "KHỞI ĐỘNG" "Garage (bucket $S3_BUCKET_APP)"
   fi
 else
-  say "CÓ" "MinIO $MINIO_NAME"
+  say "CÓ" "Garage $GARAGE_NAME"
 fi
+svc_env() { [[ -n "$GARAGE_UUID" ]] && api GET "/services/$GARAGE_UUID/envs" | jq -r --arg k "$1" '.[]|select(.key==$k)|(.real_value // .value) // empty' | head -1 || true; }
 
 # --- Shared Variables cấp project ----------------------------------------
 set_env() { # set_env KEY VALUE [comment]  (không in VALUE)
@@ -116,19 +126,26 @@ set_env() { # set_env KEY VALUE [comment]  (không in VALUE)
   if [[ -z "$PROJECT_UUID" ]]; then will "shared var $k"; return; fi
   if api GET "/projects/$PROJECT_UUID/envs" | jq -e --arg k "$k" '.[]|select(.key==$k)' >/dev/null; then
     say "CÓ" "shared var $k"
+  elif [[ "$MODE" == apply && -z "$v" ]]; then
+    say "BỎ QUA" "shared var $k: chưa lấy được giá trị (chạy lại script sau)"
   else
     will "shared var $k"
-    [[ "$MODE" == apply ]] && api POST "/projects/$PROJECT_UUID/envs" "$(jq -nc --arg k "$k" --arg v "$v" --arg c "$c" '{key:$k,value:$v,comment:$c,is_literal:true}')" >/dev/null
+    if [[ "$MODE" == apply ]]; then
+      api POST "/projects/$PROJECT_UUID/envs" "$(jq -nc --arg k "$k" --arg v "$v" --arg c "$c" '{key:$k,value:$v,comment:$c,is_literal:true}')" >/dev/null
+    fi
   fi
 }
 internal_url() { [[ -n "$1" ]] && api GET "/databases/$1" | jq -r '.internal_db_url // empty' || true; }
 
 set_env DATABASE_URL "$(internal_url "$PG_UUID")" "INF-04: URL nội bộ Postgres"
 set_env REDIS_URL "$(internal_url "$REDIS_UUID")" "INF-04: URL nội bộ Redis"
-set_env S3_ENDPOINT "${MINIO_UUID:+http://minio-$MINIO_UUID:9000}" "INF-04: MinIO API nội bộ"
+set_env S3_ENDPOINT "${GARAGE_UUID:+http://garage-$GARAGE_UUID:3900}" "INF-04: Garage S3 API nội bộ (ADR-002)"
 set_env S3_BUCKET "$S3_BUCKET_APP" "INF-04"
-set_env S3_REGION "us-east-1" "INF-04: MinIO bỏ qua region"
-say "TAY" "S3_ACCESS_KEY, S3_SECRET_KEY (access key riêng tạo trong MinIO console), ANTHROPIC_API_KEY: PM nhập trên UI"
+set_env S3_REGION "garage" "INF-04: region của Garage"
+set_env S3_FORCE_PATH_STYLE "true" "INF-04: Garage single-node cần path-style"
+set_env S3_ACCESS_KEY "$(svc_env SERVICE_USER_GARAGE)" "INF-04: key mặc định của Garage (bucket artifacts)"
+set_env S3_SECRET_KEY "$(svc_env SERVICE_PASSWORD_64_GARAGE)" "INF-04: secret mặc định của Garage"
+say "TAY" "ANTHROPIC_API_KEY: PM nhập trên UI"
 
 # --- Backup Postgres → R2 -------------------------------------------------
 S3_UUID=$(api GET /s3-storages | jq -r --arg n "$S3_STORAGE_NAME" '.[]|select(.name==$n)|.uuid' | head -1)
@@ -140,9 +157,11 @@ elif api GET "/databases/$PG_UUID/backups" | jq -e 'length>0' >/dev/null; then
   say "CÓ" "lịch backup Postgres"
 else
   will "backup '$BACKUP_CRON' → $S3_STORAGE_NAME (giữ 14 ngày trên R2, 3 bản local) + chạy lần đầu"
-  [[ "$MODE" == apply ]] && api POST "/databases/$PG_UUID/backups" "$(jq -nc --arg f "$BACKUP_CRON" --arg s "$S3_UUID" \
+  if [[ "$MODE" == apply ]]; then
+    api POST "/databases/$PG_UUID/backups" "$(jq -nc --arg f "$BACKUP_CRON" --arg s "$S3_UUID" \
     '{frequency:$f,enabled:true,save_s3:true,s3_storage_uuid:$s,database_backup_retention_amount_locally:3,
       database_backup_retention_days_s3:14,missing_backup_notification_days:2,backup_now:true}')" >/dev/null
+  fi
 fi
 
 echo "== Xong ($MODE)."

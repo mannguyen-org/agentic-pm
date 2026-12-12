@@ -8,9 +8,9 @@ Script: `infra/coolify/inf-04-provision.sh` (plan/apply) · Kiểm tra: `infra/c
 |---|---|---|
 | 1. Dry-run script | Claude | ✅ 12/12/2026 |
 | 2. Cloudflare R2: bucket + API token, S3 storage trên Coolify | PM | ⏳ |
-| 3. Chạy script `apply` | Claude (sau khi PM duyệt) | ⏳ |
-| 4. MinIO: domain, bucket `artifacts`, access key riêng | PM | ⏳ |
-| 5. Shared Variables còn lại | PM | ⏳ |
+| 3. Chạy script `apply` | Claude (sau khi PM duyệt) | ✅ 12/12/2026: project, Postgres, Redis, Garage, 8 shared vars |
+| 4. Garage: kiểm tra bucket `artifacts` | PM | ⏳ |
+| 5. Shared Variable `ANTHROPIC_API_KEY` | PM | ⏳ |
 | 6. DNS + kiểm tra kết nối từ container test | PM | ⏳ |
 | 7. Verify + backup đầu tiên | Claude | ⏳ |
 
@@ -34,30 +34,33 @@ Chỉ gọi GET, in ra những gì sẽ tạo.
 ```bash
 COOLIFY_URL=https://<coolify-domain> COOLIFY_TOKEN=<token> infra/coolify/inf-04-provision.sh apply
 ```
-Tạo: project + env `production`, Postgres 16 (1 GB/1 CPU), Redis 7 AOF (256 MB/0.5 CPU), MinIO, shared vars `DATABASE_URL`, `REDIS_URL`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, lịch backup `30 2 * * *` → `r2-offsite` (chạy ngay lần đầu). Chạy lại nhiều lần an toàn.
+Tạo: project + env `production`, Postgres 16 (1 GB/1 CPU), Redis 7 AOF (256 MB/0.5 CPU), Garage (S3, [ADR-002](../decisions/ADR-002-garage-thay-minio.md)), shared vars `DATABASE_URL`, `REDIS_URL`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_FORCE_PATH_STYLE`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (key mặc định Garage sinh, script không in giá trị), lịch backup `30 2 * * *` → `r2-offsite` (chạy ngay lần đầu). Chạy lại nhiều lần an toàn.
 
-## 4. MinIO
-- [ ] Coolify → `agentic-pm` → `agentic-pm-minio` → **Settings**: domain MinIO API `https://s3.pm.<domain>:9000`, Console `https://console.s3.pm.<domain>:9001` → **Restart**
-- [ ] Đăng nhập Console (user/mật khẩu root ở tab **Environment Variables**: `SERVICE_USER_MINIO` / `SERVICE_PASSWORD_MINIO`)
-- [ ] **Buckets → Create**: `artifacts` (private)
-- [ ] **Access Keys → Create**: key riêng cho app (không dùng root), policy chỉ bucket `artifacts`
+## 4. Garage (thay MinIO, ADR-002)
+Garage không có web console. Kiểm tra bằng Terminal của service trên Coolify (`agentic-pm-garage` → **Terminal**):
+```bash
+/garage status            # 1 node, HEALTHY
+/garage bucket list       # có bucket artifacts
+/garage key list          # có key mặc định
+/garage bucket info artifacts   # key mặc định có quyền RW
+```
+- [ ] Không gán domain public cho Garage ở giai đoạn này: app và runner gọi nội bộ qua `S3_ENDPOINT`. Domain `s3.pm.<domain>` chỉ cần khi Console tải file trực tiếp (presigned URL), sẽ làm ở UI-04/UI-07
 
 ## 5. Shared Variables (PM nhập, Claude không đọc giá trị)
 Coolify → Project `agentic-pm` → **Shared Variables**:
-- [ ] `S3_ACCESS_KEY`, `S3_SECRET_KEY`: key ở bước 4
 - [ ] `ANTHROPIC_API_KEY`
 - Ứng dụng tham chiếu bằng `{{project.DATABASE_URL}}` …
 
 ## 6. DNS + kết nối từ container test
-- [ ] Tại nhà cung cấp DNS, bản ghi A trỏ về IP VPS: `pm`, `api.pm`, `s3.pm`, `console.s3.pm`
+- [ ] Tại nhà cung cấp DNS, bản ghi A trỏ về IP VPS: `pm`, `api.pm`, `s3.pm`
 - [ ] Kiểm tra: `dig +short pm.<domain>` ra IP VPS
 - [ ] SSH vào VPS, chạy container test trong mạng `coolify` (thay `<uuid>` bằng UUID resource trên Coolify):
 ```bash
 docker run --rm --network coolify postgres:16-alpine pg_isready -h <pg-uuid> -p 5432
 docker run --rm --network coolify redis:7-alpine redis-cli -h <redis-uuid> -a '<redis-password>' ping
-docker run --rm --network coolify curlimages/curl -sf http://minio-<minio-uuid>:9000/minio/health/live && echo MINIO_OK
+docker run --rm --network coolify curlimages/curl -s -o /dev/null -w '%{http_code}\n' http://garage-<garage-uuid>:3900/   # 403 = Garage trả lời (chưa ký request)
 ```
-Kỳ vọng: `accepting connections`, `PONG`, `MINIO_OK`.
+Kỳ vọng: `accepting connections`, `PONG`, `403`.
 
 ## 7. Verify
 ```bash

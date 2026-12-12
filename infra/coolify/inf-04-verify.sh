@@ -19,11 +19,11 @@ for n in agentic-pm-postgres agentic-pm-redis; do
   st=$(api /databases | jq -r --arg n "$n" '.[]|select(.name==$n)|.status' | head -1)
   [[ "$st" == running:healthy ]] && ok "$n $st" || bad "$n ${st:-không có}"
 done
-st=$(api /services | jq -r '.[]|select(.name=="agentic-pm-minio")|.status' | head -1)
-[[ "$st" == running:healthy ]] && ok "agentic-pm-minio $st" || bad "agentic-pm-minio ${st:-không có}"
+st=$(api /services | jq -r '.[]|select(.name=="agentic-pm-garage")|.status' | head -1)
+[[ "$st" == running:healthy ]] && ok "agentic-pm-garage $st" || bad "agentic-pm-garage ${st:-không có}"
 
 keys=$(api "/projects/$PROJECT_UUID/envs" | jq -r '.[].key')
-for k in DATABASE_URL REDIS_URL S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY S3_SECRET_KEY ANTHROPIC_API_KEY; do
+for k in DATABASE_URL REDIS_URL S3_ENDPOINT S3_BUCKET S3_REGION S3_FORCE_PATH_STYLE S3_ACCESS_KEY S3_SECRET_KEY ANTHROPIC_API_KEY; do
   grep -qx "$k" <<<"$keys" && ok "shared var $k" || bad "shared var $k chưa có"
 done
 

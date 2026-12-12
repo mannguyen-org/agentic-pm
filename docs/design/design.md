@@ -75,6 +75,8 @@ Hình 2.1 – Kiến trúc tổng thể: Control Plane, Agent Plane, Delivery, l
 
 > **Cập nhật 02/12/2026 ([ADR-001](../decisions/ADR-001-single-vps.md)):** toàn bộ hệ thống chạy trên **một VPS** (VPS Hostinger hiện có). Không còn Server B: Agent Runner chạy chung host, được cách ly bằng sandbox và giới hạn tài nguyên (RUN-05). Sơ đồ dưới đây giữ nguyên các thành phần, chỉ khác là tất cả nằm trên cùng một máy.
 
+> **Cập nhật 12/12/2026 ([ADR-002](../decisions/ADR-002-garage-thay-minio.md)):** artifact store dùng **Garage** (S3 API) thay MinIO, vì Coolify 4.7.10 không còn template MinIO. Mọi chỗ nhắc MinIO bên dưới hiểu là Garage.
+
 Hệ thống dùng một VPS do Coolify quản lý (server `localhost`): chạy control plane, Agent Runner và app của khách. Agent build và test rất tốn CPU/RAM, nên runner bị giới hạn tài nguyên để không ảnh hưởng tới production.
 
 VPS Hostinger · Coolify · Traefik + Let's Encrypt
