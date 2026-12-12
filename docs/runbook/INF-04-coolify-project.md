@@ -11,7 +11,7 @@ Script: `infra/coolify/inf-04-provision.sh` (plan/apply) · Kiểm tra: `infra/c
 | 3. Chạy script `apply` | Claude (sau khi PM duyệt) | ✅ 12/12/2026: project, Postgres, Redis, Garage, 8 shared vars |
 | 4. Garage: kiểm tra bucket `artifacts` (SSH + docker exec) | PM | ✅ 12/12/2026: 1 node HEALTHY, bucket artifacts, key mặc định RWO = S3_ACCESS_KEY |
 | 5. Shared Variable `ANTHROPIC_API_KEY` | PM | ✅ 12/12/2026 (cấp environment) |
-| 6. DNS + kiểm tra kết nối từ container test | PM | ⏳ |
+| 6. DNS + kiểm tra kết nối từ container test | PM | ✅ 12/12/2026: pg_isready OK, PONG, Garage 403. ⚠️ DNS đang bật proxy Cloudflare (xem ghi chú mục 6) |
 | 7. Verify + backup đầu tiên | Claude | ✅ 12/12/2026: verify 15 PASS, backup đầu success, file có trên R2 (PM xác nhận) |
 
 ## 1. Dry-run
@@ -56,6 +56,8 @@ Coolify → Project `agentic-pm` → **Shared Variables**:
 ## 6. DNS + kết nối từ container test
 - [ ] Tại nhà cung cấp DNS, bản ghi A trỏ về IP VPS: `pm`, `api.pm`, `s3.pm`
 - [ ] Kiểm tra: `dig +short pm.<domain>` ra IP VPS
+
+> ⚠️ **Proxy Cloudflare (đám mây cam):** Universal SSL miễn phí chỉ phủ `*.<domain>` (một cấp). `api.pm` và `s3.pm` là hai cấp → lỗi SSL nếu bật proxy. Ngoài ra gói free giới hạn upload 100 MB/request. Đặt `api.pm` và `s3.pm` ở **DNS only**; `pm` có thể giữ proxy (SSL/TLS mode **Full (strict)**). Phải xử lý trước khi deploy API/Console.
 - [ ] SSH vào VPS, chạy container test trong mạng `coolify` (UUID lấy trên Coolify hoặc `docker ps`):
 ```bash
 PG=<pg-uuid>; RD=<redis-uuid>; G=$(sudo docker ps --filter 'name=^garage-' --format '{{.Names}}' | head -1)
