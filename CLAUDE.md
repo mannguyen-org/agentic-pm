@@ -15,7 +15,7 @@ Tài liệu nguồn (đọc khi cần, không đọc hết mỗi lần):
   - `apps/console` — Next.js 15 (App Router), Tailwind, shadcn/ui, TanStack Query, client sinh từ OpenAPI (orval)
   - `apps/runner` — Node worker gọi Claude Code headless
   - `packages/shared` — types, zod schema, hằng số state machine
-- Lưu trữ file: MinIO (S3 API). CI: GitHub Actions → GHCR. Deploy: Coolify.
+- Lưu trữ file: Garage (S3 API, ADR-002, thay MinIO). CI: GitHub Actions → GHCR. Deploy: Coolify.
 - Test: Vitest (unit), Supertest (integration), Playwright (E2E).
 
 ## Lệnh thường dùng
