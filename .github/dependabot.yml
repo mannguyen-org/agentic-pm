@@ -7,6 +7,13 @@ updates:
       day: monday
       timezone: Asia/Ho_Chi_Minh
     open-pull-requests-limit: 5
+    # Chỉ đề xuất bản đã phát hành đủ lâu (giảm rủi ro supply-chain, tránh lỗi release-age của pnpm)
+    cooldown:
+      default-days: 3
+    ignore:
+      # Runtime là Node 22 (.nvmrc): giữ @types/node ở major 22
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: chore(deps)
     groups:
