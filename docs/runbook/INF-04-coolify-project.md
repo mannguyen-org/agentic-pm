@@ -9,7 +9,7 @@ Script: `infra/coolify/inf-04-provision.sh` (plan/apply) · Kiểm tra: `infra/c
 | 1. Dry-run script | Claude | ✅ 12/12/2026 |
 | 2. Cloudflare R2: bucket + API token, S3 storage trên Coolify | PM | ✅ 12/12/2026 |
 | 3. Chạy script `apply` | Claude (sau khi PM duyệt) | ✅ 12/12/2026: project, Postgres, Redis, Garage, 8 shared vars |
-| 4. Garage: kiểm tra bucket `artifacts` (SSH + docker exec) | PM | ⏳ |
+| 4. Garage: kiểm tra bucket `artifacts` (SSH + docker exec) | PM | ✅ 12/12/2026: 1 node HEALTHY, bucket artifacts, key mặc định RWO = S3_ACCESS_KEY |
 | 5. Shared Variable `ANTHROPIC_API_KEY` | PM | ✅ 12/12/2026 (cấp environment) |
 | 6. DNS + kiểm tra kết nối từ container test | PM | ⏳ |
 | 7. Verify + backup đầu tiên | Claude | ✅ 12/12/2026: verify 15 PASS, backup đầu success, file có trên R2 (PM xác nhận) |
