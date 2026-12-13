@@ -5,3 +5,5 @@ dist
 coverage
 docs/**/*.pdf
 *.md
+apps/api/src/generated
+apps/api/prisma/migrations/**/*.sql

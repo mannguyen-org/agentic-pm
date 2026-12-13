@@ -5,7 +5,14 @@ export const sharedTestConfig = {
       provider: 'v8',
       reporter: ['text-summary', 'json-summary', 'lcov'],
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/main.ts', 'src/smoke.ts', 'src/app/**'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/main.ts',
+        'src/smoke.ts',
+        'src/app/**',
+        'src/generated/**',
+        'src/**/*-cli.ts',
+      ],
     },
   },
 };

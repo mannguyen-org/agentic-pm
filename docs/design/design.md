@@ -200,25 +200,29 @@ Hình 5.1 – Vòng đời của một task
 
 # 6. Mô hình dữ liệu
 
-Sơ đồ quan hệ ở Hình 6.1 (trang kế tiếp).
+Sơ đồ quan hệ ở Hình 6.1 (trang kế tiếp). Schema thật: `apps/api/prisma/schema.prisma` (DB-01).
+
+> **Quyết định PM 13/12/2026 (DB-01):** thêm bảng `customer` và bảng nối `task_dependency` (thay mảng `depends_on[]`, có khoá ngoại), `audit_log` chỉ ghi thêm (trigger chặn UPDATE/DELETE). Tổng 15 bảng. ID dạng UUID v7, thời gian `timestamptz`.
 
 ## 6.1 Các bảng chính
 
 | Bảng              | Trường quan trọng                                                                                                                                                |
 |-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **customer**      | id, name, contact_email, note, created_at |
 | **project**       | id, code, name, customer_id, status (active/paused/done), current_phase, repo_url, coolify_project_uuid, token_budget, tech_stack (json), created_at             |
 | **phase**         | id, project_id, code (P0…P7), status, started_at, approved_at                                                                                                    |
 | **gate**          | id, phase_id, code (G1…G7), checklist (json), status (open/approved/rejected)                                                                                    |
-| **task**          | id, phase_id, title, description, agent_role, skill, status, priority, depends_on\[\], input_refs (json), due_date, attempt                                      |
+| **task**          | id, phase_id, title, description, agent_role, skill, status, priority (critical/high/medium/low), input_refs (json), due_date, attempt                                      |
+| **task_dependency** | task_id, depends_on_id (PK ghép, không tự phụ thuộc) |
 | **agent_run**     | id, task_id, agent_profile_id, skill_version_id, model, git_branch, pr_url, tokens_in, tokens_out, cost_usd, log_uri, summary, started_at, ended_at, exit_status |
 | **artifact**      | id, run_id, project_id, type (doc/diagram/mock/report/test), path_or_uri, version, checksum, approved                                                            |
-| **review**        | id, task_id / gate_id, decision (approve/changes/reject), reviewer, feedback, decided_at                                                                         |
+| **review**        | id, task_id / gate_id (đúng một trong hai, CHECK), decision (approve/changes/reject), reviewer, feedback, decided_at                                                                         |
 | **comment**       | id, review_id, artifact_id, anchor (dòng/vùng), body                                                                                                             |
 | **question**      | id, project_id, text, blocking, status (open/sent/answered), answer, answered_at                                                                                 |
 | **agent_profile** | id, role, model, system_prompt, allowed_tools\[\], max_turns, budget                                                                                             |
 | **skill_version** | id, skill_name, version, git_sha, changelog                                                                                                                      |
 | **deployment**    | id, project_id, env, coolify_deployment_uuid, image_tag, status, triggered_by                                                                                    |
-| **audit_log**     | id, actor, action, entity, entity_id, payload, created_at                                                                                                        |
+| **audit_log**     | id, actor, action, entity, entity_id, payload, created_at · chỉ ghi thêm                                                                                                        |
 
 ![](diagrams/d5_erd.png)
 

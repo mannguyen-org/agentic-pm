@@ -1,3 +1,8 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+
+# Prisma cần chạy postinstall để tải schema engine (dùng cho migrate deploy).
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - prisma

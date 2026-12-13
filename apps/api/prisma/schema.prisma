@@ -1,0 +1,422 @@
+// Schema v1 (DB-01) theo docs/design/design.md mục 6 + quyết định PM 13/12/2026:
+// thêm bảng customer, bảng nối task_dependency, audit_log chỉ ghi thêm (trigger trong migration).
+// Enum phải khớp packages/shared (src/db/schema.test.ts kiểm tra).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Enum ─────────────
+
+enum ProjectStatus {
+  active
+  paused
+  done
+}
+
+enum PhaseCode {
+  P0
+  P1
+  P2
+  P3
+  P4
+  P5
+  P6
+  P7
+}
+
+enum PhaseStatus {
+  pending
+  active
+  awaiting_gate
+  approved
+}
+
+enum GateCode {
+  G1
+  G2
+  G3
+  G4
+  G5
+  G6
+  G7
+}
+
+enum GateStatus {
+  open
+  approved
+  rejected
+}
+
+/// Khớp TASK_STATES (packages/shared/src/task-state.ts).
+enum TaskStatus {
+  draft
+  queued
+  running
+  awaiting_review
+  changes_requested
+  approved
+  rejected
+  failed
+  blocked
+}
+
+/// Thứ tự khai báo = thứ tự ưu tiên khi ORDER BY (critical trước).
+enum Priority {
+  critical
+  high
+  medium
+  low
+}
+
+/// Khớp AGENT_ROLES (packages/shared/src/lifecycle.ts).
+enum AgentRole {
+  analyst
+  ba
+  architect
+  designer
+  developer
+  reviewer
+  tester
+  security
+  sre
+  release
+  reporter
+}
+
+enum RunExitStatus {
+  success
+  failed
+  timeout
+  cancelled
+  budget_exceeded
+}
+
+enum ArtifactType {
+  doc
+  diagram
+  mock
+  report
+  test
+}
+
+enum ReviewDecision {
+  approve
+  changes
+  reject
+}
+
+enum QuestionStatus {
+  open
+  sent
+  answered
+}
+
+enum DeploymentEnv {
+  preview
+  staging
+  production
+}
+
+enum DeploymentStatus {
+  queued
+  in_progress
+  finished
+  failed
+  cancelled
+  rolled_back
+}
+
+// ───────────── Bảng ─────────────
+
+model Customer {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  name         String
+  contactEmail String?   @map("contact_email")
+  note         String?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  projects     Project[]
+
+  @@map("customer")
+}
+
+model Project {
+  id                 String        @id @default(uuid(7)) @db.Uuid
+  code               String        @unique
+  name               String
+  customerId         String?       @map("customer_id") @db.Uuid
+  status             ProjectStatus @default(active)
+  currentPhase       PhaseCode     @default(P0) @map("current_phase")
+  repoUrl            String?       @map("repo_url")
+  coolifyProjectUuid String?       @map("coolify_project_uuid")
+  /// Ngân sách token cho cả dự án; null = không giới hạn.
+  tokenBudget        Int?          @map("token_budget")
+  techStack          Json          @default("{}") @map("tech_stack")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  phases      Phase[]
+  artifacts   Artifact[]
+  questions   Question[]
+  deployments Deployment[]
+
+  @@index([status])
+  @@index([customerId])
+  @@index([createdAt])
+  @@map("project")
+}
+
+model Phase {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  projectId  String      @map("project_id") @db.Uuid
+  code       PhaseCode
+  status     PhaseStatus @default(pending)
+  startedAt  DateTime?   @map("started_at") @db.Timestamptz(3)
+  approvedAt DateTime?   @map("approved_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  gate    Gate?
+  tasks   Task[]
+
+  @@unique([projectId, code])
+  @@index([status])
+  @@map("phase")
+}
+
+model Gate {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  phaseId   String     @unique @map("phase_id") @db.Uuid
+  code      GateCode
+  /// Danh sách mục kiểm tra [{ item, checked }] sinh từ GATE_CHECKLISTS.
+  checklist Json       @default("[]")
+  status    GateStatus @default(open)
+  decidedAt DateTime?  @map("decided_at") @db.Timestamptz(3)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  phase   Phase    @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  reviews Review[]
+
+  @@index([status])
+  @@map("gate")
+}
+
+model Task {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  phaseId     String     @map("phase_id") @db.Uuid
+  title       String
+  description String     @default("")
+  agentRole   AgentRole  @map("agent_role")
+  skill       String
+  status      TaskStatus @default(draft)
+  priority    Priority   @default(medium)
+  inputRefs   Json       @default("[]") @map("input_refs")
+  dueDate     DateTime?  @map("due_date") @db.Timestamptz(3)
+  /// Số lần đã chạy (retry tối đa 2, design 5.1).
+  attempt     Int        @default(0)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  phase      Phase            @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  dependsOn  TaskDependency[] @relation("TaskDependsOn")
+  requiredBy TaskDependency[] @relation("TaskRequiredBy")
+  runs       AgentRun[]
+  reviews    Review[]
+
+  @@index([status])
+  @@index([phaseId])
+  @@index([createdAt])
+  @@index([status, priority, dueDate])
+  @@map("task")
+}
+
+/// task_id chỉ được queued khi mọi depends_on_id đã approved (design 5.1).
+model TaskDependency {
+  taskId      String @map("task_id") @db.Uuid
+  dependsOnId String @map("depends_on_id") @db.Uuid
+
+  task      Task @relation("TaskDependsOn", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOn Task @relation("TaskRequiredBy", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, dependsOnId])
+  @@index([dependsOnId])
+  @@map("task_dependency")
+}
+
+model AgentRun {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  taskId         String         @map("task_id") @db.Uuid
+  agentProfileId String         @map("agent_profile_id") @db.Uuid
+  skillVersionId String?        @map("skill_version_id") @db.Uuid
+  model          String
+  gitBranch      String?        @map("git_branch")
+  prUrl          String?        @map("pr_url")
+  tokensIn       Int            @default(0) @map("tokens_in")
+  tokensOut      Int            @default(0) @map("tokens_out")
+  costUsd        Decimal        @default(0) @map("cost_usd") @db.Decimal(12, 4)
+  logUri         String?        @map("log_uri")
+  summary        String?
+  startedAt      DateTime       @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt        DateTime?      @map("ended_at") @db.Timestamptz(3)
+  exitStatus     RunExitStatus? @map("exit_status")
+
+  task         Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  agentProfile AgentProfile  @relation(fields: [agentProfileId], references: [id], onDelete: Restrict)
+  skillVersion SkillVersion? @relation(fields: [skillVersionId], references: [id], onDelete: Restrict)
+  artifacts    Artifact[]
+
+  @@index([taskId])
+  @@index([startedAt])
+  @@index([exitStatus])
+  @@map("agent_run")
+}
+
+model Artifact {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  runId     String?      @map("run_id") @db.Uuid
+  projectId String       @map("project_id") @db.Uuid
+  type      ArtifactType
+  pathOrUri String       @map("path_or_uri")
+  version   Int          @default(1)
+  /// sha256 của nội dung.
+  checksum  String
+  approved  Boolean      @default(false)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  run      AgentRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  comments Comment[]
+
+  @@unique([projectId, pathOrUri, version])
+  @@index([projectId])
+  @@index([runId])
+  @@index([createdAt])
+  @@map("artifact")
+}
+
+/// Gắn đúng một trong task_id hoặc gate_id (CHECK review_target_exactly_one).
+model Review {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  taskId    String?        @map("task_id") @db.Uuid
+  gateId    String?        @map("gate_id") @db.Uuid
+  decision  ReviewDecision
+  reviewer  String
+  feedback  String?
+  decidedAt DateTime       @default(now()) @map("decided_at") @db.Timestamptz(3)
+
+  task     Task?     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  gate     Gate?     @relation(fields: [gateId], references: [id], onDelete: Cascade)
+  comments Comment[]
+
+  @@index([taskId])
+  @@index([gateId])
+  @@index([decidedAt])
+  @@map("review")
+}
+
+model Comment {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  reviewId   String   @map("review_id") @db.Uuid
+  artifactId String?  @map("artifact_id") @db.Uuid
+  /// Vị trí: { line } hoặc { from, to } hoặc vùng trên mock.
+  anchor     Json?
+  body       String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  review   Review    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  artifact Artifact? @relation(fields: [artifactId], references: [id], onDelete: SetNull)
+
+  @@index([reviewId])
+  @@index([artifactId])
+  @@map("comment")
+}
+
+model Question {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  projectId  String         @map("project_id") @db.Uuid
+  text       String
+  blocking   Boolean        @default(false)
+  status     QuestionStatus @default(open)
+  answer     String?
+  answeredAt DateTime?      @map("answered_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, status])
+  @@index([createdAt])
+  @@map("question")
+}
+
+model AgentProfile {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  role         AgentRole @unique
+  name         String
+  model        String
+  systemPrompt String    @default("") @map("system_prompt")
+  allowedTools String[]  @map("allowed_tools")
+  maxTurns     Int       @map("max_turns")
+  /// Ngân sách token cho một lần chạy.
+  budgetTokens Int       @map("budget_tokens")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  runs AgentRun[]
+
+  @@map("agent_profile")
+}
+
+model SkillVersion {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  skillName String   @map("skill_name")
+  version   String
+  gitSha    String   @map("git_sha")
+  changelog String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  runs AgentRun[]
+
+  @@unique([skillName, version])
+  @@map("skill_version")
+}
+
+model Deployment {
+  id                    String           @id @default(uuid(7)) @db.Uuid
+  projectId             String           @map("project_id") @db.Uuid
+  env                   DeploymentEnv
+  coolifyDeploymentUuid String?          @map("coolify_deployment_uuid")
+  imageTag              String           @map("image_tag")
+  status                DeploymentStatus @default(queued)
+  triggeredBy           String           @map("triggered_by")
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("deployment")
+}
+
+/// Chỉ ghi thêm: trigger audit_log_append_only chặn UPDATE/DELETE.
+model AuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  actor     String
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entity, entityId])
+  @@index([actor])
+  @@index([createdAt])
+  @@map("audit_log")
+}
