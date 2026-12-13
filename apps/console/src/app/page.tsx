@@ -5,7 +5,7 @@ export default function HomePage() {
   return (
     <main>
       <h1>{APP_NAME}</h1>
-      <p>Console skeleton · {taskStateCount()} task states</p>
+      <p>Console skeleton · {taskStateCount()} task states · preview GH-01</p>
     </main>
   );
 }
