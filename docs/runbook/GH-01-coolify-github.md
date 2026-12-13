@@ -8,8 +8,8 @@ Script: `infra/coolify/gh-01-apps.sh` (plan/apply) · Hostname một cấp theo 
 |---|---|---|
 | 1. Tạo GitHub App của Coolify, cài vào repo `agentic-pm` | PM | ✅ |
 | 2. Tạo app `pm-api`, `pm-console` (script apply) | Claude | ✅ |
-| 3. Merge PR GH-01 → auto-deploy lần đầu | PM | ⏳ |
-| 4. Kiểm tra domain + SSL | Claude | ⏳ |
+| 3. Merge PR GH-01 → auto-deploy lần đầu | PM | ✅ |
+| 4. Kiểm tra domain + SSL | Claude | ✅ |
 | 5. PR thử → preview URL | Claude + PM | ⏳ |
 
 ## 1. GitHub App của Coolify
@@ -53,6 +53,12 @@ Merge = push `main` → Coolify nhận webhook → build + deploy 2 app (2–4 p
 curl -s https://api-pm.<domain>/health        # {"status":"ok","taskStates":9}
 curl -s https://pm.<domain>/api/health        # {"status":"ok","app":"console"}
 ```
+
+### Lưu ý deploy lần đầu
+| Triệu chứng | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| Merge xong nhưng app không deploy (`skipped`) | Watch paths: commit không đổi file của app đó | Lần đầu bấm **Deploy** tay trong Coolify |
+| `New container is unhealthy`, log `wget: can't connect … Connection refused` dù app đã *Ready* | wget của Alpine đổi `localhost` thành `::1` (IPv6), Next.js chỉ nghe IPv4 | Health check host = `127.0.0.1` (script đã đặt) |
 
 ### Nếu Cloudflare trả 526 (origin không có chứng chỉ hợp lệ)
 Let's Encrypt HTTP-01 có thể hỏng sau proxy (nhất là khi bật *Always Use HTTPS*). Dùng **Cloudflare Origin Certificate**:

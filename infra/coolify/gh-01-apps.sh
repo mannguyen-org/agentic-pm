@@ -79,10 +79,13 @@ make_app() {
           is_force_https_enabled:true,limits_memory:"512m",limits_cpus:"1",instant_deploy:false}')" | jq -r .uuid)
     fi
   fi
-  will "preview $name: https://$tpl, chặn PR từ fork"
+  # health_check_host 127.0.0.1: wget (busybox) của Alpine đổi "localhost" thành ::1 (IPv6),
+  # Next.js chỉ nghe 0.0.0.0 → healthcheck bị từ chối kết nối.
+  will "preview $name: https://$tpl, chặn PR từ fork; healthcheck qua 127.0.0.1"
   if [[ "$MODE" == apply ]]; then
     api PATCH "/applications/$uuid" "$(jq -nc --arg t "$tpl" \
-      '{is_preview_deployments_enabled:true,is_pr_deployments_public_enabled:false,preview_url_template:$t}')" >/dev/null
+      '{is_preview_deployments_enabled:true,is_pr_deployments_public_enabled:false,preview_url_template:$t,
+        health_check_host:"127.0.0.1"}')" >/dev/null
   fi
 }
 
