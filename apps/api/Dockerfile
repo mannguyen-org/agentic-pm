@@ -18,6 +18,8 @@ WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 USER node
 EXPOSE 3001
-# Migration chạy ở pre-deployment command của Coolify: node_modules/.bin/prisma migrate deploy
+# Khởi động: có DATABASE_URL thì chạy migration trước (DB-01), lỗi migration → container không lên,
+# healthcheck fail, Coolify giữ container cũ. Preview không có DATABASE_URL → bỏ qua.
+# (Không dùng pre-deployment command của Coolify: lệnh đó chạy trong container CŨ.)
 # Seed (idempotent): node dist/db/seed-cli.js
-CMD ["node", "dist/main.js"]
+CMD ["sh", "-c", "{ [ -z \"$DATABASE_URL\" ] || node_modules/.bin/prisma migrate deploy; } && exec node dist/main.js"]

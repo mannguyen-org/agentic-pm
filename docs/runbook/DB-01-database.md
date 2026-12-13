@@ -25,9 +25,10 @@ Test tích hợp: `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ag
 | Mục | Giá trị |
 |---|---|
 | `DATABASE_URL` | URL nội bộ của `agentic-pm-postgres`, chỉ môi trường production |
-| Pre-deployment command | `sh -c '[ -z "$DATABASE_URL" ] \|\| node_modules/.bin/prisma migrate deploy'` |
+| Migration | Chạy khi container mới khởi động (CMD trong `apps/api/Dockerfile`): có `DATABASE_URL` thì `prisma migrate deploy` trước, rồi mới `node dist/main.js` |
+| Pre-deployment command | **Để trống.** Coolify chạy lệnh này trong container *cũ* (image cũ, migration cũ) |
 | Seed (một lần, idempotent) | Coolify → `pm-api` → **Terminal** → `node dist/db/seed-cli.js` |
 
 Kiểm tra sau deploy: log deployment có `All migrations have been successfully applied`; seed in `Seed xong: 11 agent profile`.
 
-Migration lỗi → deployment dừng ở pre-deployment, container cũ vẫn chạy. Sửa bằng migration mới, không sửa tay DB.
+Migration lỗi hoặc không kết nối được DB → container mới thoát, healthcheck fail, Coolify giữ container cũ. Sửa bằng migration mới, không sửa tay DB.

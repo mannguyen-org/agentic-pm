@@ -2,7 +2,8 @@
 # DB-01 · Nối pm-api với Postgres trên Coolify và chạy migration mỗi lần deploy.
 #   - DATABASE_URL của pm-api = URL nội bộ của agentic-pm-postgres (chỉ môi trường production,
 #     KHÔNG đặt cho preview: preview không được chạy migration lên DB production).
-#   - Pre-deployment command: prisma migrate deploy, bỏ qua khi không có DATABASE_URL (preview).
+#   - Migration KHÔNG chạy ở pre-deployment command (Coolify chạy lệnh đó trong container CŨ),
+#     mà chạy lúc container mới khởi động (CMD trong apps/api/Dockerfile). Script gỡ pre-deploy nếu còn.
 #
 # Dùng:
 #   COOLIFY_URL=https://<coolify-domain> [COOLIFY_TOKEN=...] ./db-01-api-db.sh plan    # mặc định, chỉ GET
@@ -17,8 +18,6 @@ MODE="${1:-plan}"
 API="${COOLIFY_URL%/}/api/v1"
 APP_NAME="pm-api"
 DB_NAME="agentic-pm-postgres"
-# shellcheck disable=SC2016  # $DATABASE_URL được shell trong container mở rộng, không phải ở đây
-PRE_DEPLOY='sh -c '\''[ -z "$DATABASE_URL" ] || node_modules/.bin/prisma migrate deploy'\'''
 
 AUTH=()
 [[ -n "${COOLIFY_TOKEN:-}" ]] && AUTH=(-H "Authorization: Bearer ${COOLIFY_TOKEN}")
@@ -67,16 +66,16 @@ else
   say "CÓ" "preview của $APP_NAME không có DATABASE_URL"
 fi
 
-# 2. Pre-deployment command
+# 2. Pre-deployment command phải trống (migration chạy trong CMD của image)
 CUR=$(api GET "/applications/$APP_UUID" | jq -r '.pre_deployment_command // ""')
-if [[ "$CUR" == "$PRE_DEPLOY" ]]; then
-  say "CÓ" "pre-deployment command: prisma migrate deploy"
+if [[ -z "$CUR" ]]; then
+  say "CÓ" "pre-deployment command trống (migration chạy khi container khởi động)"
 else
-  act "ĐẶT" "pre-deployment command: prisma migrate deploy (bỏ qua nếu không có DATABASE_URL)"
+  act "GỠ" "pre-deployment command cũ (chạy trong container cũ, không dùng cho migration)"
   if [[ "$MODE" == apply ]]; then
-    api PATCH "/applications/$APP_UUID" "$(jq -nc --arg c "$PRE_DEPLOY" '{pre_deployment_command:$c}')" >/dev/null
+    api PATCH "/applications/$APP_UUID" '{"pre_deployment_command":null}' >/dev/null
   fi
 fi
 
-say "TIẾP" "migration chạy ở lần deploy $APP_NAME kế tiếp (merge PR DB-01); seed: node dist/db/seed-cli.js"
+say "TIẾP" "migration chạy khi container $APP_NAME mới khởi động (merge PR DB-01); seed: node dist/db/seed-cli.js"
 echo "== Xong ($MODE)."
