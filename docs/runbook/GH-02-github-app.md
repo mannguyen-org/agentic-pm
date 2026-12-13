@@ -6,11 +6,11 @@ Quyền chuẩn: `infra/github/agentic-pm-bot.manifest.json` · Code: `packages/
 
 | Bước | Ai | Trạng thái |
 |---|---|---|
-| 1. Tạo repo test `agentic-pm-sandbox` | PM | ⏳ |
-| 2. Tạo GitHub App | PM | ⏳ |
-| 3. Cài App vào org (All repositories) | PM | ⏳ |
-| 4. Lưu secret vào Coolify | PM | ⏳ |
-| 5. Chạy smoke (DoD) | PM | ⏳ |
+| 1. Tạo repo test `agentic-pm-sandbox` | PM | ✅ 13/12/2026 |
+| 2. Tạo GitHub App | PM | ✅ 13/12/2026 |
+| 3. Cài App vào org (All repositories) | PM | ✅ 13/12/2026 |
+| 4. Lưu secret vào Coolify | PM | ✅ 13/12/2026: 4 biến ở env production, Claude kiểm tra định dạng |
+| 5. Chạy smoke (DoD) | PM | ✅ 13/12/2026: 4 PASS, 0 FAIL |
 
 ## 1. Repo test
 - [ ] github.com/organizations/mannguyen-org/repositories/new
@@ -70,7 +70,7 @@ base64 -i ~/keys/agentic-pm-bot.pem | tr -d '\n' | pbcopy   # macOS: copy vào c
 ```
 
 ## 5. Smoke test (DoD)
-Trên máy PM, trong thư mục repo `agentic-pm` (đã `pnpm i`):
+Trên máy PM, trong thư mục repo `agentic-pm` (đã `pnpm i`). Node ≥ 25 không còn `corepack`: cài pnpm bằng `npm install -g pnpm@10.28.0`.
 ```bash
 GITHUB_APP_ID=<app-id> GITHUB_APP_PRIVATE_KEY_PATH=~/keys/agentic-pm-bot.pem pnpm --filter @agentic-pm/github-app smoke -- --repo agentic-pm-sandbox
 ```
