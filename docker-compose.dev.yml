@@ -1,0 +1,34 @@
+# Hạ tầng cho máy dev (DB-01). Chỉ dùng local, mật khẩu ở đây không phải secret.
+#   docker compose -f docker-compose.dev.yml up -d
+#   export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/agentic_pm
+#   pnpm --filter @agentic-pm/api db:migrate && pnpm --filter @agentic-pm/api db:seed
+# Test tích hợp: DATABASE_URL=postgresql://postgres:postgres@localhost:5432/agentic_pm_test pnpm test
+# Lưu trữ file (Garage, ADR-002) sẽ thêm khi có việc dùng tới.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agentic_pm
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/dev/postgres-init.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redisdata:/data
+
+volumes:
+  pgdata:
+  redisdata:

@@ -18,6 +18,23 @@ jobs:
     name: Lint · Typecheck · Test
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      # Postgres cho test tích hợp của API (DB-01). Chỉ sống trong job CI.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: agentic_pm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/agentic_pm_test
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
