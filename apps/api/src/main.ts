@@ -1,10 +1,15 @@
 import 'reflect-metadata';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module.js';
+import { createApp } from './app.js';
+import { ConfigError, loadConfig } from './config/config.js';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
-  await app.listen(Number(process.env['PORT'] ?? 3001));
+  const config = loadConfig(process.env);
+  const app = await createApp(config);
+  await app.listen(config.port);
 }
 
-void bootstrap();
+bootstrap().catch((err: unknown) => {
+  // Lỗi cấu hình: in danh sách biến sai (không có giá trị) rồi thoát để Coolify giữ bản cũ.
+  console.error(err instanceof ConfigError ? err.message : err);
+  process.exit(1);
+});
