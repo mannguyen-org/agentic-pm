@@ -54,6 +54,12 @@ curl -s https://api-pm.<domain>/health        # {"status":"ok","taskStates":9}
 curl -s https://pm.<domain>/api/health        # {"status":"ok","app":"console"}
 ```
 
+### Lưu ý deploy lần đầu
+| Triệu chứng | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| Merge xong nhưng app không deploy (`skipped`) | Watch paths: commit không đổi file của app đó | Lần đầu bấm **Deploy** tay trong Coolify |
+| `New container is unhealthy`, log `wget: can't connect … Connection refused` dù app đã *Ready* | wget của Alpine đổi `localhost` thành `::1` (IPv6), Next.js chỉ nghe IPv4 | Health check host = `127.0.0.1` (script đã đặt) |
+
 ### Nếu Cloudflare trả 526 (origin không có chứng chỉ hợp lệ)
 Let's Encrypt HTTP-01 có thể hỏng sau proxy (nhất là khi bật *Always Use HTTPS*). Dùng **Cloudflare Origin Certificate**:
 1. Cloudflare → domain → **SSL/TLS → Origin Server → Create Certificate** → RSA 2048, hostnames `<domain>`, `*.<domain>`, 15 năm → copy **Origin Certificate** và **Private Key**
