@@ -9,7 +9,7 @@ Cập nhật sau mỗi việc. Trạng thái: `todo` · `doing` · `review` · `
 | INF-03 | CI GitHub Actions | M0 | 10/12/2026 | done | ~1,5h (Claude) | PR #4 merge 11/12. CI PR 2m37s–2m59s (< 8 phút). Job Docker trên main push GHCR xanh (package private, PM xác nhận ở tab Packages). Dependabot: thêm cooldown 3 ngày, giữ @types/node major 22. |
 | INF-04 | Coolify project agentic-pm | M0 | 12/12/2026 | done | ~3h (Claude) | PR #7 merge 12/12. DoD đạt: container test kết nối được Postgres (accepting connections), Redis (PONG), Garage (403); backup đầu success, file có trên R2. Verify 16 PASS. Garage thay MinIO (ADR-002). DNS đổi sang một cấp (ADR-003): PM tạo api-pm, s3-pm. |
 | GH-01 | Kết nối Coolify ↔ GitHub App | M0 | 12/12/2026 | todo | | |
-| GH-02 | GitHub App 'agentic-pm-bot' | M0 | 13/12/2026 | todo | | |
+| GH-02 | GitHub App 'agentic-pm-bot' | M0 | 13/12/2026 | review | ~2h (Claude) | DoD đạt 13/12: smoke 4 PASS (token thu hẹp 1 repo, đọc repo private + README, token read bị chặn ghi 403). packages/github-app TDD 8 test. App + 4 biến Coolify (env production). Webhook tắt, bật ở GH-04. |
 | DB-01 | Schema Prisma v1 | M1 | 13/12/2026 | todo | | |
 | API-01 | Khung NestJS | M1 | 15/12/2026 | todo | | |
 | API-02 | Xác thực & phân quyền | M1 | 17/12/2026 | todo | | |
