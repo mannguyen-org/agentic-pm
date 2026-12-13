@@ -19,12 +19,12 @@ Test tích hợp: `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ag
 | Không sửa migration đã merge, đổi schema = migration mới | Migration đã chạy trên production |
 | Enum trong schema phải khớp `packages/shared` | `schema.test.ts` kiểm tra, lệch thì CI đỏ |
 | `audit_log` chỉ ghi thêm | Trigger chặn UPDATE/DELETE |
-| Preview của `pm-api` **không** có `DATABASE_URL` | Preview của PR không được chạy migration lên DB production |
+| Preview của `pm-api` có `DATABASE_URL` **rỗng** (không phải "không có") | Thiếu biến preview thì Coolify vẫn đưa biến production vào container preview lúc chạy, preview sẽ chạy migration lên DB production. Biến rỗng ghi đè; kiểm: `api-pm-pr-<n>/health` báo `db: not_configured` |
 
 ## Production (Coolify, app `pm-api`)
 | Mục | Giá trị |
 |---|---|
-| `DATABASE_URL` | URL nội bộ của `agentic-pm-postgres`, chỉ môi trường production |
+| `DATABASE_URL` | URL nội bộ của `agentic-pm-postgres` cho production; preview = rỗng |
 | Migration | Chạy khi container mới khởi động (CMD trong `apps/api/Dockerfile`): có `DATABASE_URL` thì `prisma migrate deploy` trước, rồi mới `node dist/main.js` |
 | Pre-deployment command | **Để trống.** Coolify chạy lệnh này trong container *cũ* (image cũ, migration cũ) |
 | Seed (một lần, idempotent) | Coolify → `pm-api` → **Terminal** → `node dist/db/seed-cli.js` |

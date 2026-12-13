@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # DB-01 · Nối pm-api với Postgres trên Coolify và chạy migration mỗi lần deploy.
-#   - DATABASE_URL của pm-api = URL nội bộ của agentic-pm-postgres (chỉ môi trường production,
-#     KHÔNG đặt cho preview: preview không được chạy migration lên DB production).
+#   - DATABASE_URL của pm-api = URL nội bộ của agentic-pm-postgres cho production;
+#     preview đặt RỖNG (thiếu thì Coolify đưa giá trị production vào preview lúc chạy).
 #   - Migration KHÔNG chạy ở pre-deployment command (Coolify chạy lệnh đó trong container CŨ),
 #     mà chạy lúc container mới khởi động (CMD trong apps/api/Dockerfile). Script gỡ pre-deploy nếu còn.
 #
@@ -55,15 +55,21 @@ else
   act "CẬP NHẬT" "biến DATABASE_URL cho $APP_NAME (production)"
   if [[ "$MODE" == apply ]]; then api PATCH "/applications/$APP_UUID/envs" "$BODY" >/dev/null; fi
 fi
-# Coolify tự tạo bản sao cho preview khi thêm biến → xoá, preview không được chạm DB production.
-PREVIEW_UUIDS=$(api GET "/applications/$APP_UUID/envs" | jq -r '.[]|select(.key=="DATABASE_URL" and .is_preview)|.uuid')
-if [[ -n "$PREVIEW_UUIDS" || "$HAS_PREVIEW" != 0 ]]; then
-  act "XOÁ" "DATABASE_URL ở preview của $APP_NAME"
-  if [[ "$MODE" == apply ]]; then
-    for u in $PREVIEW_UUIDS; do api DELETE "/applications/$APP_UUID/envs/$u" >/dev/null; done
-  fi
+# Preview phải có DATABASE_URL RỖNG: thiếu biến preview thì Coolify vẫn đưa biến production vào
+# container preview lúc chạy (chỉ chặn lúc build) → preview chạy migrate lên DB production.
+# Biến rỗng ghi đè: config API coi "" là không có DB, CMD bỏ qua migrate.
+PREVIEW_JSON=$(api GET "/applications/$APP_UUID/envs" | jq -c '[.[]|select(.key=="DATABASE_URL" and .is_preview)]')
+PREVIEW_LEN=$(jq -r 'length' <<<"$PREVIEW_JSON")
+PREVIEW_VAL_LEN=$(jq -r '[.[]|(.value // "")|length]|max // 0' <<<"$PREVIEW_JSON")
+EMPTY=$(jq -nc '{key:"DATABASE_URL",value:"",is_preview:true,is_literal:true}')
+if [[ "$PREVIEW_LEN" == 0 ]]; then
+  act "TẠO" "DATABASE_URL rỗng cho preview của $APP_NAME (chặn preview dùng DB production)"
+  if [[ "$MODE" == apply ]]; then api POST "/applications/$APP_UUID/envs" "$EMPTY" >/dev/null; fi
+elif [[ "$PREVIEW_VAL_LEN" != 0 ]]; then
+  act "XOÁ GIÁ TRỊ" "DATABASE_URL ở preview của $APP_NAME (đặt rỗng)"
+  if [[ "$MODE" == apply ]]; then api PATCH "/applications/$APP_UUID/envs" "$EMPTY" >/dev/null; fi
 else
-  say "CÓ" "preview của $APP_NAME không có DATABASE_URL"
+  say "CÓ" "preview của $APP_NAME có DATABASE_URL rỗng"
 fi
 
 # 2. Pre-deployment command phải trống (migration chạy trong CMD của image)
