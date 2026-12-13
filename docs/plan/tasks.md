@@ -56,7 +56,7 @@
   - [ ] Tạo project agentic-pm, env production
   - [ ] Tạo PostgreSQL 16, Redis 7 (AOF), MinIO (one-click)
   - [ ] Shared Variables: DATABASE_URL, REDIS_URL, S3_*, ANTHROPIC_API_KEY
-  - [ ] DNS: pm.<domain>, api.pm.<domain>, s3.pm.<domain>
+  - [ ] DNS: pm.<domain>, api-pm.<domain>, s3-pm.<domain> (một cấp, ADR-003)
   - [ ] Bật backup Postgres hằng ngày 02:30 → S3 off-site
 - **DoD:** Kết nối được DB/Redis/MinIO từ container test; backup đầu tiên thành công
 
@@ -66,8 +66,8 @@
 - **Các bước:**
   - [ ] Tạo GitHub App của Coolify (Sources → GitHub App) cho org
   - [ ] Deploy api + console 'hello' từ repo, auto-deploy khi push main
-  - [ ] Bật Preview Deployments thử trên repo
-- **DoD:** Push main → Coolify tự deploy; PR → có preview URL
+  - [ ] Bật Preview Deployments thử trên repo, mẫu URL một cấp `pm-pr-{{pr_id}}.<domain>` (ADR-003)
+- **DoD:** Push main → Coolify tự deploy; PR → có preview URL (một cấp, SSL hợp lệ qua Cloudflare)
 
 ### GH-02 · GitHub App 'agentic-pm-bot'
 - **Thành phần:** GH (Tích hợp GitHub) · **Ước lượng:** 3h · **Lịch:** 12/12/2026 → 13/12/2026
@@ -99,7 +99,7 @@
   - [ ] Swagger/OpenAPI tự sinh tại /docs
   - [ ] Healthcheck /health dùng cho Coolify
   - [ ] Docker multi-stage, user non-root
-- **DoD:** api.pm.<domain>/health trả 200; /docs hiển thị
+- **DoD:** api-pm.<domain>/health trả 200; /docs hiển thị
 
 ### API-02 · Xác thực & phân quyền
 - **Thành phần:** API (Orchestrator API & Workflow engine) · **Ước lượng:** 6h · **Lịch:** 15/12/2026 → 17/12/2026
@@ -153,7 +153,7 @@
 - **Thành phần:** API (Orchestrator API & Workflow engine) · **Ước lượng:** 3h · **Lịch:** 25/12/2026 → 25/12/2026
 - **Phụ thuộc:** API-04
 - **Các bước:**
-  - [ ] Interceptor ghi mọi hành động ghi dữ liệu
+  - [ ] Interceptor ghi mọi hành động ghi dữ liệu (IP client lấy từ `CF-Connecting-IP`, ADR-003)
   - [ ] Bảng append-only (revoke UPDATE/DELETE)
   - [ ] API tra cứu audit theo dự án
 - **DoD:** Mọi quyết định của PM có dấu vết
