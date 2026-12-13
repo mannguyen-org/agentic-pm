@@ -16,7 +16,7 @@ describe.skipIf(!url)('DB-01 · schema trên Postgres thật', () => {
   let db: PrismaClient;
 
   beforeAll(async () => {
-    resetDatabase(url ?? '');
+    await resetDatabase(url ?? '');
     db = createPrismaClient(url ?? '');
     await seed(db);
     await seed(db);

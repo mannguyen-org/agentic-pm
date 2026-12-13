@@ -18,4 +18,6 @@ WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 USER node
 EXPOSE 3001
+# Migration chạy ở pre-deployment command của Coolify: node_modules/.bin/prisma migrate deploy
+# Seed (idempotent): node dist/db/seed-cli.js
 CMD ["node", "dist/main.js"]
