@@ -1,0 +1,19 @@
+{
+  "name": "agentic-pm-bot",
+  "description": "Agentic PM Studio: agent tạo branch, commit, mở PR; Orchestrator tạo repo dự án. Token luôn thu hẹp theo repo (GH-02).",
+  "url": "https://github.com/mannguyen-org/agentic-pm",
+  "public": false,
+  "hook_attributes": {
+    "url": "https://api-pm.example.invalid/webhooks/git",
+    "active": false
+  },
+  "default_permissions": {
+    "contents": "write",
+    "pull_requests": "write",
+    "checks": "read",
+    "actions": "read",
+    "metadata": "read",
+    "administration": "write"
+  },
+  "default_events": []
+}

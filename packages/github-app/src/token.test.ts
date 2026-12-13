@@ -1,11 +1,6 @@
 import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  createAppJwt,
-  createRepoTokenProvider,
-  GitHubAppError,
-  type FetchLike,
-} from './token.js';
+import { createAppJwt, createRepoTokenProvider, GitHubAppError, type FetchLike } from './token.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const PEM = privateKey.export({ type: 'pkcs1', format: 'pem' }).toString();
@@ -43,9 +38,12 @@ function fakeGitHub(opts: { expiresInMin?: number; tokenStatus?: number } = {}) 
 describe('createAppJwt', () => {
   it('ký RS256 hợp lệ, iss = appId, hiệu lực ≤ 10 phút, lùi iat 60s chống lệch giờ', () => {
     const jwt = createAppJwt({ appId: '123', privateKeyPem: PEM, nowMs: NOW });
-    const [h, p, s] = jwt.split('.');
-    expect(JSON.parse(Buffer.from(h!, 'base64url').toString())).toEqual({ alg: 'RS256', typ: 'JWT' });
-    const payload = JSON.parse(Buffer.from(p!, 'base64url').toString());
+    const [h = '', p = '', s = ''] = jwt.split('.');
+    expect(JSON.parse(Buffer.from(h, 'base64url').toString())).toEqual({
+      alg: 'RS256',
+      typ: 'JWT',
+    });
+    const payload = JSON.parse(Buffer.from(p, 'base64url').toString());
     expect(payload.iss).toBe('123');
     expect(payload.iat).toBe(NOW / 1000 - 60);
     expect(payload.exp - payload.iat).toBeLessThanOrEqual(600);
@@ -53,7 +51,7 @@ describe('createAppJwt', () => {
       'RSA-SHA256',
       Buffer.from(`${h}.${p}`),
       createPublicKey(publicKey.export({ type: 'spki', format: 'pem' })),
-      Buffer.from(s!, 'base64url'),
+      Buffer.from(s, 'base64url'),
     );
     expect(ok).toBe(true);
   });
@@ -71,8 +69,11 @@ describe('createRepoTokenProvider', () => {
   it('tìm installation của org bằng JWT, rồi xin token thu hẹp đúng 1 repo + quyền yêu cầu', async () => {
     const t = await make(gh.fetch).getRepoToken('sandbox', { contents: 'read' });
     expect(t.token).toBe('ghs_fake_1');
-    expect(gh.calls[0]).toMatchObject({ method: 'GET', url: 'https://api.github.com/orgs/acme/installation' });
-    expect(gh.calls[0]!.auth).toMatch(/^Bearer ey/);
+    expect(gh.calls[0]).toMatchObject({
+      method: 'GET',
+      url: 'https://api.github.com/orgs/acme/installation',
+    });
+    expect(gh.calls[0]?.auth).toMatch(/^Bearer ey/);
     expect(gh.calls[1]).toMatchObject({
       method: 'POST',
       url: 'https://api.github.com/app/installations/42/access_tokens',
@@ -120,7 +121,9 @@ describe('createRepoTokenProvider', () => {
 
   it('administration chỉ cấp khi privileged = true (chỉ Orchestrator dùng)', async () => {
     const p = make(gh.fetch);
-    await expect(p.getRepoToken('sandbox', { administration: 'write' })).rejects.toThrow(/privileged/);
+    await expect(p.getRepoToken('sandbox', { administration: 'write' })).rejects.toThrow(
+      /privileged/,
+    );
     const t = await p.getRepoToken('sandbox', { administration: 'write' }, { privileged: true });
     expect(t.token).toBeTruthy();
   });
