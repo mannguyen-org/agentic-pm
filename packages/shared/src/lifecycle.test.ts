@@ -8,7 +8,7 @@ import {
   PHASE_TEMPLATES,
   gateOfPhase,
   phaseOfGate,
-} from './lifecycle';
+} from './lifecycle.js';
 
 describe('lifecycle: phase và gate (design mục 4)', () => {
   it('có 8 phase P0…P7 và 7 gate G1…G7, theo thứ tự', () => {
