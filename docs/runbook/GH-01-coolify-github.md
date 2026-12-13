@@ -8,8 +8,8 @@ Script: `infra/coolify/gh-01-apps.sh` (plan/apply) · Hostname một cấp theo 
 |---|---|---|
 | 1. Tạo GitHub App của Coolify, cài vào repo `agentic-pm` | PM | ✅ |
 | 2. Tạo app `pm-api`, `pm-console` (script apply) | Claude | ✅ |
-| 3. Merge PR GH-01 → auto-deploy lần đầu | PM | ⏳ |
-| 4. Kiểm tra domain + SSL | Claude | ⏳ |
+| 3. Merge PR GH-01 → auto-deploy lần đầu | PM | ✅ |
+| 4. Kiểm tra domain + SSL | Claude | ✅ |
 | 5. PR thử → preview URL | Claude + PM | ⏳ |
 
 ## 1. GitHub App của Coolify
