@@ -4,6 +4,7 @@ erDiagram
   PROJECT ||--|{ PHASE : "gồm"
   PHASE ||--|| GATE : "kết thúc bằng"
   PHASE ||--o{ TASK : "chứa"
+  TASK ||--o{ TASK_DEPENDENCY : "phụ thuộc"
   TASK ||--o{ AGENT_RUN : "thực thi"
   AGENT_RUN }o--|| AGENT_PROFILE : "dùng"
   AGENT_RUN }o--|| SKILL_VERSION : "nạp"
