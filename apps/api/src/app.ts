@@ -2,6 +2,7 @@ import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
@@ -15,6 +16,9 @@ export async function createApp(config: AppConfig): Promise<INestApplication> {
   });
   app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
+  // Sau Traefik (mạng Docker nội bộ): tin X-Forwarded-For từ dải mạng riêng.
+  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+  app.use(cookieParser());
   app.use(helmet());
   app.enableCors({
     origin: config.corsOrigins,
@@ -23,15 +27,18 @@ export async function createApp(config: AppConfig): Promise<INestApplication> {
   });
   app.enableShutdownHooks();
 
-  const doc = new DocumentBuilder()
-    .setTitle('Agentic PM Studio · Orchestrator API')
-    .setDescription(
-      'API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ /docs-json.',
-    )
-    .setVersion(API_VERSION)
-    .build();
-  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, doc), {
-    jsonDocumentUrl: 'docs-json',
-  });
+  if (config.docsEnabled) {
+    const doc = new DocumentBuilder()
+      .setTitle('Agentic PM Studio · Orchestrator API')
+      .setDescription(
+        'API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ /docs-json.',
+      )
+      .setVersion(API_VERSION)
+      .addBearerAuth()
+      .build();
+    SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, doc), {
+      jsonDocumentUrl: 'docs-json',
+    });
+  }
   return app;
 }

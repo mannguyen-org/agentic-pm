@@ -1,20 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from './config.js';
 
+const JWT = 'j'.repeat(40);
+const KEY = Buffer.alloc(32, 7).toString('base64');
+/** Hai secret bắt buộc (API-02). */
+const S = { JWT_SECRET: JWT, AUTH_ENCRYPTION_KEY: KEY };
+
 describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', () => {
-  it('giá trị mặc định khi env trống', () => {
-    expect(loadConfig({})).toEqual({
+  it('giá trị mặc định khi chỉ có 2 secret bắt buộc', () => {
+    expect(loadConfig(S)).toEqual({
       port: 3001,
       nodeEnv: 'development',
       logLevel: 'info',
       databaseUrl: undefined,
       corsOrigins: [],
       commit: null,
+      jwtSecret: JWT,
+      authEncryptionKey: KEY,
+      docsEnabled: true,
+      cookieSecure: false,
     });
+  });
+
+  it('production: tắt /docs và cookie Secure, trừ khi bật DOCS_ENABLED (preview)', () => {
+    const prod = loadConfig({ ...S, NODE_ENV: 'production' });
+    expect(prod.docsEnabled).toBe(false);
+    expect(prod.cookieSecure).toBe(true);
+    expect(loadConfig({ ...S, NODE_ENV: 'production', DOCS_ENABLED: 'true' }).docsEnabled).toBe(
+      true,
+    );
+    expect(loadConfig({ ...S, DOCS_ENABLED: 'false' }).docsEnabled).toBe(false);
+  });
+
+  it.each([
+    [{ AUTH_ENCRYPTION_KEY: KEY }, 'JWT_SECRET'],
+    [{ JWT_SECRET: 'ngan-qua', AUTH_ENCRYPTION_KEY: KEY }, 'JWT_SECRET'],
+    [{ JWT_SECRET: JWT }, 'AUTH_ENCRYPTION_KEY'],
+    [
+      { JWT_SECRET: JWT, AUTH_ENCRYPTION_KEY: Buffer.alloc(16).toString('base64') },
+      'AUTH_ENCRYPTION_KEY',
+    ],
+    [{ ...S, DOCS_ENABLED: 'yes' }, 'DOCS_ENABLED'],
+  ])('secret thiếu hoặc sai: %o', (env, key) => {
+    expect(() => loadConfig(env)).toThrow(key);
   });
 
   it('đọc đủ biến, tách CORS_ORIGINS theo dấu phẩy', () => {
     const cfg = loadConfig({
+      ...S,
       PORT: '8080',
       NODE_ENV: 'production',
       LOG_LEVEL: 'warn',
@@ -29,11 +62,15 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       databaseUrl: 'postgres://u:p@db:5432/x',
       corsOrigins: ['https://pm.example.com', 'https://pm-pr-1.example.com'],
       commit: 'abc1234',
+      jwtSecret: JWT,
+      authEncryptionKey: KEY,
+      docsEnabled: false,
+      cookieSecure: true,
     });
   });
 
   it('DATABASE_URL rỗng coi như không có (preview của Coolify)', () => {
-    expect(loadConfig({ DATABASE_URL: '' }).databaseUrl).toBeUndefined();
+    expect(loadConfig({ ...S, DATABASE_URL: '' }).databaseUrl).toBeUndefined();
   });
 
   it.each([
@@ -44,18 +81,20 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
     [{ DATABASE_URL: 'mysql://u:p@db/x' }, 'DATABASE_URL'],
     [{ CORS_ORIGINS: 'pm.example.com' }, 'CORS_ORIGINS'],
   ])('báo lỗi rõ tên biến khi sai: %o', (env, key) => {
-    expect(() => loadConfig(env)).toThrow(ConfigError);
-    expect(() => loadConfig(env)).toThrow(key);
+    expect(() => loadConfig({ ...S, ...env })).toThrow(ConfigError);
+    expect(() => loadConfig({ ...S, ...env })).toThrow(key);
   });
 
   it('không in giá trị biến (có thể là secret) trong thông báo lỗi', () => {
     let msg = '';
     try {
-      loadConfig({ DATABASE_URL: 'mysql://admin:SieuBiMat@db/x' });
+      loadConfig({ ...S, DATABASE_URL: 'mysql://admin:SieuBiMat@db/x', JWT_SECRET: 'ngan' });
     } catch (e) {
       msg = e instanceof Error ? e.message : '';
     }
     expect(msg).toContain('DATABASE_URL');
     expect(msg).not.toContain('SieuBiMat');
+    expect(msg).toContain('JWT_SECRET');
+    expect(msg).not.toContain('ngan');
   });
 });

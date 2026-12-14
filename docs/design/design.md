@@ -224,6 +224,8 @@ Sơ đồ quan hệ ở Hình 6.1 (trang kế tiếp). Schema thật: `apps/api/
 | **deployment**    | id, project_id, env, coolify_deployment_uuid, image_tag, status, triggered_by                                                                                    |
 | **audit_log**     | id, actor, action, entity, entity_id, payload, created_at · chỉ ghi thêm                                                                                                        |
 
+> **API-02 (14/12/2026):** thêm 3 bảng xác thực, không nằm trong ERD nghiệp vụ: `pm_user` (email, argon2 hash, TOTP secret mã hoá, khoá tài khoản), `auth_session` (refresh token xoay vòng theo họ phiên), `service_token` (scheduler/runner/reporter, lưu SHA-256). Chi tiết: `docs/runbook/API-02-auth.md`.
+
 ![](diagrams/d5_erd.png)
 
 Hình 6.1 – Quan hệ giữa các thực thể chính

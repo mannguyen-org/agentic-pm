@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { AGENT_ROLES, GATE_CODES, PHASE_CODES, TASK_STATES } from '@agentic-pm/shared';
-import { AgentRole, GateCode, PhaseCode, TaskStatus } from '../generated/prisma/enums.js';
+import {
+  AgentRole,
+  GateCode,
+  PhaseCode,
+  ServiceRole,
+  TaskStatus,
+} from '../generated/prisma/enums.js';
+import { SERVICE_ROLES } from '../auth/policy.js';
 import { assertSafeResetUrl } from './reset.js';
 
 describe('enum Prisma khớp hằng số dùng chung (packages/shared)', () => {
@@ -12,6 +19,10 @@ describe('enum Prisma khớp hằng số dùng chung (packages/shared)', () => {
     expect(Object.values(PhaseCode)).toEqual([...PHASE_CODES]);
     expect(Object.values(GateCode)).toEqual([...GATE_CODES]);
     expect(Object.values(AgentRole)).toEqual([...AGENT_ROLES]);
+  });
+
+  it('ServiceRole = SERVICE_ROLES (API-02)', () => {
+    expect(Object.values(ServiceRole)).toEqual([...SERVICE_ROLES]);
   });
 });
 
@@ -25,7 +36,7 @@ describe('assertSafeResetUrl: chỉ cho reset DB local hoặc DB test', () => {
   });
 
   it.each([
-    'postgresql://u:p@c0rpl3jh5abeumjnbtxoci6z:5432/postgres',
+    'postgresql://u:p@abcdefghijklmnopqrstuvwx:5432/postgres',
     'postgresql://u:p@db.example.com:5432/agentic_pm',
     'không phải url',
     '',

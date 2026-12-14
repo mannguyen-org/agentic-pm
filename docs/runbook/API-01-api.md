@@ -7,8 +7,8 @@ App Coolify `pm-api` · `https://api-pm.<domain>` · code `apps/api`.
 |---|---|---|
 | `GET /health` | Healthcheck của Coolify (liveness) | Không kiểm DB (PM chọn 13/12): DB chập chờn không làm Coolify rollback API. Trả `version`, `commit`, `uptimeS`, `db` |
 | `GET /health/ready` | Giám sát (readiness) | `SELECT 1`; 503 nếu chưa cấu hình hoặc DB không trả lời |
-| `GET /docs` | Swagger UI | Tạm công khai, khoá theo đăng nhập ở API-02 |
-| `GET /docs-json` | OpenAPI 3 | Nguồn để orval sinh client cho Console (UI-01) |
+| `GET /docs` | Swagger UI | Tắt ở production từ API-02 (`DOCS_ENABLED`), bật ở preview/dev |
+| `GET /docs-json` | OpenAPI 3 | Nguồn để orval sinh client cho Console (UI-01); cùng điều kiện với `/docs` |
 
 ## Biến môi trường
 | Biến | Bắt buộc | Ở đâu |
