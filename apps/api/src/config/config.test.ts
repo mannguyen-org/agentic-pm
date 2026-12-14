@@ -19,6 +19,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       authEncryptionKey: KEY,
       docsEnabled: true,
       cookieSecure: false,
+      s3: null,
     });
   });
 
@@ -66,6 +67,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       authEncryptionKey: KEY,
       docsEnabled: false,
       cookieSecure: true,
+      s3: null,
     });
   });
 
@@ -96,5 +98,64 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
     expect(msg).not.toContain('SieuBiMat');
     expect(msg).toContain('JWT_SECRET');
     expect(msg).not.toContain('ngan');
+  });
+});
+
+describe('loadConfig: S3 (Garage, API-03)', () => {
+  const S3 = {
+    S3_ENDPOINT: 'http://garage-x:3900',
+    S3_BUCKET: 'artifacts',
+    S3_ACCESS_KEY: 'GKtest',
+    S3_SECRET_KEY: 'secret-s3-value',
+  };
+
+  it('không có biến S3 nào (hoặc tất cả rỗng như preview) → s3 = null', () => {
+    expect(loadConfig(S).s3).toBeNull();
+    const empty = Object.fromEntries(
+      [...Object.keys(S3), 'S3_REGION', 'S3_PUBLIC_ENDPOINT', 'S3_FORCE_PATH_STYLE'].map((k) => [
+        k,
+        '',
+      ]),
+    );
+    expect(loadConfig({ ...S, ...empty }).s3).toBeNull();
+  });
+
+  it('đủ 4 biến → mặc định region garage, path-style, public = endpoint', () => {
+    expect(loadConfig({ ...S, ...S3 }).s3).toEqual({
+      endpoint: 'http://garage-x:3900',
+      publicEndpoint: 'http://garage-x:3900',
+      region: 'garage',
+      bucket: 'artifacts',
+      accessKeyId: 'GKtest',
+      secretAccessKey: 'secret-s3-value',
+      forcePathStyle: true,
+    });
+  });
+
+  it('S3_PUBLIC_ENDPOINT, S3_REGION, S3_FORCE_PATH_STYLE ghi đè', () => {
+    const c = loadConfig({
+      ...S,
+      ...S3,
+      S3_PUBLIC_ENDPOINT: 'https://s3-pm.example.com',
+      S3_REGION: 'auto',
+      S3_FORCE_PATH_STYLE: 'false',
+    }).s3;
+    expect(c).toMatchObject({
+      publicEndpoint: 'https://s3-pm.example.com',
+      region: 'auto',
+      forcePathStyle: false,
+    });
+  });
+
+  it('thiếu một phần → lỗi nêu tên biến thiếu, không in secret', () => {
+    const partial: Record<string, string> = { ...S3 };
+    delete partial['S3_SECRET_KEY'];
+    expect(() => loadConfig({ ...S, ...partial })).toThrow(ConfigError);
+    try {
+      loadConfig({ ...S, ...partial, S3_ACCESS_KEY: 'GKtest' });
+    } catch (e) {
+      expect((e as Error).message).toMatch(/S3_SECRET_KEY/);
+      expect((e as Error).message).not.toContain('GKtest');
+    }
   });
 });

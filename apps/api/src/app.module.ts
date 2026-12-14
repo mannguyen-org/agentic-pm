@@ -7,18 +7,28 @@ import { ConfigModule } from './config/config.module.js';
 import { HealthModule } from './health/health.module.js';
 import { loggerModule } from './logger/logger.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ProjectsModule } from './projects/projects.module.js';
+import type { ObjectStorage } from './storage/object-storage.js';
+import { StorageModule } from './storage/storage.module.js';
+
+/** Thay thế phụ thuộc ngoài trong test (kho S3 giả). */
+export interface AppOverrides {
+  storage?: ObjectStorage;
+}
 
 @Module({})
 export class AppModule {
-  static forRoot(config: AppConfig): DynamicModule {
+  static forRoot(config: AppConfig, overrides: AppOverrides = {}): DynamicModule {
     return {
       module: AppModule,
       imports: [
         ConfigModule.forRoot(config),
         loggerModule(config),
         PrismaModule,
+        StorageModule.forRoot(config, overrides.storage),
         AuthModule,
         HealthModule,
+        ProjectsModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
     };

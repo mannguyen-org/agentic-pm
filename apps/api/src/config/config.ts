@@ -19,7 +19,24 @@ export interface AppConfig {
   docsEnabled: boolean;
   /** Cookie refresh có cờ Secure (production). */
   cookieSecure: boolean;
+  /** Kho S3 (Garage, ADR-002). null = chưa cấu hình (preview): upload trả 503. */
+  s3: S3Config | null;
 }
+
+export interface S3Config {
+  /** Endpoint nội bộ (mạng Docker) cho API đọc/xoá object. */
+  endpoint: string;
+  /** Endpoint public (https://s3-pm.<domain>) để ký presigned URL cho trình duyệt. */
+  publicEndpoint: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  forcePathStyle: boolean;
+}
+
+/** Bốn biến S3 bắt buộc đi cùng nhau. */
+const S3_REQUIRED = ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const;
 
 export class ConfigError extends Error {
   override readonly name = 'ConfigError';
@@ -27,37 +44,60 @@ export class ConfigError extends Error {
 
 const emptyToUndefined = (v: unknown) => (v === '' ? undefined : v);
 
-const schema = z.object({
-  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  DATABASE_URL: z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .regex(/^postgres(ql)?:\/\//, 'phải là URL postgres:// hoặc postgresql://')
-      .optional(),
-  ),
-  CORS_ORIGINS: z.preprocess(
-    (v) =>
-      typeof v === 'string'
-        ? v
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : [],
-    z.array(z.url({ protocol: /^https?$/ })),
-  ),
-  SOURCE_COMMIT: z.preprocess(emptyToUndefined, z.string().max(64).optional()),
-  JWT_SECRET: z.string({ error: 'bắt buộc' }).min(32, 'cần ít nhất 32 ký tự'),
-  AUTH_ENCRYPTION_KEY: z
-    .string({ error: 'bắt buộc' })
-    .refine(
-      (v) => /^[A-Za-z0-9+/]+=*$/.test(v) && Buffer.from(v, 'base64').length === 32,
-      'phải là base64 của đúng 32 byte',
+const schema = z
+  .object({
+    PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    DATABASE_URL: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^postgres(ql)?:\/\//, 'phải là URL postgres:// hoặc postgresql://')
+        .optional(),
     ),
-  DOCS_ENABLED: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).optional()),
-});
+    CORS_ORIGINS: z.preprocess(
+      (v) =>
+        typeof v === 'string'
+          ? v
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : [],
+      z.array(z.url({ protocol: /^https?$/ })),
+    ),
+    SOURCE_COMMIT: z.preprocess(emptyToUndefined, z.string().max(64).optional()),
+    JWT_SECRET: z.string({ error: 'bắt buộc' }).min(32, 'cần ít nhất 32 ký tự'),
+    AUTH_ENCRYPTION_KEY: z
+      .string({ error: 'bắt buộc' })
+      .refine(
+        (v) => /^[A-Za-z0-9+/]+=*$/.test(v) && Buffer.from(v, 'base64').length === 32,
+        'phải là base64 của đúng 32 byte',
+      ),
+    DOCS_ENABLED: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).optional()),
+    S3_ENDPOINT: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
+    S3_PUBLIC_ENDPOINT: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
+    S3_REGION: z.preprocess(emptyToUndefined, z.string().max(64).default('garage')),
+    S3_BUCKET: z.preprocess(emptyToUndefined, z.string().max(63).optional()),
+    S3_ACCESS_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+    S3_SECRET_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+    S3_FORCE_PATH_STYLE: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).default('true')),
+  })
+  .superRefine((e, ctx) => {
+    const present = S3_REQUIRED.filter((k) => e[k] !== undefined);
+    if (present.length > 0 && present.length < S3_REQUIRED.length) {
+      for (const k of S3_REQUIRED) {
+        if (e[k] === undefined)
+          ctx.addIssue({
+            code: 'custom',
+            path: [k],
+            message: 'thiếu (cấu hình S3 phải đủ 4 biến)',
+          });
+      }
+    }
+  });
 
 export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   const parsed = schema.safeParse(env);
@@ -78,5 +118,17 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     authEncryptionKey: e.AUTH_ENCRYPTION_KEY,
     docsEnabled: e.DOCS_ENABLED ? e.DOCS_ENABLED === 'true' : e.NODE_ENV !== 'production',
     cookieSecure: e.NODE_ENV === 'production',
+    s3:
+      e.S3_ENDPOINT && e.S3_BUCKET && e.S3_ACCESS_KEY && e.S3_SECRET_KEY
+        ? {
+            endpoint: e.S3_ENDPOINT,
+            publicEndpoint: e.S3_PUBLIC_ENDPOINT ?? e.S3_ENDPOINT,
+            region: e.S3_REGION,
+            bucket: e.S3_BUCKET,
+            accessKeyId: e.S3_ACCESS_KEY,
+            secretAccessKey: e.S3_SECRET_KEY,
+            forcePathStyle: e.S3_FORCE_PATH_STYLE === 'true',
+          }
+        : null,
   };
 }

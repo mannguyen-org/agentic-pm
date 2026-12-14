@@ -46,7 +46,7 @@ sudo docker exec "$G" /garage bucket list             # có artifacts
 sudo docker exec "$G" /garage key list                # có 1 key
 sudo docker exec "$G" /garage bucket info artifacts   # key đó có quyền RWO
 ```
-- [ ] Không gán domain public cho Garage ở giai đoạn này: app và runner gọi nội bộ qua `S3_ENDPOINT`. Domain `s3-pm.<domain>` chỉ cần khi Console tải file trực tiếp (presigned URL), sẽ làm ở UI-04/UI-07
+- [ ] Không gán domain public cho Garage ở giai đoạn này: app và runner gọi nội bộ qua `S3_ENDPOINT`. Domain `s3-pm.<domain>` chỉ cần khi Console tải file trực tiếp (presigned URL), đã làm ở API-03 (`infra/coolify/api-03-storage.sh`, xem `docs/runbook/API-03-projects.md`)
 
 ## 5. Shared Variables (PM nhập, Claude không đọc giá trị)
 Coolify → Project `agentic-pm` → **Shared Variables**:
