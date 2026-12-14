@@ -14,9 +14,12 @@ import {
   type TaskFailure,
 } from '@agentic-pm/shared';
 import type { Principal } from '../auth/policy.js';
-import { actorOf, writeAudit } from '../common/audit.js';
+import { writeAudit } from '../common/audit.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { ProjectsService } from '../projects/projects.service.js';
+import { projectBudget } from '../workflow/budget.js';
+import { emitEvent } from '../workflow/outbox.js';
+import { syncPhaseAfterTask } from '../workflow/phase-sync.js';
 import type { CreateTaskInput, TransitionInput, UpdateTaskInput } from './dto.js';
 
 type Tx = Prisma.TransactionClient;
@@ -43,26 +46,6 @@ function contextOf(row: TaskRow, budget: Budget): GuardContext {
     phaseStatus: row.phase.status,
     budget,
   };
-}
-
-/** Ghi domain event (outbox, lựa chọn 1a) trong cùng transaction. */
-async function emit(
-  tx: Tx,
-  actor: Principal,
-  type: string,
-  task: { id: string; projectId: string },
-  payload: Prisma.InputJsonObject,
-): Promise<void> {
-  await tx.domainEvent.create({
-    data: {
-      type,
-      aggregateType: 'task',
-      aggregateId: task.id,
-      projectId: task.projectId,
-      payload,
-      actor: actorOf(actor),
-    },
-  });
 }
 
 /** API-04: workflow engine của Task. Luật chuyển nằm ở @agentic-pm/shared (task-machine). */
@@ -100,17 +83,17 @@ export class TasksService {
           dependsOn: { create: deps.map((dependsOnId) => ({ dependsOnId })) },
         },
       });
-      await emit(
-        tx,
-        actor,
-        'task.created',
-        { id: task.id, projectId },
-        {
+      await emitEvent(tx, actor, {
+        type: 'task.created',
+        aggregateType: 'task',
+        aggregateId: task.id,
+        projectId: projectId,
+        payload: {
           phase: input.phase,
           agentRole: input.agentRole,
           dependsOn: deps,
         },
-      );
+      });
       await writeAudit(tx, actor, 'task.create', 'task', task.id, {
         projectId,
         title: input.title,
@@ -127,14 +110,14 @@ export class TasksService {
       include: TASK_INCLUDE,
       orderBy: { createdAt: 'asc' },
     });
-    const budget = await this.budgetOf(this.db(), projectId);
+    const budget = await projectBudget(this.db(), projectId);
     return rows.map((r) => this.toDto(r, actor, budget));
   }
 
   async get(id: string, actor: Principal) {
     const row = await this.db().task.findUnique({ where: { id }, include: TASK_INCLUDE });
     if (!row) throw new NotFoundException('Không tìm thấy task');
-    return this.toDto(row, actor, await this.budgetOf(this.db(), row.phase.projectId));
+    return this.toDto(row, actor, await projectBudget(this.db(), row.phase.projectId));
   }
 
   /** Sửa task khi còn draft; đổi dependsOn thì kiểm tra cùng dự án và không tạo vòng. */
@@ -209,8 +192,16 @@ export class TasksService {
         attempt,
         ...(input.event === 'fail' ? { reason: lastFailure } : {}),
       };
-      await emit(tx, actor, d.domainEvent, { id, projectId: task.phase.projectId }, payload);
+      await emitEvent(tx, actor, {
+        type: d.domainEvent,
+        aggregateType: 'task',
+        aggregateId: id,
+        projectId: task.phase.projectId,
+        payload,
+      });
       await writeAudit(tx, actor, 'task.transition', 'task', id, payload);
+      if (d.to === 'approved' || d.to === 'rejected')
+        await syncPhaseAfterTask(tx, actor, task.phaseId);
     });
     return this.get(id, actor);
   }
@@ -229,22 +220,8 @@ export class TasksService {
     }
   }
 
-  /** Tổng token đã dùng của dự án (lựa chọn 4a). */
-  private async tokensUsed(tx: Tx, projectId: string): Promise<number> {
-    const agg = await tx.agentRun.aggregate({
-      where: { task: { phase: { projectId } } },
-      _sum: { tokensIn: true, tokensOut: true },
-    });
-    return (agg._sum.tokensIn ?? 0) + (agg._sum.tokensOut ?? 0);
-  }
-
-  private async budgetOf(tx: Tx, projectId: string): Promise<Budget> {
-    const project = await tx.project.findUniqueOrThrow({ where: { id: projectId } });
-    return { limit: project.tokenBudget, used: await this.tokensUsed(tx, projectId) };
-  }
-
   private async guardContext(tx: Tx, task: TaskRow): Promise<GuardContext> {
-    return contextOf(task, await this.budgetOf(tx, task.phase.projectId));
+    return contextOf(task, await projectBudget(tx, task.phase.projectId));
   }
 
   private toDto(row: TaskRow, actor: Principal, budget: Budget) {

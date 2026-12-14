@@ -103,7 +103,7 @@ describe.skipIf(!url)('API-03 · projects, questions, requirements', () => {
       expect(p.phases[0].gate.checklist[0]).toEqual({
         key: 'no_blocking_questions',
         item: 'Không còn câu hỏi blocking',
-        checked: false,
+        checked: true, // API-05: mục auto, dự án mới chưa có câu hỏi blocking
         auto: true,
       });
       // API-05: P0 có sẵn task analyst/req-clarify, đã vào hàng đợi (2a)

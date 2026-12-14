@@ -188,6 +188,11 @@ describe.skipIf(!url)('API-05 · phase & gate engine', () => {
       ],
     });
     await http().get('/gates/00000000-0000-7000-8000-000000000000').set(auth(pm)).expect(404);
+    await http()
+      .post('/gates/00000000-0000-7000-8000-000000000000/approve')
+      .set(auth(pm))
+      .send({})
+      .expect(404);
   });
 
   it('DoD: hoàn tất P0, approve G1 → P1 active, sinh đúng task ba/kickoff-docs', async () => {
@@ -229,6 +234,17 @@ describe.skipIf(!url)('API-05 · phase & gate engine', () => {
     // approve lần hai → 409
     const again = await http().post(`/gates/${g1}/approve`).set(auth(pm)).send({}).expect(409);
     expect(again.body.error.details).toContain('gate_not_open');
+    // gate đã quyết định: không sửa checklist / số liệu được nữa
+    await http()
+      .patch(`/gates/${g1}/checklist`)
+      .set(auth(pm))
+      .send({ key: 'scope_clear', checked: false })
+      .expect(409);
+    await http()
+      .post(`/gates/${g1}/metrics`)
+      .set(auth(runner))
+      .send({ ciPassed: true })
+      .expect(409);
   });
 
   it('chưa đủ điều kiện → 409 kèm blockers; câu hỏi blocking chưa trả lời bỏ tick G1', async () => {
@@ -288,7 +304,9 @@ describe.skipIf(!url)('API-05 · phase & gate engine', () => {
         .expect(200)
     ).body as GateBody;
     expect(g.metrics).toMatchObject({ ciPassed: true, coverage: 85, reviewBlockers: 2 });
-    expect(Object.fromEntries(g.checklist.filter((i) => i.auto).map((i) => [i.key, i.checked]))).toEqual({
+    expect(
+      Object.fromEntries(g.checklist.filter((i) => i.auto).map((i) => [i.key, i.checked])),
+    ).toEqual({
       ci_green: true,
       coverage_80: true,
       no_review_blockers: false,
@@ -296,7 +314,11 @@ describe.skipIf(!url)('API-05 · phase & gate engine', () => {
     });
     await http().post(`/gates/${g4}/metrics`).set(auth(runner)).send({ coverage: 120 }).expect(400);
     await http().post(`/gates/${g4}/metrics`).set(auth(runner)).send({}).expect(400);
-    await http().post(`/gates/${g4}/metrics`).set(auth(reporter)).send({ ciPassed: true }).expect(403);
+    await http()
+      .post(`/gates/${g4}/metrics`)
+      .set(auth(reporter))
+      .send({ ciPassed: true })
+      .expect(403);
   });
 
   it('request changes (3a): tạo task làm lại, phase quay lại active, rồi approve được', async () => {
@@ -332,12 +354,25 @@ describe.skipIf(!url)('API-05 · phase & gate engine', () => {
     expect(rework?.title).toMatch(/G1/);
     expect(rework?.description).toMatch(/Thiếu NFR bảo mật/);
     expect((await project(p.id)).phases[0]?.status).toBe('active');
-    expect(await db.review.findFirst({ where: { gateId: g1, decision: 'changes' } })).not.toBeNull();
+    expect(
+      await db.review.findFirst({ where: { gateId: g1, decision: 'changes' } }),
+    ).not.toBeNull();
     expect(await eventsOf(g1)).toEqual(['gate.changes_requested']);
 
     await finishPhase(p.id, 'P0');
     await tickManual(g1);
     await http().post(`/gates/${g1}/approve`).set(auth(pm)).send({}).expect(200);
+  });
+
+  it('request changes với task chưa xong → 409', async () => {
+    const p = await createProject();
+    const g1 = await gateId(p.id, 'G1');
+    const [t] = await tasksOf(p.id, 'P0');
+    await http()
+      .post(`/gates/${g1}/request-changes`)
+      .set(auth(pm))
+      .send({ feedback: 'x', taskIds: [t?.id] })
+      .expect(409);
   });
 
   it('reject (4a): No-Go → gate rejected, dự án paused; reopen → open, active', async () => {

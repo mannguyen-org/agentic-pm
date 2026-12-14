@@ -75,10 +75,20 @@ describe('evaluateGate: tự tick mục đo được', () => {
     });
     expect(
       checked({ ciPassed: true, coverage: 80, reviewBlockers: 0, previewHealthy: true }),
-    ).toEqual({ ci_green: true, coverage_80: true, no_review_blockers: true, preview_running: true });
-    expect(checked({ ciPassed: false, coverage: 79.9, reviewBlockers: 1, previewHealthy: false })).toEqual(
-      { ci_green: false, coverage_80: false, no_review_blockers: false, preview_running: false },
-    );
+    ).toEqual({
+      ci_green: true,
+      coverage_80: true,
+      no_review_blockers: true,
+      preview_running: true,
+    });
+    expect(
+      checked({ ciPassed: false, coverage: 79.9, reviewBlockers: 1, previewHealthy: false }),
+    ).toEqual({
+      ci_green: false,
+      coverage_80: false,
+      no_review_blockers: false,
+      preview_running: false,
+    });
   });
 
   it('G5, G6, G7: e2e 100%, 0 bug/lỗ hổng Critical/High, smoke pass', () => {
@@ -147,7 +157,9 @@ describe('gateReadiness: điều kiện approve gate', () => {
       gateStatus: 'open',
       phaseStatus: 'active',
       projectStatus: 'paused',
-      checklist: buildGateChecklist('G1').map((i) => (i.key === 'scope_clear' ? { ...i, checked: true } : i)),
+      checklist: buildGateChecklist('G1').map((i) =>
+        i.key === 'scope_clear' ? { ...i, checked: true } : i,
+      ),
     });
     expect(r.ready).toBe(false);
     expect(r.blockers).toEqual([

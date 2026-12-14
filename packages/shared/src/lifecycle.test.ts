@@ -45,8 +45,8 @@ describe('lifecycle: phase và gate (design mục 4)', () => {
     for (const g of GATE_CODES) {
       expect(GATE_CHECKLISTS[g].items.length).toBeGreaterThan(0);
     }
-    expect(GATE_CHECKLISTS.G1.items).toContain('Không còn câu hỏi blocking');
-    expect(GATE_CHECKLISTS.G4.items).toContain('Coverage ≥ 80% ở code mới');
+    expect(GATE_CHECKLISTS.G1.items.map((i) => i.label)).toContain('Không còn câu hỏi blocking');
+    expect(GATE_CHECKLISTS.G4.items.map((i) => i.label)).toContain('Coverage ≥ 80% ở code mới');
   });
 });
 

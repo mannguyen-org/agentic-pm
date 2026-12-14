@@ -9,7 +9,11 @@ export default defineConfig({
     ...sharedTestConfig.test,
     coverage: {
       ...sharedTestConfig.test.coverage,
-      thresholds: { 'src/task-machine.ts': FULL },
+      thresholds: {
+        'src/task-machine.ts': FULL,
+        'src/gate-engine.ts': FULL,
+        'src/phase-tasks.ts': FULL,
+      },
     },
   },
 });

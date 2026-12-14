@@ -71,9 +71,11 @@ class CustomerRefDto {
   @ApiProperty() name!: string;
 }
 
-class ChecklistItemDto {
+export class ChecklistItemDto {
+  @ApiProperty({ example: 'no_blocking_questions' }) key!: string;
   @ApiProperty() item!: string;
   @ApiProperty() checked!: boolean;
+  @ApiProperty({ description: 'true = hệ thống tự tick theo số liệu đo được' }) auto!: boolean;
 }
 
 class GateDto {

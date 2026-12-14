@@ -62,7 +62,13 @@ describe('buildPhaseTasks: task mặc định theo phase template (API-05, desig
 describe('buildReworkTask: request changes ở gate (lựa chọn 3a)', () => {
   it('giữ role/skill, tiêu đề nêu gate, mô tả chứa feedback, đầu vào trỏ task gốc', () => {
     const t = buildReworkTask(
-      { id: 'task-1', title: 'Phân tích yêu cầu', agentRole: 'analyst', skill: 'req-clarify', inputRefs: ['a'] },
+      {
+        id: 'task-1',
+        title: 'Phân tích yêu cầu',
+        agentRole: 'analyst',
+        skill: 'req-clarify',
+        inputRefs: ['a'],
+      },
       'G1',
       'Thiếu NFR bảo mật',
     );

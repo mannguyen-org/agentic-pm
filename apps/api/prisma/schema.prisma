@@ -202,8 +202,10 @@ model Gate {
   id        String     @id @default(uuid(7)) @db.Uuid
   phaseId   String     @unique @map("phase_id") @db.Uuid
   code      GateCode
-  /// Danh sách mục kiểm tra [{ item, checked }] sinh từ GATE_CHECKLISTS.
+  /// Danh sách mục kiểm tra [{ key, item, checked, auto }] sinh từ GATE_CHECKLISTS (API-05).
   checklist Json       @default("[]")
+  /// Số liệu đo được (CI, coverage, lỗ hổng…) để tự tick mục auto (API-05).
+  metrics   Json       @default("{}")
   status    GateStatus @default(open)
   decidedAt DateTime?  @map("decided_at") @db.Timestamptz(3)
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
