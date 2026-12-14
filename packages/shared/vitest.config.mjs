@@ -1,4 +1,15 @@
 import { defineConfig } from 'vitest/config';
 import { sharedTestConfig } from '../../vitest.shared.mjs';
 
-export default defineConfig(sharedTestConfig);
+/** DoD API-04: state machine của Task phải phủ 100%. */
+const FULL = { statements: 100, branches: 100, functions: 100, lines: 100 };
+
+export default defineConfig({
+  test: {
+    ...sharedTestConfig.test,
+    coverage: {
+      ...sharedTestConfig.test.coverage,
+      thresholds: { 'src/task-machine.ts': FULL },
+    },
+  },
+});

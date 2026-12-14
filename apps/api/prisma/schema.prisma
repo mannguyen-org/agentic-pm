@@ -216,20 +216,22 @@ model Gate {
 }
 
 model Task {
-  id          String     @id @default(uuid(7)) @db.Uuid
-  phaseId     String     @map("phase_id") @db.Uuid
+  id          String         @id @default(uuid(7)) @db.Uuid
+  phaseId     String         @map("phase_id") @db.Uuid
   title       String
-  description String     @default("")
-  agentRole   AgentRole  @map("agent_role")
+  description String         @default("")
+  agentRole   AgentRole      @map("agent_role")
   skill       String
-  status      TaskStatus @default(draft)
-  priority    Priority   @default(medium)
-  inputRefs   Json       @default("[]") @map("input_refs")
-  dueDate     DateTime?  @map("due_date") @db.Timestamptz(3)
+  status      TaskStatus     @default(draft)
+  priority    Priority       @default(medium)
+  inputRefs   Json           @default("[]") @map("input_refs")
+  dueDate     DateTime?      @map("due_date") @db.Timestamptz(3)
   /// Số lần đã chạy (retry tối đa 2, design 5.1).
-  attempt     Int        @default(0)
-  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  attempt     Int            @default(0)
+  /// Lý do lần chạy gần nhất thất bại (failed/timeout/budget_exceeded), null khi chưa lỗi hoặc đã reset.
+  lastFailure RunExitStatus? @map("last_failure")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   phase      Phase            @relation(fields: [phaseId], references: [id], onDelete: Cascade)
   dependsOn  TaskDependency[] @relation("TaskDependsOn")
@@ -431,6 +433,25 @@ model AuditLog {
 // ───────────── Xác thực (API-02) ─────────────
 
 /// Role của service token (PM đăng nhập bằng tài khoản, không qua token).
+/// Outbox sự kiện miền (API-04, lựa chọn 1a): ghi cùng transaction với thay đổi trạng thái.
+/// RUN-01 đọc các dòng published_at IS NULL để đẩy sang BullMQ/Hermes.
+model DomainEvent {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  type          String
+  aggregateType String    @map("aggregate_type")
+  aggregateId   String    @map("aggregate_id") @db.Uuid
+  projectId     String?   @map("project_id") @db.Uuid
+  payload       Json      @default("{}")
+  actor         String
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz(3)
+
+  @@index([aggregateId])
+  @@index([projectId, createdAt])
+  @@index([publishedAt, createdAt])
+  @@map("domain_event")
+}
+
 enum ServiceRole {
   scheduler
   runner

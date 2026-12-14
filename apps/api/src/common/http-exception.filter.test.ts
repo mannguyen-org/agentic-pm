@@ -1,4 +1,9 @@
-import { BadRequestException, HttpException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { Prisma } from '../generated/prisma/client.js';
 import { toErrorResponse } from './http-exception.filter.js';
@@ -25,6 +30,19 @@ describe('toErrorResponse: mọi lỗi cùng một dạng { error: { code, messa
       message: 'Dữ liệu không hợp lệ',
       details: ['name là bắt buộc', 'code quá dài'],
       requestId: 'r2',
+    });
+  });
+
+  it('lỗi nghiệp vụ { message, details } → giữ message riêng + details (API-04 guard)', () => {
+    const res = toErrorResponse(
+      new ConflictException({ message: 'Còn task phụ thuộc', details: ['dependencies_approved'] }),
+      'r5',
+    );
+    expect(res.body.error).toEqual({
+      code: 'CONFLICT',
+      message: 'Còn task phụ thuộc',
+      details: ['dependencies_approved'],
+      requestId: 'r5',
     });
   });
 

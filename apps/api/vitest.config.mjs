@@ -4,5 +4,17 @@ import { sharedTestConfig } from '../../vitest.shared.mjs';
 // Các file test dùng chung một DB (reset schema) → chạy tuần tự để không giẫm lên nhau.
 export default defineConfig({
   ...sharedTestConfig,
-  test: { ...sharedTestConfig.test, fileParallelism: false },
+  test: {
+    ...sharedTestConfig.test,
+    fileParallelism: false,
+    coverage: {
+      ...sharedTestConfig.test.coverage,
+      // DoD API-04: workflow engine phủ 100% (cần DATABASE_URL để chạy e2e). Không đặt
+      // branches vì decorator metadata do tsc sinh ra có nhánh không chạm tới được; luật
+      // chuyển trạng thái (packages/shared/src/task-machine.ts) đã ép 100% cả branches.
+      thresholds: process.env['DATABASE_URL']
+        ? { 'src/tasks/**': { statements: 100, functions: 100, lines: 100 } }
+        : {},
+    },
+  },
 });

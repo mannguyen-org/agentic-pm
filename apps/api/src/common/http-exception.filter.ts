@@ -43,9 +43,13 @@ export function toErrorResponse(
     if (Array.isArray(raw)) {
       return { status, body: body(status, 'Dữ liệu không hợp lệ', requestId, raw) };
     }
+    const details =
+      typeof res === 'object' && res !== null && 'details' in res && Array.isArray(res.details)
+        ? (res.details as unknown[])
+        : undefined;
     return {
       status,
-      body: body(status, typeof raw === 'string' ? raw : exception.message, requestId),
+      body: body(status, typeof raw === 'string' ? raw : exception.message, requestId, details),
     };
   }
   if (exception instanceof Prisma.PrismaClientKnownRequestError) {
