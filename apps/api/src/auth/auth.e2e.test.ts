@@ -27,24 +27,28 @@ describe.skipIf(!url)('API-02 · xác thực & phân quyền', () => {
   const http = () => request(app.getHttpServer());
   const ip = () => `198.51.100.${++ipSeq}`;
 
-  const login = async (body: Record<string, string> = {}, fromIp = ip()) => {
-    await db.pmUser.updateMany({ data: { totpLastStep: null } });
-    return http()
-      .post('/auth/login')
-      .set('CF-Connecting-IP', fromIp)
-      .send({
-        email: EMAIL,
-        password: PASSWORD,
-        totp: generateSync({ secret: totpSecret }),
-        ...body,
-      });
-  };
+  // Mỗi lần gọi xoá totpLastStep để cùng một mã TOTP dùng lại được trong test.
+  const login = (body: Record<string, string> = {}, fromIp = ip()) => ({
+    expect: async (status: number) => {
+      await db.pmUser.updateMany({ data: { totpLastStep: null } });
+      return http()
+        .post('/auth/login')
+        .set('CF-Connecting-IP', fromIp)
+        .send({
+          email: EMAIL,
+          password: PASSWORD,
+          totp: generateSync({ secret: totpSecret }),
+          ...body,
+        })
+        .expect(status);
+    },
+  });
   const refreshCookie = (res: request.Response) => {
     const raw = res.headers['set-cookie'];
     const list = Array.isArray(raw) ? raw : [raw ?? ''];
     return (list.find((c) => c.startsWith('apm_refresh=')) ?? '').split(';')[0] ?? '';
   };
-  const pmToken = async () => (await login()).body.accessToken as string;
+  const pmToken = async () => (await login().expect(200)).body.accessToken as string;
 
   beforeAll(async () => {
     await resetDatabase(url ?? '');

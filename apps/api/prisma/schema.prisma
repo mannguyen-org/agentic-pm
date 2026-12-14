@@ -420,3 +420,69 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_log")
 }
+
+// ───────────── Xác thực (API-02) ─────────────
+
+/// Role của service token (PM đăng nhập bằng tài khoản, không qua token).
+enum ServiceRole {
+  scheduler
+  runner
+  reporter
+}
+
+/// Tài khoản PM (hệ thống chỉ có một người ra quyết định). Tạo bằng CLI pm-setup.
+model PmUser {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  /// Lưu chữ thường.
+  email          String    @unique
+  /// argon2id
+  passwordHash   String    @map("password_hash")
+  /// TOTP secret mã hoá AES-256-GCM bằng AUTH_ENCRYPTION_KEY.
+  totpSecretEnc  String    @map("totp_secret_enc")
+  /// Time step của mã TOTP dùng gần nhất (chống dùng lại mã).
+  totpLastStep   Int?      @map("totp_last_step")
+  failedAttempts Int       @default(0) @map("failed_attempts")
+  lockedUntil    DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt    DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions AuthSession[]
+
+  @@map("pm_user")
+}
+
+/// Mỗi dòng là một refresh token (lưu hash). Cùng family = cùng một lần đăng nhập.
+model AuthSession {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  /// Hạn tuyệt đối của cả family (12 giờ từ lúc đăng nhập).
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  rotatedAt DateTime? @map("rotated_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  ip        String?
+  userAgent String?   @map("user_agent")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user PmUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("auth_session")
+}
+
+/// Token cho scheduler / runner / reporter. Chỉ lưu sha256, token hiện một lần khi tạo.
+model ServiceToken {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  name       String      @unique
+  role       ServiceRole
+  tokenHash  String      @unique @map("token_hash")
+  lastUsedAt DateTime?   @map("last_used_at") @db.Timestamptz(3)
+  revokedAt  DateTime?   @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("service_token")
+}

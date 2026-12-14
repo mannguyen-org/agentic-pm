@@ -17,6 +17,7 @@ describe('API khung (API-01) · không có DB (như preview)', () => {
 
   beforeAll(async () => {
     const config = loadConfig({
+      ...SECRETS,
       LOG_LEVEL: 'silent',
       CORS_ORIGINS: ALLOWED,
       SOURCE_COMMIT: 'abc1234',

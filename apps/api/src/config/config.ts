@@ -11,6 +11,14 @@ export interface AppConfig {
   corsOrigins: string[];
   /** Commit đang chạy (Coolify đặt SOURCE_COMMIT), để kiểm tra đúng bản deploy. */
   commit: string | null;
+  /** Ký access JWT (API-02). ≥ 32 ký tự. */
+  jwtSecret: string;
+  /** Khoá AES-256-GCM (base64, 32 byte) mã hoá TOTP secret trong DB. */
+  authEncryptionKey: string;
+  /** Swagger /docs: mặc định tắt ở production, bật ở dev; preview bật bằng DOCS_ENABLED=true. */
+  docsEnabled: boolean;
+  /** Cookie refresh có cờ Secure (production). */
+  cookieSecure: boolean;
 }
 
 export class ConfigError extends Error {
@@ -41,6 +49,14 @@ const schema = z.object({
     z.array(z.url({ protocol: /^https?$/ })),
   ),
   SOURCE_COMMIT: z.preprocess(emptyToUndefined, z.string().max(64).optional()),
+  JWT_SECRET: z.string({ error: 'bắt buộc' }).min(32, 'cần ít nhất 32 ký tự'),
+  AUTH_ENCRYPTION_KEY: z
+    .string({ error: 'bắt buộc' })
+    .refine(
+      (v) => /^[A-Za-z0-9+/]+=*$/.test(v) && Buffer.from(v, 'base64').length === 32,
+      'phải là base64 của đúng 32 byte',
+    ),
+  DOCS_ENABLED: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).optional()),
 });
 
 export function loadConfig(env: Record<string, string | undefined>): AppConfig {
@@ -58,5 +74,9 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     databaseUrl: e.DATABASE_URL,
     corsOrigins: e.CORS_ORIGINS,
     commit: e.SOURCE_COMMIT ?? null,
+    jwtSecret: e.JWT_SECRET,
+    authEncryptionKey: e.AUTH_ENCRYPTION_KEY,
+    docsEnabled: e.DOCS_ENABLED ? e.DOCS_ENABLED === 'true' : e.NODE_ENV !== 'production',
+    cookieSecure: e.NODE_ENV === 'production',
   };
 }
