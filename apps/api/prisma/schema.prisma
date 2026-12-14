@@ -112,6 +112,12 @@ enum ReviewDecision {
   reject
 }
 
+/// Tài liệu yêu cầu khách gửi (API-03): pending = đã cấp presigned URL, uploaded = đã kiểm trên kho.
+enum RequirementFileStatus {
+  pending
+  uploaded
+}
+
 enum QuestionStatus {
   open
   sent
@@ -161,11 +167,12 @@ model Project {
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  phases      Phase[]
-  artifacts   Artifact[]
-  questions   Question[]
-  deployments Deployment[]
+  customer         Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  phases           Phase[]
+  artifacts        Artifact[]
+  questions        Question[]
+  deployments      Deployment[]
+  requirementFiles RequirementFile[]
 
   @@index([status])
   @@index([customerId])
@@ -485,4 +492,26 @@ model ServiceToken {
   createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("service_token")
+}
+
+/// File yêu cầu đầu vào của dự án (PDF, DOCX, MD…), nằm trong bucket S3 (Garage). API-03.
+model RequirementFile {
+  id          String                @id @default(uuid(7)) @db.Uuid
+  projectId   String                @map("project_id") @db.Uuid
+  /// Tên gốc để hiển thị (có thể có dấu); object key dùng tên đã làm sạch.
+  filename    String
+  contentType String                @map("content_type")
+  /// Byte; khai báo lúc xin URL, cập nhật theo file thật lúc complete.
+  size        Int
+  objectKey   String                @unique @map("object_key")
+  /// sha256 hex, có sau khi complete.
+  sha256      String?
+  status      RequirementFileStatus @default(pending)
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  uploadedAt  DateTime?             @map("uploaded_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, status])
+  @@map("requirement_file")
 }

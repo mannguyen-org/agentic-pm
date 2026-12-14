@@ -29,7 +29,8 @@ describe('buildProjectLifecycle: dự án mới có 8 phase, 7 gate (design mụ
 
   it('mỗi lần gọi trả object mới (không dùng chung checklist)', () => {
     const again = buildProjectLifecycle(now);
-    again[0]?.gate?.checklist[0] && (again[0].gate.checklist[0].checked = true);
+    const first = again[0]?.gate?.checklist[0];
+    if (first) first.checked = true;
     expect(plan[0]?.gate?.checklist[0]?.checked).toBe(false);
   });
 });

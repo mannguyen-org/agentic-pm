@@ -67,6 +67,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       authEncryptionKey: KEY,
       docsEnabled: false,
       cookieSecure: true,
+      s3: null,
     });
   });
 
@@ -147,7 +148,8 @@ describe('loadConfig: S3 (Garage, API-03)', () => {
   });
 
   it('thiếu một phần → lỗi nêu tên biến thiếu, không in secret', () => {
-    const { S3_SECRET_KEY: _omit, ...partial } = S3;
+    const partial: Record<string, string> = { ...S3 };
+    delete partial['S3_SECRET_KEY'];
     expect(() => loadConfig({ ...S, ...partial })).toThrow(ConfigError);
     try {
       loadConfig({ ...S, ...partial, S3_ACCESS_KEY: 'GKtest' });
