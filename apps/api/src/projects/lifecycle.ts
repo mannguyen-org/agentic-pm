@@ -1,14 +1,12 @@
 import {
-  GATE_CHECKLISTS,
+  buildGateChecklist,
   PHASE_TEMPLATES,
+  type GateChecklistEntry,
   type GateCode,
   type PhaseCode,
 } from '@agentic-pm/shared';
 
-export interface ChecklistItem {
-  item: string;
-  checked: boolean;
-}
+export type ChecklistItem = GateChecklistEntry;
 
 export interface PhasePlan {
   code: PhaseCode;
@@ -19,7 +17,7 @@ export interface PhasePlan {
 
 /**
  * Vòng đời của dự án mới (design mục 4): 8 phase P0–P7, P0 bắt đầu ngay;
- * 7 gate G1–G7 gắn vào P0–P6, checklist lấy từ GATE_CHECKLISTS, chưa tick.
+ * 7 gate G1–G7 gắn vào P0–P6, checklist lấy từ GATE_CHECKLISTS (key, auto), chưa tick.
  */
 export function buildProjectLifecycle(now: Date): PhasePlan[] {
   return PHASE_TEMPLATES.map((t, i) => ({
@@ -29,7 +27,7 @@ export function buildProjectLifecycle(now: Date): PhasePlan[] {
     gate: t.gate
       ? {
           code: t.gate,
-          checklist: GATE_CHECKLISTS[t.gate].items.map((item) => ({ item, checked: false })),
+          checklist: buildGateChecklist(t.gate),
         }
       : null,
   }));

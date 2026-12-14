@@ -28,6 +28,12 @@ export type AgentRole = (typeof AGENT_ROLES)[number];
 export interface PhaseStep {
   role: AgentRole;
   skill: string;
+  /** Tiêu đề task sinh ra (API-05). */
+  title: string;
+  /** Đầu vào của agent (design 4.1), lưu vào task.input_refs. */
+  inputs: readonly string[];
+  /** Bước trong cùng phase phải approved trước (`role:skill`). */
+  after?: readonly string[];
 }
 
 export interface PhaseTemplate {
@@ -37,17 +43,58 @@ export interface PhaseTemplate {
   steps: readonly PhaseStep[];
 }
 
+/** Mẫu phase (lựa chọn 1a của API-05: hằng số TypeScript thay cho YAML). */
 export const PHASE_TEMPLATES: readonly PhaseTemplate[] = [
-  { code: 'P0', name: 'Intake', gate: 'G1', steps: [{ role: 'analyst', skill: 'req-clarify' }] },
-  { code: 'P1', name: 'Khởi động', gate: 'G2', steps: [{ role: 'ba', skill: 'kickoff-docs' }] },
+  {
+    code: 'P0',
+    name: 'Intake',
+    gate: 'G1',
+    steps: [
+      {
+        role: 'analyst',
+        skill: 'req-clarify',
+        title: 'Phân tích yêu cầu và lập danh sách câu hỏi',
+        inputs: ['File yêu cầu', 'Email', 'Ghi chú meeting'],
+      },
+    ],
+  },
+  {
+    code: 'P1',
+    name: 'Khởi động',
+    gate: 'G2',
+    steps: [
+      {
+        role: 'ba',
+        skill: 'kickoff-docs',
+        title: 'Viết Project Charter, PRD/SRS, user story',
+        inputs: ['Requirement Baseline v1'],
+      },
+    ],
+  },
   {
     code: 'P2',
     name: 'Thiết kế',
     gate: 'G3',
     steps: [
-      { role: 'architect', skill: 'system-design' },
-      { role: 'designer', skill: 'ui-design' },
-      { role: 'security', skill: 'threat-model' },
+      {
+        role: 'architect',
+        skill: 'system-design',
+        title: 'Thiết kế hệ thống (C4, ERD, ADR, OpenAPI)',
+        inputs: ['PRD', 'NFR'],
+      },
+      {
+        role: 'designer',
+        skill: 'ui-design',
+        title: 'Thiết kế UI/UX và mock toàn bộ màn hình',
+        inputs: ['User story', 'Persona'],
+      },
+      {
+        role: 'security',
+        skill: 'threat-model',
+        title: 'Threat model STRIDE',
+        inputs: ['Kiến trúc', 'Data flow'],
+        after: ['architect:system-design'],
+      },
     ],
   },
   {
@@ -55,8 +102,19 @@ export const PHASE_TEMPLATES: readonly PhaseTemplate[] = [
     name: 'Implement',
     gate: 'G4',
     steps: [
-      { role: 'developer', skill: 'tdd-implement' },
-      { role: 'reviewer', skill: 'code-review' },
+      {
+        role: 'developer',
+        skill: 'tdd-implement',
+        title: 'Implement theo story (TDD, lát cắt dọc)',
+        inputs: ['Story đã approve', 'Thiết kế'],
+      },
+      {
+        role: 'reviewer',
+        skill: 'code-review',
+        title: 'Review PR, báo cáo coverage và chất lượng',
+        inputs: ['PR'],
+        after: ['developer:tdd-implement'],
+      },
     ],
   },
   {
@@ -64,8 +122,18 @@ export const PHASE_TEMPLATES: readonly PhaseTemplate[] = [
     name: 'Kiểm thử',
     gate: 'G5',
     steps: [
-      { role: 'tester', skill: 'test-automation' },
-      { role: 'tester', skill: 'perf-test' },
+      {
+        role: 'tester',
+        skill: 'test-automation',
+        title: 'Test E2E và API tự động',
+        inputs: ['Build staging', 'Acceptance criteria'],
+      },
+      {
+        role: 'tester',
+        skill: 'perf-test',
+        title: 'Kiểm thử hiệu năng (k6)',
+        inputs: ['Build staging', 'NFR'],
+      },
     ],
   },
   {
@@ -73,80 +141,144 @@ export const PHASE_TEMPLATES: readonly PhaseTemplate[] = [
     name: 'Bảo mật & Vận hành',
     gate: 'G6',
     steps: [
-      { role: 'security', skill: 'security-review' },
-      { role: 'sre', skill: 'ops-readiness' },
+      {
+        role: 'security',
+        skill: 'security-review',
+        title: 'Rà soát bảo mật (SAST, SCA, secrets, DAST, container)',
+        inputs: ['Repo', 'Image', 'Staging URL'],
+      },
+      {
+        role: 'sre',
+        skill: 'ops-readiness',
+        title: 'Sẵn sàng vận hành (healthcheck, backup, alert, runbook)',
+        inputs: ['Cấu hình Coolify'],
+      },
     ],
   },
-  { code: 'P6', name: 'Phát hành', gate: 'G7', steps: [{ role: 'release', skill: 'release' }] },
+  {
+    code: 'P6',
+    name: 'Phát hành',
+    gate: 'G7',
+    steps: [
+      {
+        role: 'release',
+        skill: 'release',
+        title: 'Phát hành (tag, changelog, release note, smoke test)',
+        inputs: ['Go từ G6'],
+      },
+    ],
+  },
   {
     code: 'P7',
     name: 'Vận hành',
     gate: null,
     steps: [
-      { role: 'sre', skill: 'ops-monitor' },
-      { role: 'reporter', skill: 'ops-monitor' },
+      {
+        role: 'sre',
+        skill: 'ops-monitor',
+        title: 'Theo dõi uptime và lỗi production',
+        inputs: ['Production'],
+      },
+      {
+        role: 'reporter',
+        skill: 'ops-monitor',
+        title: 'Báo cáo vận hành hằng ngày',
+        inputs: ['Production'],
+      },
     ],
   },
 ];
 
+export interface GateChecklistItem {
+  /** Khoá ổn định, dùng trong API và số liệu tự tick. */
+  key: string;
+  label: string;
+  /** true = đo được, hệ thống tự tick (API-05); false = PM tick tay. */
+  auto: boolean;
+}
+
 export interface GateChecklist {
   name: string;
-  items: readonly string[];
+  items: readonly GateChecklistItem[];
 }
 
 export const GATE_CHECKLISTS: Readonly<Record<GateCode, GateChecklist>> = {
   G1: {
     name: 'Yêu cầu',
     items: [
-      'Không còn câu hỏi blocking',
-      'Phạm vi in/out rõ ràng',
-      'Có NFR (hiệu năng, bảo mật, khả dụng)',
-      'Có tiêu chí nghiệm thu ở mức tổng quát',
+      { key: 'no_blocking_questions', label: 'Không còn câu hỏi blocking', auto: true },
+      { key: 'scope_clear', label: 'Phạm vi in/out rõ ràng', auto: false },
+      { key: 'nfr_defined', label: 'Có NFR (hiệu năng, bảo mật, khả dụng)', auto: false },
+      { key: 'acceptance_criteria', label: 'Có tiêu chí nghiệm thu ở mức tổng quát', auto: false },
     ],
   },
   G2: {
     name: 'Tài liệu',
     items: [
-      'Mỗi story có acceptance criteria dạng Given/When/Then',
-      'Có ước lượng và milestone',
-      'Có risk register với owner',
-      'PRD đã được khách xác nhận (nếu cần)',
+      {
+        key: 'stories_gherkin',
+        label: 'Mỗi story có acceptance criteria dạng Given/When/Then',
+        auto: false,
+      },
+      { key: 'estimates_milestones', label: 'Có ước lượng và milestone', auto: false },
+      { key: 'risk_register', label: 'Có risk register với owner', auto: false },
+      { key: 'prd_confirmed', label: 'PRD đã được khách xác nhận (nếu cần)', auto: false },
     ],
   },
   G3: {
     name: 'Thiết kế',
     items: [
-      'C4 + ERD + OpenAPI nhất quán với nhau',
-      'Mock UI phủ toàn bộ story',
-      'ADR cho các quyết định lớn',
-      'Threat model không còn rủi ro High chưa có biện pháp',
+      { key: 'design_consistent', label: 'C4 + ERD + OpenAPI nhất quán với nhau', auto: false },
+      { key: 'mock_covers_stories', label: 'Mock UI phủ toàn bộ story', auto: false },
+      { key: 'adr_written', label: 'ADR cho các quyết định lớn', auto: false },
+      {
+        key: 'threat_model_mitigated',
+        label: 'Threat model không còn rủi ro High chưa có biện pháp',
+        auto: false,
+      },
     ],
   },
   G4: {
     name: 'Code',
     items: [
-      'CI xanh',
-      'Coverage ≥ 80% ở code mới',
-      'Reviewer agent không còn comment mức blocker',
-      'Preview deployment chạy được',
+      { key: 'ci_green', label: 'CI xanh', auto: true },
+      { key: 'coverage_80', label: 'Coverage ≥ 80% ở code mới', auto: true },
+      {
+        key: 'no_review_blockers',
+        label: 'Reviewer agent không còn comment mức blocker',
+        auto: true,
+      },
+      { key: 'preview_running', label: 'Preview deployment chạy được', auto: true },
     ],
   },
   G5: {
     name: 'Chất lượng',
-    items: ['E2E pass 100% luồng chính', 'Không còn bug Critical/High', 'Kết quả k6 đạt NFR'],
+    items: [
+      { key: 'e2e_pass', label: 'E2E pass 100% luồng chính', auto: true },
+      { key: 'no_critical_high_bugs', label: 'Không còn bug Critical/High', auto: true },
+      { key: 'k6_meets_nfr', label: 'Kết quả k6 đạt NFR', auto: false },
+    ],
   },
   G6: {
     name: 'Go/No-Go',
     items: [
-      '0 lỗ hổng Critical/High chưa xử lý (hoặc có exception được ký)',
-      'Backup + restore đã thử',
-      'Alert hoạt động',
-      'Có runbook và rollback plan',
+      {
+        key: 'no_critical_high_vulns',
+        label: '0 lỗ hổng Critical/High chưa xử lý (hoặc có exception được ký)',
+        auto: true,
+      },
+      { key: 'backup_restore_tested', label: 'Backup + restore đã thử', auto: false },
+      { key: 'alerts_working', label: 'Alert hoạt động', auto: false },
+      { key: 'runbook_rollback', label: 'Có runbook và rollback plan', auto: false },
     ],
   },
   G7: {
     name: 'Live',
-    items: ['Smoke test production pass', 'Error rate và uptime ổn định 24h', 'Bàn giao tài liệu'],
+    items: [
+      { key: 'smoke_pass', label: 'Smoke test production pass', auto: true },
+      { key: 'stable_24h', label: 'Error rate và uptime ổn định 24h', auto: false },
+      { key: 'docs_handed_over', label: 'Bàn giao tài liệu', auto: false },
+    ],
   },
 };
 

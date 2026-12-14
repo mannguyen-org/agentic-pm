@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { GATE_CHECKLISTS } from '@agentic-pm/shared';
+import { evaluateGate, GATE_CHECKLISTS, type GateMetrics } from '@agentic-pm/shared';
 import type { Principal } from '../auth/policy.js';
 import { writeAudit } from '../common/audit.js';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateProjectInput, UpdateProjectInput } from './dto.js';
+import { generatePhaseTasks } from '../workflow/phase-tasks.js';
 import { buildProjectLifecycle, type ChecklistItem } from './lifecycle.js';
 
 const SUMMARY_INCLUDE = { customer: { select: { id: true, name: true } } } as const;
@@ -31,7 +32,7 @@ export class ProjectsService {
     if (n === 0) throw new NotFoundException('Không tìm thấy dự án');
   }
 
-  /** Tạo dự án + 8 phase + 7 gate trong một transaction (DoD API-03). */
+  /** Tạo dự án + 8 phase + 7 gate + task P0 trong một transaction (API-03, API-05). */
   async create(input: CreateProjectInput, actor: Principal) {
     const plan = buildProjectLifecycle(new Date());
     const id = await this.db().$transaction(async (tx) => {
@@ -83,6 +84,11 @@ export class ProjectsService {
         phases: plan.length,
         gates: plan.filter((p) => p.gate).length,
       });
+      // API-05: phase đầu tiên có task theo template ngay khi tạo dự án (design 7, bước 2).
+      const first = await tx.phase.findUniqueOrThrow({
+        where: { projectId_code: { projectId: project.id, code: 'P0' } },
+      });
+      await generatePhaseTasks(tx, actor, { id: first.id, code: 'P0', projectId: project.id });
       return project.id;
     });
     return this.get(id);
@@ -166,7 +172,11 @@ export class ProjectsService {
               code: p.gate.code,
               name: GATE_CHECKLISTS[p.gate.code].name,
               status: p.gate.status,
-              checklist: p.gate.checklist as unknown as ChecklistItem[],
+              // Mục auto luôn tính lại theo số liệu mới nhất (API-05)
+              checklist: evaluateGate(p.gate.checklist as unknown as ChecklistItem[], {
+                ...(p.gate.metrics as GateMetrics),
+                openBlockingQuestions,
+              }),
               decidedAt: p.gate.decidedAt,
             }
           : null,
