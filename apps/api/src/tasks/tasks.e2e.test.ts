@@ -324,12 +324,17 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
       await fire(t.id, pm, 'queue').expect(200);
       await fire(t.id, runner, 'start').expect(200);
       await fire(t.id, runner, 'complete').expect(200);
-      await fire(t.id, pm, 'request_changes').expect(200);
+      // API-06 (1a): request_changes / reject qua transitions cũng cần feedback
+      await fire(t.id, pm, 'request_changes').expect(400);
+      await fire(t.id, pm, 'request_changes', { feedback: 'Thiếu NFR' }).expect(200);
       const rq = (await fire(t.id, scheduler, 'requeue').expect(200)).body as TaskBody;
       expect(rq).toMatchObject({ status: 'queued', attempt: 0 });
       await fire(t.id, runner, 'start').expect(200);
       await fire(t.id, runner, 'complete').expect(200);
-      expect((await fire(t.id, pm, 'reject').expect(200)).body.status).toBe('rejected');
+      await fire(t.id, pm, 'reject').expect(400);
+      const rejected = await fire(t.id, pm, 'reject', { feedback: 'Không cần nữa' }).expect(200);
+      expect(rejected.body.status).toBe('rejected');
+      expect(await db.review.count({ where: { taskId: t.id } })).toBe(2);
       await fire(t.id, pm, 'requeue').expect(409);
     });
 
