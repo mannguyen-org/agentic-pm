@@ -20,9 +20,13 @@ import { ProjectsService } from '../projects/projects.service.js';
 import { projectBudget } from '../workflow/budget.js';
 import { emitEvent } from '../workflow/outbox.js';
 import { syncPhaseAfterTask } from '../workflow/phase-sync.js';
-import type { CreateTaskInput, TransitionInput, UpdateTaskInput } from './dto.js';
+import { recordTaskReview, validateReview, type ReviewEvent } from '../reviews/record.js';
+import type { CreateTaskInput, ReviewInput, TransitionInput, UpdateTaskInput } from './dto.js';
 
 type Tx = Prisma.TransactionClient;
+
+const isReviewEvent = (i: TransitionInput): i is ReviewInput & { event: ReviewEvent } =>
+  i.event === 'approve' || i.event === 'request_changes' || i.event === 'reject';
 
 const TASK_INCLUDE = {
   phase: { select: { code: true, status: true, projectId: true } },
@@ -176,6 +180,8 @@ export class TasksService {
         if (d.code === 'forbidden') throw new ForbiddenException(d.reason);
         throw new ConflictException(d.guard ? { message: d.reason, details: [d.guard] } : d.reason);
       }
+      const review = isReviewEvent(input) ? input : null;
+      if (review) await validateReview(tx, task.phase.projectId, review.event, review);
       const attempt =
         d.attempt === 'increment' ? task.attempt + 1 : d.attempt === 'reset' ? 0 : task.attempt;
       const lastFailure: TaskFailure | null =
@@ -185,12 +191,14 @@ export class TasksService {
         data: { status: d.to, attempt, lastFailure },
       });
       if (count === 0) throw new ConflictException('Task vừa bị thay đổi bởi request khác');
+      const recorded = review ? await recordTaskReview(tx, actor, id, review.event, review) : null;
       const payload = {
         event: input.event,
         from: task.status,
         to: d.to,
         attempt,
         ...(input.event === 'fail' ? { reason: lastFailure } : {}),
+        ...(recorded ?? {}),
       };
       await emitEvent(tx, actor, {
         type: d.domainEvent,

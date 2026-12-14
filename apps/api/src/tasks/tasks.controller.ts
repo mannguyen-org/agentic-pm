@@ -17,6 +17,8 @@ import type { Principal } from '../auth/policy.js';
 import {
   CreateTaskDto,
   createTaskSchema,
+  ReviewDecisionDto,
+  reviewSchema,
   TaskDto,
   TransitionDto,
   transitionSchema,
@@ -99,5 +101,47 @@ export class TasksController {
     @CurrentPrincipal() p: Principal,
   ): Promise<TaskDto> {
     return this.tasks.transition(id, parseBody(transitionSchema, body), p);
+  }
+
+  @Post('tasks/:id/approve')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'PM duyệt task (feedback, comment tuỳ chọn)' })
+  @ApiBody({ type: ReviewDecisionDto })
+  @ApiOkResponse({ type: TaskDto })
+  @ApiConflictResponse({ description: 'Task không ở awaiting_review' })
+  approve(
+    @Param('id', uuid()) id: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() p: Principal,
+  ): Promise<TaskDto> {
+    return this.tasks.transition(id, { event: 'approve', ...parseBody(reviewSchema, body) }, p);
+  }
+
+  @Post('tasks/:id/request-changes')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Trả về kèm feedback và comment gắn artifact (agent làm lại)' })
+  @ApiBody({ type: ReviewDecisionDto })
+  @ApiOkResponse({ type: TaskDto })
+  @ApiBadRequestResponse({ description: 'Thiếu feedback/comment, artifact khác dự án, anchor sai' })
+  requestChanges(
+    @Param('id', uuid()) id: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() p: Principal,
+  ): Promise<TaskDto> {
+    const input = parseBody(reviewSchema, body);
+    return this.tasks.transition(id, { event: 'request_changes', ...input }, p);
+  }
+
+  @Post('tasks/:id/reject')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Huỷ task (bắt buộc lý do)' })
+  @ApiBody({ type: ReviewDecisionDto })
+  @ApiOkResponse({ type: TaskDto })
+  reject(
+    @Param('id', uuid()) id: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() p: Principal,
+  ): Promise<TaskDto> {
+    return this.tasks.transition(id, { event: 'reject', ...parseBody(reviewSchema, body) }, p);
   }
 }
