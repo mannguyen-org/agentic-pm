@@ -44,7 +44,9 @@ Thiếu cả 4 biến chính → upload trả 503 (preview). Thiếu một phầ
 COOLIFY_URL=https://<coolify-domain> ROOT_DOMAIN=<domain> COOLIFY_TOKEN=... infra/coolify/api-03-storage.sh plan
 COOLIFY_URL=https://<coolify-domain> ROOT_DOMAIN=<domain> COOLIFY_TOKEN=... infra/coolify/api-03-storage.sh apply
 ```
-Script gán domain `https://s3-pm.<domain>` (cổng 3900) cho Garage và khởi động lại service. Đổi key Garage → sửa shared var của project rồi chạy lại script.
+Domain Garage: template Coolify sinh route Traefik từ **Service configuration → Garage · S3 API URL** (biến `GARAGE_S3_API_URL`), không từ trường domain. Đặt `https://s3-pm.<domain>`, Save, **Redeploy** (Restart không sinh lại route; lần đầu chờ cert, Cloudflare trả 526 trong lúc đó). Script đặt biến này và kiểm `s3-pm` trả 403 (request chưa ký). Đổi key Garage → sửa shared var của project rồi chạy lại script.
+
+> ⚠️ Web URL và Admin URL của Garage là trường bắt buộc nên vẫn mở qua host `sslip.io` (từ INF-04, đi thẳng IP VPS). Admin API có token bảo vệ. Đóng hẳn bằng firewall chỉ nhận 443 từ dải IP Cloudflare (HRD).
 
 ## Kiểm với Garage thật (dev)
 ```bash

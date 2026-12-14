@@ -2,7 +2,7 @@
 # API-03 · Kho file cho pm-api (lựa chọn 1a): presigned URL qua domain public của Garage.
 #  1. pm-api (production): chép S3_* từ shared vars của project (INF-04) + S3_PUBLIC_ENDPOINT=https://s3-pm.<domain>
 #  2. pm-api (preview): mọi S3_* RỖNG (preview không được chạm bucket production)
-#  3. Garage: gán domain https://s3-pm.<domain> → cổng 3900 (S3 API), khởi động lại service
+#  3. Garage: S3 API URL = https://s3-pm.<domain> (cổng 3900); cần Redeploy service trên Coolify
 # CORS của bucket do API tự đặt lúc khởi động (theo CORS_ORIGINS), không cần làm ở đây.
 # Không in giá trị secret; chỉ báo tên biến và trạng thái.
 #
@@ -75,17 +75,21 @@ for KEY in "${ALL_KEYS[@]}"; do
   done
 done
 
-# 3. Domain public cho Garage (S3 API cổng 3900)
-CUR_FQDN=$(api GET "/services/$GARAGE_UUID" | jq -r '[.applications[]|select(.name=="garage")][0].fqdn // empty')
-WANT_FQDN="$PUBLIC_URL:3900"
-if [[ "$CUR_FQDN" == "$WANT_FQDN" || "$CUR_FQDN" == "$PUBLIC_URL" ]]; then
-  say "CÓ" "Garage domain $PUBLIC_URL → :3900"
+# 3. Domain public cho Garage (S3 API cổng 3900).
+# Template Garage của Coolify sinh route Traefik từ biến GARAGE_S3_API_URL ("Service configuration"
+# trên UI), không từ trường domain; đổi xong phải Redeploy (Restart không sinh lại route).
+# Web URL / Admin URL là trường bắt buộc nên giữ nguyên (đóng bằng firewall Cloudflare-only, HRD).
+CUR_S3_URL=$(api GET "/services/$GARAGE_UUID/envs" | jq -r '[.[]|select(.key=="GARAGE_S3_API_URL")][0].value // empty')
+CODE=$(curl -s -o /dev/null -w '%{http_code}' "$PUBLIC_URL/" || true)
+if [[ "$CUR_S3_URL" == "$PUBLIC_URL" && "$CODE" == 403 ]]; then
+  say "CÓ" "Garage S3 API URL = $PUBLIC_URL, trả lời 403 (request chưa ký)"
+elif [[ "$CUR_S3_URL" == "$PUBLIC_URL" ]]; then
+  say "CHỜ" "Garage S3 API URL đã đổi nhưng $PUBLIC_URL trả $CODE: Redeploy service $GARAGE_NAME, chờ cert"
 elif [[ "$MODE" == apply ]]; then
-  api PATCH "/services/$GARAGE_UUID" "$(jq -nc --arg u "$WANT_FQDN" '{urls:[{name:"garage",url:$u}]}')" >/dev/null
-  api POST "/services/$GARAGE_UUID/restart" >/dev/null
-  say "ĐẶT" "Garage domain $PUBLIC_URL → :3900, khởi động lại service (gián đoạn vài giây)"
+  api PATCH "/services/$GARAGE_UUID/envs" "$(jq -nc --arg v "$PUBLIC_URL" '{key:"GARAGE_S3_API_URL",value:$v}')" >/dev/null
+  say "ĐẶT" "Garage S3 API URL = $PUBLIC_URL → PM bấm Redeploy service $GARAGE_NAME trên Coolify"
 else
-  say "SẼ ĐẶT" "Garage domain $PUBLIC_URL → :3900 (hiện: ${CUR_FQDN:-chưa có}), khởi động lại service"
+  say "SẼ ĐẶT" "Garage S3 API URL = $PUBLIC_URL (hiện khác), sau đó Redeploy service"
 fi
 
 echo "== Xong ($MODE). Biến pm-api có hiệu lực ở lần deploy kế tiếp."
