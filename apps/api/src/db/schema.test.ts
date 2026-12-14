@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { AGENT_ROLES, GATE_CODES, PHASE_CODES, TASK_STATES } from '@agentic-pm/shared';
-import { AgentRole, GateCode, PhaseCode, ServiceRole, TaskStatus } from '../generated/prisma/enums.js';
+import {
+  AgentRole,
+  GateCode,
+  PhaseCode,
+  ServiceRole,
+  TaskStatus,
+} from '../generated/prisma/enums.js';
 import { SERVICE_ROLES } from '../auth/policy.js';
 import { assertSafeResetUrl } from './reset.js';
 

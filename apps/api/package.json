@@ -15,7 +15,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx src/db/seed-cli.ts",
-    "db:reset": "tsx src/db/reset-cli.ts"
+    "db:reset": "tsx src/db/reset-cli.ts",
+    "pm:setup": "tsx src/auth/pm-setup-cli.ts"
   },
   "dependencies": {
     "@agentic-pm/shared": "workspace:*",
