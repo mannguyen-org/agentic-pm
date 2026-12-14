@@ -13,6 +13,7 @@ export default defineConfig({
         'src/task-machine.ts': FULL,
         'src/gate-engine.ts': FULL,
         'src/phase-tasks.ts': FULL,
+        'src/review-feedback.ts': FULL,
       },
     },
   },
