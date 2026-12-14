@@ -171,7 +171,8 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
       const p = await createProject();
       const t = await createTask(p.id);
       const list = await http().get(`/projects/${p.id}/tasks`).set(auth(reporter)).expect(200);
-      expect(list.body.map((x: TaskBody) => x.id)).toEqual([t.id]);
+      expect(list.body.map((x: TaskBody) => x.id)).toContain(t.id);
+      expect(list.body).toHaveLength(2); // + task P0 sinh từ template (API-05)
       const asReporter = await http().get(`/tasks/${t.id}`).set(auth(reporter)).expect(200);
       expect(asReporter.body.allowedEvents).toEqual([]);
       const asScheduler = await http().get(`/tasks/${t.id}`).set(auth(scheduler)).expect(200);

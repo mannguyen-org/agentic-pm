@@ -1,4 +1,4 @@
-import { GATE_CHECKLISTS, GATE_CODES, PHASE_CODES } from '@agentic-pm/shared';
+import { buildGateChecklist, GATE_CODES, PHASE_CODES } from '@agentic-pm/shared';
 import { describe, expect, it } from 'vitest';
 import { buildProjectLifecycle } from './lifecycle.js';
 
@@ -19,11 +19,10 @@ describe('buildProjectLifecycle: dự án mới có 8 phase, 7 gate (design mụ
     expect(plan.map((p) => p.gate?.code ?? null)).toEqual([...GATE_CODES, null]);
   });
 
-  it('checklist của gate lấy từ GATE_CHECKLISTS, chưa tick mục nào', () => {
+  it('checklist của gate lấy từ GATE_CHECKLISTS (key, auto), chưa tick mục nào', () => {
     for (const p of plan) {
       if (!p.gate) continue;
-      const expected = GATE_CHECKLISTS[p.gate.code].items.map((item) => ({ item, checked: false }));
-      expect(p.gate.checklist).toEqual(expected);
+      expect(p.gate.checklist).toEqual(buildGateChecklist(p.gate.code));
     }
   });
 
