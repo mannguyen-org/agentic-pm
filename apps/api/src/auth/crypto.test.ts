@@ -24,8 +24,13 @@ describe('mã hoá TOTP secret (AES-256-GCM)', () => {
   it('sai khoá hoặc dữ liệu bị sửa → lỗi', () => {
     const enc = encryptSecret('abc', key);
     expect(() => decryptSecret(enc, randomBytes(32).toString('base64'))).toThrow();
-    const tampered = enc.slice(0, -2) + (enc.endsWith('A') ? 'B' : 'A') + enc.slice(-1);
-    expect(() => decryptSecret(tampered, key)).toThrow();
+    // Đổi 1 trong 2 ký tự cuối sang ký tự KHÁC nó (luôn khác bản gốc).
+    for (const pos of [enc.length - 1, enc.length - 2]) {
+      const ch = enc[pos] === 'A' ? 'B' : 'A';
+      const tampered = enc.slice(0, pos) + ch + enc.slice(pos + 1);
+      expect(tampered).not.toBe(enc);
+      expect(() => decryptSecret(tampered, key)).toThrow();
+    }
   });
 
   it('khoá phải đúng 32 byte', () => {
