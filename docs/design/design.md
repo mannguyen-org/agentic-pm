@@ -226,6 +226,8 @@ Sơ đồ quan hệ ở Hình 6.1 (trang kế tiếp). Schema thật: `apps/api/
 
 > **API-02 (14/12/2026):** thêm 3 bảng xác thực, không nằm trong ERD nghiệp vụ: `pm_user` (email, argon2 hash, TOTP secret mã hoá, khoá tài khoản), `auth_session` (refresh token xoay vòng theo họ phiên), `service_token` (scheduler/runner/reporter, lưu SHA-256). Chi tiết: `docs/runbook/API-02-auth.md`.
 
+> **API-03 (14/12/2026):** thêm bảng `requirement_file` (tài liệu yêu cầu khách gửi: tên, loại, size, object key, sha256, `pending/uploaded`), tách khỏi `artifact` (sản phẩm của agent). Chi tiết: `docs/runbook/API-03-projects.md`.
+
 ![](diagrams/d5_erd.png)
 
 Hình 6.1 – Quan hệ giữa các thực thể chính
