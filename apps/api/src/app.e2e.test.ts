@@ -4,6 +4,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { loadConfig } from './config/config.js';
 
+const SECRETS = {
+  JWT_SECRET: 'e2e-'.repeat(10),
+  AUTH_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+};
+
 const ALLOWED = 'https://pm.example.com';
 
 describe('API khung (API-01) · không có DB (như preview)', () => {
@@ -41,6 +46,11 @@ describe('API khung (API-01) · không có DB (như preview)', () => {
     expect(Object.keys(res.body.paths)).toEqual(
       expect.arrayContaining(['/health', '/health/ready']),
     );
+  });
+
+  it('route bảo vệ, không token → 401 đúng định dạng', async () => {
+    const res = await http().get('/auth/me').expect(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('GET /docs → Swagger UI', async () => {
@@ -82,7 +92,7 @@ describe.skipIf(!dbUrl)('API khung (API-01) · có Postgres', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    app = await createApp(loadConfig({ LOG_LEVEL: 'silent', DATABASE_URL: dbUrl }));
+    app = await createApp(loadConfig({ ...SECRETS, LOG_LEVEL: 'silent', DATABASE_URL: dbUrl }));
     await app.init();
   });
   afterAll(async () => {
@@ -97,5 +107,21 @@ describe.skipIf(!dbUrl)('API khung (API-01) · có Postgres', () => {
   it('GET /health báo db configured', async () => {
     const res = await request(app.getHttpServer()).get('/health').expect(200);
     expect(res.body.db).toBe('configured');
+  });
+});
+
+describe('API khung · production tắt /docs (API-02, lựa chọn 4a)', () => {
+  let app: INestApplication;
+  beforeAll(async () => {
+    app = await createApp(loadConfig({ ...SECRETS, LOG_LEVEL: 'silent', NODE_ENV: 'production' }));
+    await app.init();
+  });
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('/docs và /docs-json → 404', async () => {
+    await request(app.getHttpServer()).get('/docs').expect(404);
+    await request(app.getHttpServer()).get('/docs-json').expect(404);
   });
 });
