@@ -10,6 +10,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import type { ObjectStorage } from './storage/object-storage.js';
 import { StorageModule } from './storage/storage.module.js';
+import { TasksModule } from './tasks/tasks.module.js';
 
 /** Thay thế phụ thuộc ngoài trong test (kho S3 giả). */
 export interface AppOverrides {
@@ -29,6 +30,7 @@ export class AppModule {
         AuthModule,
         HealthModule,
         ProjectsModule,
+        TasksModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
     };

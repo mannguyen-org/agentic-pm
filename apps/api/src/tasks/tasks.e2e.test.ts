@@ -12,6 +12,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaClient } from '../db/prisma.js';
 import { resetDatabase } from '../db/reset.js';
 import { pmBearer, serviceBearer } from '../test/helpers.js';
+import { TasksService } from './tasks.service.js';
 
 const url = process.env['DATABASE_URL'];
 const JWT = 'tasks-e2e-secret-'.repeat(3);
@@ -57,11 +58,22 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
       await http()
         .post(`/projects/${projectId}/tasks`)
         .set(auth(pm))
-        .send({ phase: 'P0', title: `Việc ${++seq}`, agentRole: 'analyst', skill: 'discovery', ...body })
+        .send({
+          phase: 'P0',
+          title: `Việc ${++seq}`,
+          agentRole: 'analyst',
+          skill: 'discovery',
+          ...body,
+        })
         .expect(201)
     ).body as TaskBody;
 
-  const fire = (taskId: string, token: string, event: string, extra: Record<string, unknown> = {}) =>
+  const fire = (
+    taskId: string,
+    token: string,
+    event: string,
+    extra: Record<string, unknown> = {},
+  ) =>
     http()
       .post(`/tasks/${taskId}/transitions`)
       .set(auth(token))
@@ -114,7 +126,9 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
       const ev = await db.domainEvent.findFirstOrThrow({ where: { aggregateId: t.id } });
       expect(ev).toMatchObject({ aggregateType: 'task', projectId: p.id, publishedAt: null });
       expect(ev.actor).toMatch(/^pm:/);
-      const audit = await db.auditLog.findFirst({ where: { action: 'task.create', entityId: t.id } });
+      const audit = await db.auditLog.findFirst({
+        where: { action: 'task.create', entityId: t.id },
+      });
       expect(audit).not.toBeNull();
     });
 
@@ -176,13 +190,29 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
         .send({ dependsOn: [b.id] })
         .expect(409);
       expect(res.body.error.message).toMatch(/vòng/);
-      await http().patch(`/tasks/${a.id}`).set(auth(pm)).send({ dependsOn: [a.id] }).expect(409);
+      await http()
+        .patch(`/tasks/${a.id}`)
+        .set(auth(pm))
+        .send({ dependsOn: [a.id] })
+        .expect(409);
       const ok = await http()
         .patch(`/tasks/${b.id}`)
         .set(auth(pm))
         .send({ title: 'Đổi tên', dependsOn: [] })
         .expect(200);
       expect(ok.body).toMatchObject({ title: 'Đổi tên', dependsOn: [] });
+      const relinked = await http()
+        .patch(`/tasks/${b.id}`)
+        .set(auth(pm))
+        .send({ dependsOn: [a.id] })
+        .expect(200);
+      expect(relinked.body.dependsOn).toEqual([a.id]);
+      const low = await http()
+        .patch(`/tasks/${b.id}`)
+        .set(auth(pm))
+        .send({ priority: 'low' })
+        .expect(200);
+      expect(low.body).toMatchObject({ priority: 'low', dependsOn: [a.id] });
       await fire(a.id, pm, 'queue').expect(200);
       await http().patch(`/tasks/${a.id}`).set(auth(pm)).send({ title: 'muộn' }).expect(409);
     });
@@ -208,7 +238,11 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
       const last = await db.domainEvent.findFirstOrThrow({
         where: { aggregateId: t.id, type: 'task.approved' },
       });
-      expect(last.payload).toMatchObject({ from: 'awaiting_review', to: 'approved', event: 'approve' });
+      expect(last.payload).toMatchObject({
+        from: 'awaiting_review',
+        to: 'approved',
+        event: 'approve',
+      });
       expect(
         await db.auditLog.count({ where: { action: 'task.transition', entityId: t.id } }),
       ).toBe(4);
@@ -251,7 +285,10 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
     it('guard phase: phase đã sang awaiting_gate → không queue được', async () => {
       const p = await createProject();
       const t = await createTask(p.id);
-      await db.phase.updateMany({ where: { projectId: p.id, code: 'P0' }, data: { status: 'awaiting_gate' } });
+      await db.phase.updateMany({
+        where: { projectId: p.id, code: 'P0' },
+        data: { status: 'awaiting_gate' },
+      });
       const res = await fire(t.id, pm, 'queue').expect(409);
       expect(res.body.error.details).toEqual(['phase_active']);
     });
@@ -263,7 +300,8 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
       await fire(t.id, runner, 'start').expect(200);
       await fire(t.id, runner, 'fail').expect(400);
       await fire(t.id, runner, 'fail', { reason: 'cancelled' }).expect(400);
-      const f1 = (await fire(t.id, runner, 'fail', { reason: 'timeout' }).expect(200)).body as TaskBody;
+      const f1 = (await fire(t.id, runner, 'fail', { reason: 'timeout' }).expect(200))
+        .body as TaskBody;
       expect(f1).toMatchObject({ status: 'failed', attempt: 1, lastFailure: 'timeout' });
       await fire(t.id, scheduler, 'block').expect(409);
       await fire(t.id, scheduler, 'retry').expect(200);
@@ -303,10 +341,23 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
       const profile = await db.agentProfile.upsert({
         where: { role: 'analyst' },
         update: {},
-        create: { role: 'analyst', name: 'Analyst', model: 'm', allowedTools: [], maxTurns: 1, budgetTokens: 1 },
+        create: {
+          role: 'analyst',
+          name: 'Analyst',
+          model: 'm',
+          allowedTools: [],
+          maxTurns: 1,
+          budgetTokens: 1,
+        },
       });
       await db.agentRun.create({
-        data: { taskId: a.id, agentProfileId: profile.id, model: 'm', tokensIn: 600, tokensOut: 400 },
+        data: {
+          taskId: a.id,
+          agentProfileId: profile.id,
+          model: 'm',
+          tokensIn: 600,
+          tokensOut: 400,
+        },
       });
       const res = await fire(b.id, pm, 'queue').expect(409);
       expect(res.body.error.details).toEqual(['budget_available']);
@@ -318,11 +369,27 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
       const p = await createProject();
       const t = await createTask(p.id);
       await fire(t.id, pm, 'queue').expect(200);
-      const [r1, r2] = await Promise.all([fire(t.id, runner, 'start'), fire(t.id, runner, 'start')]);
+      const [r1, r2] = await Promise.all([
+        fire(t.id, runner, 'start'),
+        fire(t.id, runner, 'start'),
+      ]);
       expect([r1.status, r2.status].sort()).toEqual([200, 409]);
       const after = await db.task.findUniqueOrThrow({ where: { id: t.id } });
       expect(after).toMatchObject({ status: 'running', attempt: 1 });
       expect((await eventsOf(t.id)).filter((e) => e === 'run.started')).toHaveLength(1);
+    });
+
+    it('service tự chặn vai trò chỉ đọc (phòng khi route bị cấu hình sai)', async () => {
+      const p = await createProject();
+      const t = await createTask(p.id);
+      const svc = app.get(TasksService);
+      await expect(
+        svc.transition(
+          t.id,
+          { event: 'queue' },
+          { kind: 'service', id: 'x', role: 'reporter', name: 'r' },
+        ),
+      ).rejects.toMatchObject({ status: 403 });
     });
 
     it('task không tồn tại → 404', async () => {

@@ -102,7 +102,10 @@ describe('guard đưa vào hàng đợi (queue, retry, unblock, requeue)', () =>
 
   for (const [from, event] of queueing) {
     it(`${event}: task phụ thuộc chưa approved → từ chối`, () => {
-      const r = decideTransition(from, event, 'pm', { ...OK, dependencies: ['approved', 'running'] });
+      const r = decideTransition(from, event, 'pm', {
+        ...OK,
+        dependencies: ['approved', 'running'],
+      });
       expect(r).toMatchObject({ ok: false, code: 'guard_failed', guard: 'dependencies_approved' });
     });
 
@@ -161,7 +164,9 @@ describe('retry tối đa 2 lần (design 5.1), block khi hết lượt hoặc h
 
 describe('hiệu ứng lên attempt và domain event', () => {
   it('start tăng attempt; unblock/requeue đặt lại 0 (lựa chọn 3a); còn lại giữ nguyên', () => {
-    expect(decideTransition('queued', 'start', 'runner', OK)).toMatchObject({ attempt: 'increment' });
+    expect(decideTransition('queued', 'start', 'runner', OK)).toMatchObject({
+      attempt: 'increment',
+    });
     expect(decideTransition('blocked', 'unblock', 'pm', OK)).toMatchObject({ attempt: 'reset' });
     expect(decideTransition('changes_requested', 'requeue', 'pm', OK)).toMatchObject({
       attempt: 'reset',
@@ -186,9 +191,9 @@ describe('hiệu ứng lên attempt và domain event', () => {
   });
 
   it('failed + block → task.blocked', () => {
-    expect(
-      decideTransition('failed', 'block', 'scheduler', { ...OK, attempt: 3 }),
-    ).toMatchObject({ domainEvent: 'task.blocked' });
+    expect(decideTransition('failed', 'block', 'scheduler', { ...OK, attempt: 3 })).toMatchObject({
+      domainEvent: 'task.blocked',
+    });
   });
 
   it('lý do từ chối là câu tiếng Việt', () => {
