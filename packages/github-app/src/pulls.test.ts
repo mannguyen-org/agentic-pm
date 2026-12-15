@@ -66,7 +66,10 @@ describe('createPullRequests.ensure', () => {
     const prs = createPullRequests({ tokens, owner: 'acme', fetch: gh.fetch });
     const r = await prs.ensure(input);
     expect(r).toEqual({ url: 'https://github.com/acme/app/pull/8', number: 8, created: true });
-    expect(tokens.asked.at(-1)).toEqual({ repo: 'app', permissions: { pull_requests: 'write' } });
+    expect(tokens.asked.at(-1)).toEqual({
+      repo: 'app',
+      permissions: { contents: 'read', pull_requests: 'write' },
+    });
     expect(gh.calls[0]?.url).toContain('head=acme%3Aagent%2Ft1');
     expect(gh.calls[0]?.url).toContain('state=open');
     const create = gh.calls.find((c) => c.method === 'POST');

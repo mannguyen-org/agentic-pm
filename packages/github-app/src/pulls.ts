@@ -3,7 +3,8 @@ import { type FetchLike, GitHubAppError, RepoNameSchema, type RepoTokenProvider 
 
 /**
  * Mở PR cho branch của agent (RUN-04, 1a): chỉ API gọi, bằng installation token thu hẹp về đúng
- * repo với quyền `pull_requests: write`. Rework: PR đang mở của branch được cập nhật mô tả.
+ * repo với quyền `pull_requests: write` và `contents: read` (GitHub cần đọc được branch, thiếu
+ * thì trả 422 "not all refs are readable"). Rework: PR đang mở của branch được cập nhật mô tả.
  */
 
 const API = 'https://api.github.com';
@@ -32,7 +33,10 @@ export function createPullRequests(o: {
   return {
     async ensure({ repo, head, title, body }) {
       const name = RepoNameSchema.parse(repo);
-      const { token } = await o.tokens.getRepoToken(name, { pull_requests: 'write' });
+      const { token } = await o.tokens.getRepoToken(name, {
+        contents: 'read',
+        pull_requests: 'write',
+      });
       const call = async (method: string, path: string, payload?: unknown): Promise<unknown> => {
         const res = await fetchFn(`${API}${path}`, {
           method,

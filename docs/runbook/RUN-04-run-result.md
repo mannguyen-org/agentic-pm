@@ -7,7 +7,7 @@ Mã nguồn:
 - Runner: `apps/runner/src/{result,run-job,git}.ts`.
 
 Lựa chọn PM duyệt 15/12:
-- **1a:** API mở PR. Runner chỉ push branch. API dùng GitHub App với token thu hẹp về đúng repo và chỉ có quyền `pull_requests: write`. Nếu branch đã có PR đang mở (khi rework), API cập nhật mô tả PR đó, không tạo PR mới.
+- **1a:** API mở PR. Runner chỉ push branch. API dùng GitHub App với token thu hẹp về đúng repo, quyền `pull_requests: write` và `contents: read` (thiếu quyền đọc thì GitHub trả 422 "not all refs are readable"). Nếu branch đã có PR đang mở (khi rework), API cập nhật mô tả PR đó, không tạo PR mới.
 - **2a:** runner xin URL ký sẵn rồi PUT thẳng file lên Garage. API không nhận nội dung file. Khi hoàn tất, API tự đọc file trên kho để lấy sha256.
 - **3a:** artifact là file agent đặt trong `.agent/artifacts/` và khai trong `result.json`. Thư mục `.agent/` không bao giờ được commit, vì runner ghi nó vào `.git/info/exclude`.
 - **4a:** mỗi mục `open_questions` thành một dòng Question của dự án (`blocking=false`, trạng thái `open`). PM trả lời trên Console.
