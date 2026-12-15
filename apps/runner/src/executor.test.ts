@@ -17,7 +17,7 @@ const JOB: AgentJob = {
   skill: 'req-clarify',
   model: 'claude-sonnet-5-5',
   budget: { maxTokens: 5000, projectRemaining: null },
-  timeoutMin: 1,
+  timeoutMin: 100, // rộng: tránh timeout giả khi CI chậm; test timeout tự đặt 1
   rework: false,
   feedback: '',
 };
