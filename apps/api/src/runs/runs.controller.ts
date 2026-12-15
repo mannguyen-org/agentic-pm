@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
+  ApiBadGatewayResponse,
   ApiBearerAuth,
   ApiBody,
   ApiConflictResponse,
@@ -29,19 +30,24 @@ import {
   ApiQuery,
   ApiServiceUnavailableResponse,
   ApiTags,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import {
+  ARTIFACT_TYPES,
+  artifactUploadRequestSchema,
   RUN_EVENT_KINDS,
   RUN_EXIT_STATUSES,
   type RunContext,
   type RunEvent,
   runEventBatchSchema,
+  runCompleteSchema,
   runFinishSchema,
 } from '@agentic-pm/shared';
 import type { Request, Response } from 'express';
 import { CurrentPrincipal, Roles } from '../auth/decorators.js';
 import { parseBody } from '../auth/dto.js';
 import type { Principal } from '../auth/policy.js';
+import { type ArtifactDto, type RunCompleteDto, RunResultsService } from './run-results.service.js';
 import { type RunDto, RunsService, type SseFrame } from './runs.service.js';
 
 const uuid = () => new ParseUUIDPipe();
@@ -113,6 +119,64 @@ export class RunContextDto {
   @ApiProperty({ description: 'Markdown feedback của PM khi rework' }) feedback!: string;
 }
 
+class ArtifactFileDto {
+  @ApiProperty({ description: 'Đường dẫn trong .agent/artifacts/' }) path!: string;
+  @ApiProperty({ enum: ARTIFACT_TYPES }) type!: string;
+  @ApiProperty({ minimum: 1, maximum: 20 * 1024 * 1024 }) size!: number;
+}
+
+export class ArtifactUploadRequestDto {
+  @ApiProperty({ type: ArtifactFileDto, isArray: true, minItems: 1, maxItems: 50 })
+  files!: ArtifactFileDto[];
+}
+
+class ArtifactUploadDto {
+  @ApiProperty() path!: string;
+  @ApiProperty({ description: 'URL PUT ký sẵn, hết hạn sau 15 phút' }) url!: string;
+  @ApiProperty({ description: 'Gửi đúng header Content-Type này' }) contentType!: string;
+}
+
+export class ArtifactUploadsDto {
+  @ApiProperty({ type: ArtifactUploadDto, isArray: true }) uploads!: ArtifactUploadDto[];
+}
+
+class ArtifactRefDto {
+  @ApiProperty() path!: string;
+  @ApiProperty({ enum: ARTIFACT_TYPES }) type!: string;
+}
+
+class RunResultDto {
+  @ApiProperty({ maxLength: 4000 }) summary!: string;
+  @ApiPropertyOptional() tests_added?: number;
+  @ApiPropertyOptional({ minimum: 0, maximum: 100 }) coverage?: number;
+  @ApiPropertyOptional({ type: String, isArray: true, maxItems: 20 }) open_questions?: string[];
+  @ApiPropertyOptional({ type: ArtifactRefDto, isArray: true, maxItems: 50 })
+  artifacts?: ArtifactRefDto[];
+}
+
+export class RunCompleteRequestDto {
+  @ApiProperty({ type: RunResultDto, description: 'Nội dung .agent/result.json đã kiểm tra' })
+  result!: RunResultDto;
+}
+
+class ArtifactResponseDto implements ArtifactDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() path!: string;
+  @ApiProperty({ enum: ARTIFACT_TYPES }) type!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty({ description: 'sha256' }) checksum!: string;
+}
+
+export class RunCompleteResponseDto implements RunCompleteDto {
+  @ApiProperty() runId!: string;
+  @ApiProperty() taskStatus!: string;
+  @ApiProperty({ type: String, nullable: true, description: 'null khi branch không có commit' })
+  prUrl!: string | null;
+  @ApiProperty({ description: 'false: PR đã có từ lần chạy trước (rework)' }) prCreated!: boolean;
+  @ApiProperty({ type: ArtifactResponseDto, isArray: true }) artifacts!: ArtifactResponseDto[];
+  @ApiProperty({ type: String, isArray: true }) questionIds!: string[];
+}
+
 function parseSeq(v: string | undefined, name: string): number | null {
   if (v === undefined || v === '') return null;
   if (!/^\d{1,9}$/.test(v)) throw new BadRequestException(`${name} phải là số nguyên ≥ 0`);
@@ -126,7 +190,10 @@ const frame = (f: SseFrame): string =>
 @ApiBearerAuth()
 @Controller()
 export class RunsController {
-  constructor(private readonly runs: RunsService) {}
+  constructor(
+    private readonly runs: RunsService,
+    private readonly results: RunResultsService,
+  ) {}
 
   @Post('tasks/:id/runs')
   @Roles('runner')
@@ -232,5 +299,47 @@ export class RunsController {
     @CurrentPrincipal() p: Principal,
   ): Promise<RunDto> {
     return this.runs.finish(id, parseBody(runFinishSchema, body), p);
+  }
+
+  @Post('runs/:id/artifacts')
+  @HttpCode(200)
+  @Roles('runner')
+  @ApiOperation({ summary: 'Runner xin URL upload artifact lên kho (RUN-04, 2a)' })
+  @ApiBody({ type: ArtifactUploadRequestDto })
+  @ApiOkResponse({ type: ArtifactUploadsDto })
+  @ApiConflictResponse({ description: 'Run đã kết thúc hoặc task không chạy' })
+  @ApiServiceUnavailableResponse({ description: 'Chưa cấu hình kho file' })
+  @ApiForbiddenResponse()
+  @ApiNotFoundResponse()
+  requestUploads(
+    @Param('id', uuid()) id: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() p: Principal,
+  ): Promise<ArtifactUploadsDto> {
+    return this.results.requestUploads(id, parseBody(artifactUploadRequestSchema, body), p);
+  }
+
+  @Post('runs/:id/complete')
+  @HttpCode(200)
+  @Roles('runner')
+  @ApiOperation({
+    summary: 'Runner báo run thành công: mở PR, ghi artifact, câu hỏi; task → awaiting_review',
+  })
+  @ApiBody({ type: RunCompleteRequestDto })
+  @ApiOkResponse({ type: RunCompleteResponseDto })
+  @ApiConflictResponse({
+    description: 'Run chưa đóng với success, đã hoàn tất, hoặc task không chạy',
+  })
+  @ApiUnprocessableEntityResponse({ description: 'Artifact chưa có trên kho' })
+  @ApiBadGatewayResponse({ description: 'GitHub lỗi khi mở PR' })
+  @ApiServiceUnavailableResponse({ description: 'Chưa cấu hình GitHub App hoặc kho file' })
+  @ApiForbiddenResponse()
+  @ApiNotFoundResponse()
+  complete(
+    @Param('id', uuid()) id: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() p: Principal,
+  ): Promise<RunCompleteDto> {
+    return this.results.complete(id, parseBody(runCompleteSchema, body), p);
   }
 }
