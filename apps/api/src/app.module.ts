@@ -15,6 +15,7 @@ import { GithubModule } from './github/github.module.js';
 import type { ObjectStorage } from './storage/object-storage.js';
 import { QueueModule } from './queue/queue.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
+import { RunsModule } from './runs/runs.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 
@@ -44,6 +45,7 @@ export class AppModule {
         ReviewsModule,
         AuditModule,
         QueueModule,
+        RunsModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
     };

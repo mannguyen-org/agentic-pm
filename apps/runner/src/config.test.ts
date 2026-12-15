@@ -5,6 +5,7 @@ const BASE = {
   API_URL: 'http://pm-api:3001',
   RUNNER_TOKEN: 'apm_svc_x',
   REDIS_URL: 'redis://redis:6379',
+  CLAUDE_CODE_OAUTH_TOKEN: 'oauth-x',
 };
 
 describe('loadRunnerConfig', () => {
@@ -17,7 +18,27 @@ describe('loadRunnerConfig', () => {
       workspacesDir: '/workspaces',
       runnerId: 'runner-1',
       concurrency: 1,
+      claude: { bin: 'claude', auth: { kind: 'oauth', value: 'oauth-x' } },
     });
+  });
+
+  it('2c: xác thực Claude bằng đúng một trong OAuth token (subscription) hoặc API key', () => {
+    const noAuth = { ...BASE, CLAUDE_CODE_OAUTH_TOKEN: undefined };
+    expect(
+      loadRunnerConfig({ ...noAuth, ANTHROPIC_API_KEY: 'sk-1', CLAUDE_BIN: '/opt/claude' }).claude,
+    ).toEqual({
+      bin: '/opt/claude',
+      auth: { kind: 'api_key', value: 'sk-1' },
+    });
+    expect(() => loadRunnerConfig(noAuth)).toThrow(/CLAUDE_CODE_OAUTH_TOKEN.*ANTHROPIC_API_KEY/);
+    expect(() => loadRunnerConfig({ ...BASE, ANTHROPIC_API_KEY: 'sk-1' })).toThrow(/chỉ đặt một/);
+    expect(loadRunnerConfig({ ...BASE, ANTHROPIC_API_KEY: '' }).claude.auth.kind).toBe('oauth');
+    try {
+      loadRunnerConfig({ ...BASE, ANTHROPIC_API_KEY: 'sk-secret-zz' });
+    } catch (e) {
+      expect(String(e)).not.toContain('sk-secret-zz');
+      expect(String(e)).not.toContain('oauth-x');
+    }
   });
 
   it('ghi đè được; RUNNER_ID ưu tiên hơn hostname', () => {

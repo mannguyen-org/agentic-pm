@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "smoke": "tsc -p tsconfig.build.json && node dist/smoke.js"
+    "smoke": "tsc -p tsconfig.build.json && node dist/smoke.js",
+    "smoke:claude": "tsc -p tsconfig.build.json && node dist/smoke-claude.js"
   },
   "dependencies": {
     "@agentic-pm/shared": "workspace:*",

@@ -6,3 +6,5 @@ export * from './gate-engine.js';
 export * from './review-feedback.js';
 export * from './queue.js';
 export * from './runner.js';
+export * from './prompt.js';
+export * from './run-events.js';

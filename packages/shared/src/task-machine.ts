@@ -23,7 +23,8 @@ export type TaskEvent = (typeof TASK_EVENTS)[number];
 export type TaskActorRole = 'pm' | 'scheduler' | 'runner';
 
 /** Lý do một lần chạy thất bại (tập con của RunExitStatus). */
-export const TASK_FAILURES = ['failed', 'timeout', 'budget_exceeded'] as const;
+/** cancelled: PM huỷ run (RUN-03), không retry tự động. */
+export const TASK_FAILURES = ['failed', 'timeout', 'budget_exceeded', 'cancelled'] as const;
 export type TaskFailure = (typeof TASK_FAILURES)[number];
 
 export type PhaseState = 'pending' | 'active' | 'awaiting_gate' | 'approved';
@@ -177,7 +178,9 @@ export const TASK_TRANSITIONS: Readonly<Record<TaskEvent, Rule>> = {
 };
 
 const outOfRetries = (ctx: GuardContext): boolean =>
-  ctx.attempt > MAX_RETRIES || ctx.lastFailure === 'budget_exceeded';
+  ctx.attempt > MAX_RETRIES ||
+  ctx.lastFailure === 'budget_exceeded' ||
+  ctx.lastFailure === 'cancelled';
 
 const GUARDS: Readonly<
   Record<TaskGuard, { check: (ctx: GuardContext) => boolean; reason: string }>

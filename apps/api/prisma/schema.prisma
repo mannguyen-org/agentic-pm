@@ -218,26 +218,26 @@ model Gate {
 }
 
 model Task {
-  id          String         @id @default(uuid(7)) @db.Uuid
-  phaseId     String         @map("phase_id") @db.Uuid
-  title       String
-  description String         @default("")
-  agentRole   AgentRole      @map("agent_role")
-  skill       String
-  status      TaskStatus     @default(draft)
-  priority    Priority       @default(medium)
-  inputRefs   Json           @default("[]") @map("input_refs")
-  dueDate     DateTime?      @map("due_date") @db.Timestamptz(3)
+  id           String         @id @default(uuid(7)) @db.Uuid
+  phaseId      String         @map("phase_id") @db.Uuid
+  title        String
+  description  String         @default("")
+  agentRole    AgentRole      @map("agent_role")
+  skill        String
+  status       TaskStatus     @default(draft)
+  priority     Priority       @default(medium)
+  inputRefs    Json           @default("[]") @map("input_refs")
+  dueDate      DateTime?      @map("due_date") @db.Timestamptz(3)
   /// Số lần đã chạy (retry tối đa 2, design 5.1).
-  attempt     Int            @default(0)
+  attempt      Int            @default(0)
   /// Lý do lần chạy gần nhất thất bại (failed/timeout/budget_exceeded), null khi chưa lỗi hoặc đã reset.
-  lastFailure RunExitStatus? @map("last_failure")
+  lastFailure  RunExitStatus? @map("last_failure")
   /// RUN-01: lúc dispatcher đẩy job vào BullMQ; khác null khi queued = đang giữ một chỗ chạy.
-  dispatchedAt DateTime?     @map("dispatched_at") @db.Timestamptz(3)
+  dispatchedAt DateTime?      @map("dispatched_at") @db.Timestamptz(3)
   /// RUN-01: không giao trước thời điểm này (backoff 10 phút sau khi retry).
-  notBefore    DateTime?     @map("not_before") @db.Timestamptz(3)
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  notBefore    DateTime?      @map("not_before") @db.Timestamptz(3)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   phase      Phase            @relation(fields: [phaseId], references: [id], onDelete: Cascade)
   dependsOn  TaskDependency[] @relation("TaskDependsOn")
@@ -266,26 +266,29 @@ model TaskDependency {
 }
 
 model AgentRun {
-  id             String         @id @default(uuid(7)) @db.Uuid
-  taskId         String         @map("task_id") @db.Uuid
-  agentProfileId String         @map("agent_profile_id") @db.Uuid
-  skillVersionId String?        @map("skill_version_id") @db.Uuid
-  model          String
-  gitBranch      String?        @map("git_branch")
-  prUrl          String?        @map("pr_url")
-  tokensIn       Int            @default(0) @map("tokens_in")
-  tokensOut      Int            @default(0) @map("tokens_out")
-  costUsd        Decimal        @default(0) @map("cost_usd") @db.Decimal(12, 4)
-  logUri         String?        @map("log_uri")
-  summary        String?
-  startedAt      DateTime       @default(now()) @map("started_at") @db.Timestamptz(3)
-  endedAt        DateTime?      @map("ended_at") @db.Timestamptz(3)
-  exitStatus     RunExitStatus? @map("exit_status")
+  id                String         @id @default(uuid(7)) @db.Uuid
+  taskId            String         @map("task_id") @db.Uuid
+  agentProfileId    String         @map("agent_profile_id") @db.Uuid
+  skillVersionId    String?        @map("skill_version_id") @db.Uuid
+  model             String
+  gitBranch         String?        @map("git_branch")
+  prUrl             String?        @map("pr_url")
+  tokensIn          Int            @default(0) @map("tokens_in")
+  tokensOut         Int            @default(0) @map("tokens_out")
+  costUsd           Decimal        @default(0) @map("cost_usd") @db.Decimal(12, 4)
+  logUri            String?        @map("log_uri")
+  summary           String?
+  startedAt         DateTime       @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt           DateTime?      @map("ended_at") @db.Timestamptz(3)
+  exitStatus        RunExitStatus? @map("exit_status")
+  /// RUN-03: lúc PM bấm huỷ; runner dừng Claude rồi đóng run với cancelled.
+  cancelRequestedAt DateTime?      @map("cancel_requested_at") @db.Timestamptz(3)
 
   task         Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
   agentProfile AgentProfile  @relation(fields: [agentProfileId], references: [id], onDelete: Restrict)
   skillVersion SkillVersion? @relation(fields: [skillVersionId], references: [id], onDelete: Restrict)
   artifacts    Artifact[]
+  events       RunEvent[]
 
   @@index([taskId])
   @@index([startedAt])
@@ -368,6 +371,22 @@ model Question {
   @@index([projectId, status])
   @@index([createdAt])
   @@map("question")
+}
+
+/// RUN-03: log của một lần chạy (đã rút gọn từ stream-json), phát realtime qua SSE.
+model RunEvent {
+  runId String   @map("run_id") @db.Uuid
+  /// Số thứ tự do runner đánh, bắt đầu từ 0; gửi lại cùng seq thì bỏ qua.
+  seq   Int
+  at    DateTime @db.Timestamptz(3)
+  /// RUN_EVENT_KINDS (shared), CHECK trong DB.
+  kind  String
+  text  String
+
+  run AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, seq])
+  @@map("run_event")
 }
 
 model AgentProfile {

@@ -13,6 +13,13 @@ export interface RunnerConfig {
   runnerId: string;
   /** RUN-05: 1 replica, concurrency 1. */
   concurrency: number;
+  claude: { bin: string; auth: ClaudeAuth };
+}
+
+/** 2c: subscription (OAuth token từ `claude setup-token`) hoặc API key, đúng một loại. */
+export interface ClaudeAuth {
+  kind: 'oauth' | 'api_key';
+  value: string;
 }
 
 const empty = (v: unknown) => (v === '' ? undefined : v);
@@ -41,6 +48,9 @@ const schema = z.object({
   ),
   HOSTNAME: z.preprocess(empty, z.string().max(100).optional()),
   RUNNER_CONCURRENCY: z.preprocess(empty, z.coerce.number().int().min(1).max(8).default(1)),
+  CLAUDE_BIN: z.preprocess(empty, z.string().default('claude')),
+  CLAUDE_CODE_OAUTH_TOKEN: z.preprocess(empty, z.string().optional()),
+  ANTHROPIC_API_KEY: z.preprocess(empty, z.string().optional()),
 });
 
 export function loadRunnerConfig(env: Record<string, string | undefined>): RunnerConfig {
@@ -51,6 +61,21 @@ export function loadRunnerConfig(env: Record<string, string | undefined>): Runne
     throw new Error(`Cấu hình runner không hợp lệ:\n${lines.join('\n')}`);
   }
   const e = r.data;
+  if (e.CLAUDE_CODE_OAUTH_TOKEN && e.ANTHROPIC_API_KEY) {
+    throw new Error(
+      'Cấu hình runner không hợp lệ: chỉ đặt một trong CLAUDE_CODE_OAUTH_TOKEN hoặc ANTHROPIC_API_KEY',
+    );
+  }
+  const auth: ClaudeAuth | null = e.CLAUDE_CODE_OAUTH_TOKEN
+    ? { kind: 'oauth', value: e.CLAUDE_CODE_OAUTH_TOKEN }
+    : e.ANTHROPIC_API_KEY
+      ? { kind: 'api_key', value: e.ANTHROPIC_API_KEY }
+      : null;
+  if (!auth) {
+    throw new Error(
+      'Cấu hình runner không hợp lệ: cần CLAUDE_CODE_OAUTH_TOKEN (subscription) hoặc ANTHROPIC_API_KEY',
+    );
+  }
   return {
     apiUrl: e.API_URL,
     runnerToken: e.RUNNER_TOKEN,
@@ -59,5 +84,6 @@ export function loadRunnerConfig(env: Record<string, string | undefined>): Runne
     workspacesDir: e.WORKSPACES_DIR,
     runnerId: e.RUNNER_ID ?? e.HOSTNAME ?? 'runner',
     concurrency: e.RUNNER_CONCURRENCY,
+    claude: { bin: e.CLAUDE_BIN, auth },
   };
 }

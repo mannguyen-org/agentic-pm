@@ -154,6 +154,15 @@ describe('retry tối đa 2 lần (design 5.1), block khi hết lượt hoặc h
     expect(decideTransition('failed', 'block', 'scheduler', ctx).ok).toBe(true);
   });
 
+  it('PM huỷ run (cancelled, RUN-03) thì không retry tự động, chỉ block', () => {
+    const ctx: GuardContext = { ...OK, attempt: 1, lastFailure: 'cancelled' };
+    expect(decideTransition('failed', 'retry', 'scheduler', ctx)).toMatchObject({
+      ok: false,
+      guard: 'retries_left',
+    });
+    expect(decideTransition('failed', 'block', 'scheduler', ctx).ok).toBe(true);
+  });
+
   it('block khi còn lượt retry và không phải lỗi budget → từ chối', () => {
     expect(decideTransition('failed', 'block', 'scheduler', { ...OK, attempt: 2 })).toMatchObject({
       ok: false,
