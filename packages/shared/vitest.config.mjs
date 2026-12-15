@@ -18,6 +18,7 @@ export default defineConfig({
         'src/runner.ts': FULL,
         'src/prompt.ts': FULL,
         'src/run-events.ts': FULL,
+        'src/run-result.ts': FULL,
       },
     },
   },

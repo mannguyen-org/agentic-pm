@@ -44,6 +44,11 @@ describe('parseRunResult', () => {
     expect(!r.ok && r.error).toMatch(/JSON/);
   });
 
+  it('không phải object → lỗi ở gốc', () => {
+    const r = parseRunResult('[]');
+    expect(!r.ok && r.error).toMatch(/\(gốc\)/);
+  });
+
   it('thiếu summary → lỗi nêu tên trường', () => {
     const r = ok({ open_questions: [] });
     expect(!r.ok && r.error).toMatch(/summary/);
