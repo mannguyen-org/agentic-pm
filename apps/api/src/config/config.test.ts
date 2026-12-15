@@ -21,6 +21,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       cookieSecure: false,
       s3: null,
       queue: null,
+      github: null,
     });
   });
 
@@ -70,6 +71,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       cookieSecure: true,
       s3: null,
       queue: null,
+      github: null,
     });
   });
 
@@ -202,5 +204,43 @@ describe('loadConfig: hàng đợi BullMQ (RUN-01)', () => {
     expect(() => loadConfig({ ...S, QUEUE_GLOBAL_CONCURRENCY: '0' })).toThrow(
       /QUEUE_GLOBAL_CONCURRENCY/,
     );
+  });
+});
+
+describe('loadConfig: GitHub App (RUN-02)', () => {
+  const S = {
+    JWT_SECRET: 'x'.repeat(32),
+    AUTH_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+  };
+  const PEM = '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n';
+  const B64 = Buffer.from(PEM).toString('base64');
+
+  it('không có GITHUB_ORG → github = null; chỉ có org → app = null', () => {
+    expect(loadConfig(S).github).toBeNull();
+    expect(loadConfig({ ...S, GITHUB_ORG: 'mannguyen-org' }).github).toEqual({
+      org: 'mannguyen-org',
+      app: null,
+    });
+  });
+
+  it('đủ App ID + key → giải mã PEM từ base64', () => {
+    expect(
+      loadConfig({ ...S, GITHUB_ORG: 'o', GITHUB_APP_ID: '123', GITHUB_APP_PRIVATE_KEY_B64: B64 })
+        .github,
+    ).toEqual({ org: 'o', app: { appId: '123', privateKeyPem: PEM } });
+  });
+
+  it('thiếu một nửa hoặc key không phải PEM → lỗi nêu tên biến, không in key', () => {
+    expect(() => loadConfig({ ...S, GITHUB_APP_ID: '123' })).toThrow(/GITHUB_APP_PRIVATE_KEY_B64/);
+    expect(() => loadConfig({ ...S, GITHUB_APP_PRIVATE_KEY_B64: B64 })).toThrow(/GITHUB_APP_ID/);
+    const bad = Buffer.from('not a key').toString('base64');
+    let msg = '';
+    try {
+      loadConfig({ ...S, GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY_B64: bad });
+    } catch (e) {
+      msg = String(e);
+    }
+    expect(msg).toMatch(/GITHUB_APP_PRIVATE_KEY_B64/);
+    expect(msg).not.toContain(bad);
   });
 });

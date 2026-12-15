@@ -10,6 +10,8 @@ import { HealthModule } from './health/health.module.js';
 import { loggerModule } from './logger/logger.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
+import type { RepoTokenProvider } from '@agentic-pm/github-app';
+import { GithubModule } from './github/github.module.js';
 import type { ObjectStorage } from './storage/object-storage.js';
 import { QueueModule } from './queue/queue.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
@@ -19,6 +21,8 @@ import { TasksModule } from './tasks/tasks.module.js';
 /** Thay thế phụ thuộc ngoài trong test (kho S3 giả). */
 export interface AppOverrides {
   storage?: ObjectStorage;
+  /** GitHub giả (RUN-02). */
+  repoTokens?: RepoTokenProvider;
 }
 
 @Module({})
@@ -31,6 +35,7 @@ export class AppModule {
         loggerModule(config),
         PrismaModule,
         StorageModule.forRoot(config, overrides.storage),
+        GithubModule.forRoot(config, overrides.repoTokens),
         AuthModule,
         HealthModule,
         ProjectsModule,

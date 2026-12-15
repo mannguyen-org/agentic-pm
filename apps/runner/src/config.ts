@@ -1,0 +1,63 @@
+import { z } from 'zod';
+
+/** Cấu hình runner (RUN-02). Đọc một lần lúc khởi động, sai thì dừng. */
+export interface RunnerConfig {
+  /** Orchestrator API nội bộ, ví dụ http://pm-api:3001. */
+  apiUrl: string;
+  /** Service token role runner (API-02). */
+  runnerToken: string;
+  redisUrl: string;
+  /** Phải trùng QUEUE_PREFIX của API. */
+  queuePrefix: string;
+  workspacesDir: string;
+  runnerId: string;
+  /** RUN-05: 1 replica, concurrency 1. */
+  concurrency: number;
+}
+
+const empty = (v: unknown) => (v === '' ? undefined : v);
+
+const schema = z.object({
+  API_URL: z.url({ protocol: /^https?$/ }),
+  RUNNER_TOKEN: z.preprocess(empty, z.string({ error: 'bắt buộc' }).min(1)),
+  REDIS_URL: z.preprocess(empty, z.string({ error: 'bắt buộc' }).regex(/^rediss?:\/\//)),
+  QUEUE_PREFIX: z.preprocess(
+    empty,
+    z
+      .string()
+      .regex(/^[\w-]{1,50}$/)
+      .default('apm'),
+  ),
+  WORKSPACES_DIR: z.preprocess(
+    empty,
+    z.string().startsWith('/', 'phải là đường dẫn tuyệt đối').default('/workspaces'),
+  ),
+  RUNNER_ID: z.preprocess(
+    empty,
+    z
+      .string()
+      .regex(/^[\w.-]{1,100}$/)
+      .optional(),
+  ),
+  HOSTNAME: z.preprocess(empty, z.string().max(100).optional()),
+  RUNNER_CONCURRENCY: z.preprocess(empty, z.coerce.number().int().min(1).max(8).default(1)),
+});
+
+export function loadRunnerConfig(env: Record<string, string | undefined>): RunnerConfig {
+  const r = schema.safeParse(env);
+  if (!r.success) {
+    // Chỉ nêu tên biến và lý do, không in giá trị (có thể là secret).
+    const lines = r.error.issues.map((i) => `- ${String(i.path[0])}: ${i.message}`);
+    throw new Error(`Cấu hình runner không hợp lệ:\n${lines.join('\n')}`);
+  }
+  const e = r.data;
+  return {
+    apiUrl: e.API_URL,
+    runnerToken: e.RUNNER_TOKEN,
+    redisUrl: e.REDIS_URL,
+    queuePrefix: e.QUEUE_PREFIX,
+    workspacesDir: e.WORKSPACES_DIR,
+    runnerId: e.RUNNER_ID ?? e.HOSTNAME ?? 'runner',
+    concurrency: e.RUNNER_CONCURRENCY,
+  };
+}

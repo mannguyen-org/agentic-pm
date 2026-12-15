@@ -23,6 +23,14 @@ export interface AppConfig {
   s3: S3Config | null;
   /** Hàng đợi BullMQ (RUN-01). null = chưa có REDIS_URL: không giao job cho runner. */
   queue: QueueConfig | null;
+  /** GitHub App (GH-02, RUN-02). null = chưa có GITHUB_ORG: repo-access trả 503. */
+  github: GithubConfig | null;
+}
+
+export interface GithubConfig {
+  org: string;
+  /** Có cả App ID + private key thì API tự xin installation token; thiếu thì chỉ dùng được bản giả (test). */
+  app: { appId: string; privateKeyPem: string } | null;
 }
 
 export interface QueueConfig {
@@ -94,6 +102,30 @@ const schema = z
     S3_ACCESS_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     S3_SECRET_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     S3_FORCE_PATH_STYLE: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).default('true')),
+    GITHUB_ORG: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[A-Za-z0-9-]{1,39}$/)
+        .optional(),
+    ),
+    GITHUB_APP_ID: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^\d{1,20}$/)
+        .optional(),
+    ),
+    GITHUB_APP_PRIVATE_KEY_B64: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .refine(
+          (v) => Buffer.from(v, 'base64').toString('utf8').includes('PRIVATE KEY-----'),
+          'phải là PEM mã hoá base64',
+        )
+        .optional(),
+    ),
     REDIS_URL: z.preprocess(
       emptyToUndefined,
       z
@@ -122,6 +154,12 @@ const schema = z
     ),
   })
   .superRefine((e, ctx) => {
+    if ((e.GITHUB_APP_ID === undefined) !== (e.GITHUB_APP_PRIVATE_KEY_B64 === undefined)) {
+      for (const k of ['GITHUB_APP_ID', 'GITHUB_APP_PRIVATE_KEY_B64'] as const) {
+        if (e[k] === undefined)
+          ctx.addIssue({ code: 'custom', path: [k], message: 'thiếu (cần đủ App ID + key)' });
+      }
+    }
     const present = S3_REQUIRED.filter((k) => e[k] !== undefined);
     if (present.length > 0 && present.length < S3_REQUIRED.length) {
       for (const k of S3_REQUIRED) {
@@ -166,6 +204,20 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
             forcePathStyle: e.S3_FORCE_PATH_STYLE === 'true',
           }
         : null,
+    github: e.GITHUB_ORG
+      ? {
+          org: e.GITHUB_ORG,
+          app:
+            e.GITHUB_APP_ID && e.GITHUB_APP_PRIVATE_KEY_B64
+              ? {
+                  appId: e.GITHUB_APP_ID,
+                  privateKeyPem: Buffer.from(e.GITHUB_APP_PRIVATE_KEY_B64, 'base64').toString(
+                    'utf8',
+                  ),
+                }
+              : null,
+        }
+      : null,
     queue: e.REDIS_URL
       ? {
           redisUrl: e.REDIS_URL,

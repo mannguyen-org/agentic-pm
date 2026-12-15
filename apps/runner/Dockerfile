@@ -13,7 +13,9 @@ RUN pnpm turbo run build --filter=@agentic-pm/runner...
 RUN pnpm --filter @agentic-pm/runner deploy --prod --legacy /out
 
 FROM ${NODE_IMAGE} AS runtime
-ENV NODE_ENV=production
+ENV NODE_ENV=production WORKSPACES_DIR=/workspaces
+# git cho clone/push (RUN-02). Không cài docker, không mount docker.sock.
+RUN apk add --no-cache git && install -d -o node -g node /workspaces
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 USER node

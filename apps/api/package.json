@@ -19,6 +19,7 @@
     "pm:setup": "tsx src/auth/pm-setup-cli.ts"
   },
   "dependencies": {
+    "@agentic-pm/github-app": "workspace:*",
     "@agentic-pm/shared": "workspace:*",
     "@aws-sdk/client-s3": "^3.1189.0",
     "@aws-sdk/s3-request-presigner": "^3.1189.0",

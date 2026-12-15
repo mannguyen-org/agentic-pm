@@ -50,6 +50,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@agentic-pm/github-app':
+        specifier: workspace:*
+        version: link:../../packages/github-app
       '@agentic-pm/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -178,6 +181,19 @@ importers:
       '@agentic-pm/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      bullmq:
+        specifier: ^5.81.6
+        version: 5.81.6
+      ioredis:
+        specifier: ^5.11.1
+        version: 5.11.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@agentic-pm/github-app':
+        specifier: workspace:*
+        version: link:../../packages/github-app
 
   packages/github-app:
     dependencies:
