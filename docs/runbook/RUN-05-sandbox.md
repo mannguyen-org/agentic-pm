@@ -124,7 +124,7 @@ Trên Console, dự án sandbox (repo `agentic-pm-sandbox`), tạo task nhỏ. C
 | Việc | Lệnh (`sudo bash /opt/agentic-pm-runner/infra/runner/runnerctl.sh …`) |
 |---|---|
 | Xem trạng thái | `status` |
-| Xem log | `logs` (mặc định 200 dòng) hoặc `logs 1000` |
+| Xem log | `logs` (mặc định 200 dòng, có giờ), `logs 1000`, hoặc một service: `logs 50 runner` |
 | Kiểm lại cách ly | `verify` |
 | Cập nhật lên main mới nhất | `update` |
 | Cập nhật/quay về bản cụ thể | `update <tag hoặc commit>` |

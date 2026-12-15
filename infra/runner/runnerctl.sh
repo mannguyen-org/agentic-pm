@@ -195,7 +195,7 @@ case "${1:-}" in
   verify)    verify ;;
   check-env) check_env ;;
   status)    compose ps; systemctl is-enabled "$UNIT_NAME" 2>/dev/null || true ;;
-  logs)      compose logs --no-color --tail "${2:-200}" ;;
+  logs)      compose logs --no-color --timestamps --tail "${2:-200}" ${3:+"$3"} ;;
   stop)      compose stop ;;
   uninstall)
     need_root
