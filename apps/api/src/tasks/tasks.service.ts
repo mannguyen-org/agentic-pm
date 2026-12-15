@@ -20,6 +20,7 @@ import { ProjectsService } from '../projects/projects.service.js';
 import { projectBudget } from '../workflow/budget.js';
 import { emitEvent } from '../workflow/outbox.js';
 import { syncPhaseAfterTask } from '../workflow/phase-sync.js';
+import { TaskHooks } from '../workflow/task-hooks.js';
 import { recordTaskReview, validateReview, type ReviewEvent } from '../reviews/record.js';
 import type { CreateTaskInput, ReviewInput, TransitionInput, UpdateTaskInput } from './dto.js';
 
@@ -55,7 +56,10 @@ function contextOf(row: TaskRow, budget: Budget): GuardContext {
 /** API-04: workflow engine của Task. Luật chuyển nằm ở @agentic-pm/shared (task-machine). */
 @Injectable()
 export class TasksService {
-  constructor(private readonly projects: ProjectsService) {}
+  constructor(
+    private readonly projects: ProjectsService,
+    private readonly hooks: TaskHooks,
+  ) {}
 
   private db() {
     return this.projects.db();
@@ -169,8 +173,13 @@ export class TasksService {
    * Bắn sự kiện lên task: quyết định bằng state machine dùng chung, ghi bằng
    * updateMany có điều kiện (status + attempt) để hai request đồng thời chỉ một cái thắng.
    */
-  async transition(id: string, input: TransitionInput, actor: Principal) {
-    await this.db().$transaction(async (tx) => {
+  async transition(
+    id: string,
+    input: TransitionInput,
+    actor: Principal,
+    opts: { notBefore?: Date } = {},
+  ) {
+    const to = await this.db().$transaction(async (tx) => {
       const task = await this.load(tx, id);
       const role = actorRole(actor);
       if (!role) throw new ForbiddenException('Vai trò chỉ đọc, không đổi trạng thái task');
@@ -188,7 +197,13 @@ export class TasksService {
         input.event === 'fail' ? input.reason : d.attempt === 'reset' ? null : ctx.lastFailure;
       const { count } = await tx.task.updateMany({
         where: { id, status: task.status, attempt: task.attempt },
-        data: { status: d.to, attempt, lastFailure },
+        data: {
+          status: d.to,
+          attempt,
+          lastFailure,
+          // RUN-01: vào lại hàng đợi thì trả chỗ chạy; retry tự động thì chờ backoff
+          ...(d.to === 'queued' ? { dispatchedAt: null, notBefore: opts.notBefore ?? null } : {}),
+        },
       });
       if (count === 0) throw new ConflictException('Task vừa bị thay đổi bởi request khác');
       const recorded = review ? await recordTaskReview(tx, actor, id, review.event, review) : null;
@@ -210,7 +225,9 @@ export class TasksService {
       await writeAudit(tx, actor, 'task.transition', 'task', id, payload);
       if (d.to === 'approved' || d.to === 'rejected')
         await syncPhaseAfterTask(tx, actor, task.phaseId);
+      return d.to;
     });
+    await this.hooks.emit({ taskId: id, event: input.event, to });
     return this.get(id, actor);
   }
 

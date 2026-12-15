@@ -21,6 +21,16 @@ export interface AppConfig {
   cookieSecure: boolean;
   /** Kho S3 (Garage, ADR-002). null = chưa cấu hình (preview): upload trả 503. */
   s3: S3Config | null;
+  /** Hàng đợi BullMQ (RUN-01). null = chưa có REDIS_URL: không giao job cho runner. */
+  queue: QueueConfig | null;
+}
+
+export interface QueueConfig {
+  redisUrl: string;
+  /** Tiền tố key Redis của BullMQ (tách môi trường / test). */
+  prefix: string;
+  limits: { global: number; perProject: number };
+  retryBackoffMs: number;
 }
 
 export interface S3Config {
@@ -84,6 +94,32 @@ const schema = z
     S3_ACCESS_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     S3_SECRET_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     S3_FORCE_PATH_STYLE: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).default('true')),
+    REDIS_URL: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^rediss?:\/\//, 'phải là URL redis:// hoặc rediss://')
+        .optional(),
+    ),
+    QUEUE_PREFIX: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[\w-]{1,50}$/)
+        .default('apm'),
+    ),
+    QUEUE_GLOBAL_CONCURRENCY: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(50).default(4),
+    ),
+    QUEUE_PROJECT_CONCURRENCY: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(50).default(2),
+    ),
+    QUEUE_RETRY_BACKOFF_MS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(0).max(86_400_000).default(600_000),
+    ),
   })
   .superRefine((e, ctx) => {
     const present = S3_REQUIRED.filter((k) => e[k] !== undefined);
@@ -130,5 +166,13 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
             forcePathStyle: e.S3_FORCE_PATH_STYLE === 'true',
           }
         : null,
+    queue: e.REDIS_URL
+      ? {
+          redisUrl: e.REDIS_URL,
+          prefix: e.QUEUE_PREFIX,
+          limits: { global: e.QUEUE_GLOBAL_CONCURRENCY, perProject: e.QUEUE_PROJECT_CONCURRENCY },
+          retryBackoffMs: e.QUEUE_RETRY_BACKOFF_MS,
+        }
+      : null,
   };
 }
