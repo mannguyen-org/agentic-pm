@@ -29,6 +29,35 @@ describe('claudeEnv (2c): chỉ truyền đúng 1 loại xác thực, không l�
     expect(b).not.toHaveProperty('CLAUDE_CODE_OAUTH_TOKEN');
     expect(b).not.toHaveProperty('HOME');
   });
+
+  it('RUN-05: truyền proxy egress và DB/Redis test (không phải secret) cho agent', () => {
+    const env = claudeEnv(
+      { kind: 'oauth', value: 'o1' },
+      {
+        PATH: '/bin',
+        HTTPS_PROXY: 'http://egress:3128',
+        HTTP_PROXY: 'http://egress:3128',
+        NO_PROXY: 'gateway,postgres-test,redis-test',
+        https_proxy: 'http://egress:3128',
+        no_proxy: 'gateway',
+        TEST_DATABASE_URL: 'postgresql://test:test@postgres-test:5432/test',
+        TEST_REDIS_URL: 'redis://redis-test:6379',
+        REDIS_URL: 'redis://gateway:6379',
+        API_URL: 'http://gateway:3001',
+      },
+    );
+    expect(env).toMatchObject({
+      HTTPS_PROXY: 'http://egress:3128',
+      HTTP_PROXY: 'http://egress:3128',
+      NO_PROXY: 'gateway,postgres-test,redis-test',
+      https_proxy: 'http://egress:3128',
+      no_proxy: 'gateway',
+      TEST_DATABASE_URL: 'postgresql://test:test@postgres-test:5432/test',
+      TEST_REDIS_URL: 'redis://redis-test:6379',
+    });
+    expect(env).not.toHaveProperty('REDIS_URL');
+    expect(env).not.toHaveProperty('API_URL');
+  });
 });
 
 describe('runClaude: tiến trình con, đọc từng dòng, timeout, kill', () => {

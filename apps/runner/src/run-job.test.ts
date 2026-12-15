@@ -382,4 +382,32 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
     expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
     expect(h.logs.join('\n')).toMatch(/không hoàn tất được: complete 502/);
   });
+
+  it('RUN-05: đĩa ≥ 80% → cảnh báo trong log, vẫn chạy', async () => {
+    const h = harness();
+    await runJob(JOB, 'job-16', {
+      ...h.deps,
+      disk: () => Promise.resolve({ usedPct: 85.2, freeBytes: 3e9, totalBytes: 2e10 }),
+      diskLimits: { warnPct: 80, refusePct: 90 },
+    });
+    expect(texts(h.events)).toMatch(/Đĩa workspace đã dùng 85%/);
+    expect(h.completes).toHaveLength(1);
+  });
+
+  it('RUN-05: đĩa ≥ 90% → không clone, đóng run failed, fail(failed) để retry sau', async () => {
+    const h = harness();
+    await runJob(JOB, 'job-17', {
+      ...h.deps,
+      disk: () => Promise.resolve({ usedPct: 93, freeBytes: 1e9, totalBytes: 2e10 }),
+      diskLimits: { warnPct: 80, refusePct: 90 },
+    });
+    expect(h.events.some((e) => e.kind === 'error' && /Đĩa workspace đầy 93%/.test(e.text))).toBe(
+      true,
+    );
+    expect(h.finishes[0]?.exitStatus).toBe('failed');
+    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
+    expect(h.remote.branches()).toEqual(['main']);
+    expect(readdirSync(h.root)).toEqual([]);
+    expect(h.logs.join('\n')).toMatch(/đĩa/i);
+  });
 });

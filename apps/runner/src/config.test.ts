@@ -19,7 +19,24 @@ describe('loadRunnerConfig', () => {
       runnerId: 'runner-1',
       concurrency: 1,
       claude: { bin: 'claude', auth: { kind: 'oauth', value: 'oauth-x' } },
+      disk: { warnPct: 80, refusePct: 90 },
+      proxy: null,
     });
+  });
+
+  it('RUN-05: ngưỡng đĩa, proxy egress', () => {
+    const c = loadRunnerConfig({
+      ...BASE,
+      DISK_WARN_PCT: '70',
+      DISK_REFUSE_PCT: '85',
+      HTTPS_PROXY: 'http://egress:3128',
+    });
+    expect(c.disk).toEqual({ warnPct: 70, refusePct: 85 });
+    expect(c.proxy).toBe('http://egress:3128');
+    expect(loadRunnerConfig({ ...BASE, https_proxy: 'http://p:3128' }).proxy).toBe('http://p:3128');
+    expect(() => loadRunnerConfig({ ...BASE, DISK_WARN_PCT: '95' })).toThrow(/DISK_WARN_PCT/);
+    expect(() => loadRunnerConfig({ ...BASE, DISK_REFUSE_PCT: '101' })).toThrow(/DISK_REFUSE_PCT/);
+    expect(() => loadRunnerConfig({ ...BASE, HTTPS_PROXY: 'socks5://x' })).toThrow(/HTTPS_PROXY/);
   });
 
   it('2c: xác thực Claude bằng đúng một trong OAuth token (subscription) hoặc API key', () => {
