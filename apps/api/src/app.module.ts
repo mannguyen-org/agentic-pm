@@ -11,6 +11,7 @@ import { loggerModule } from './logger/logger.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import type { ObjectStorage } from './storage/object-storage.js';
+import { QueueModule } from './queue/queue.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
@@ -37,6 +38,7 @@ export class AppModule {
         GatesModule,
         ReviewsModule,
         AuditModule,
+        QueueModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
     };

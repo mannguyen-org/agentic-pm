@@ -20,6 +20,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       docsEnabled: true,
       cookieSecure: false,
       s3: null,
+      queue: null,
     });
   });
 
@@ -68,6 +69,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       docsEnabled: false,
       cookieSecure: true,
       s3: null,
+      queue: null,
     });
   });
 
@@ -157,5 +159,48 @@ describe('loadConfig: S3 (Garage, API-03)', () => {
       expect((e as Error).message).toMatch(/S3_SECRET_KEY/);
       expect((e as Error).message).not.toContain('GKtest');
     }
+  });
+});
+
+describe('loadConfig: hàng đợi BullMQ (RUN-01)', () => {
+  const S = {
+    JWT_SECRET: 'x'.repeat(32),
+    AUTH_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+  };
+
+  it('không có REDIS_URL (hoặc rỗng) → queue = null', () => {
+    expect(loadConfig(S).queue).toBeNull();
+    expect(loadConfig({ ...S, REDIS_URL: '' }).queue).toBeNull();
+  });
+
+  it('có REDIS_URL → mặc định 4 / 2, backoff 10 phút, tiền tố apm', () => {
+    expect(loadConfig({ ...S, REDIS_URL: 'redis://redis:6379' }).queue).toEqual({
+      redisUrl: 'redis://redis:6379',
+      prefix: 'apm',
+      limits: { global: 4, perProject: 2 },
+      retryBackoffMs: 600_000,
+    });
+  });
+
+  it('ghi đè giới hạn, backoff, tiền tố; giá trị sai → lỗi nêu tên biến', () => {
+    expect(
+      loadConfig({
+        ...S,
+        REDIS_URL: 'rediss://r:6380',
+        QUEUE_PREFIX: 'apm-staging',
+        QUEUE_GLOBAL_CONCURRENCY: '6',
+        QUEUE_PROJECT_CONCURRENCY: '3',
+        QUEUE_RETRY_BACKOFF_MS: '1000',
+      }).queue,
+    ).toEqual({
+      redisUrl: 'rediss://r:6380',
+      prefix: 'apm-staging',
+      limits: { global: 6, perProject: 3 },
+      retryBackoffMs: 1000,
+    });
+    expect(() => loadConfig({ ...S, REDIS_URL: 'http://x' })).toThrow(/REDIS_URL/);
+    expect(() => loadConfig({ ...S, QUEUE_GLOBAL_CONCURRENCY: '0' })).toThrow(
+      /QUEUE_GLOBAL_CONCURRENCY/,
+    );
   });
 });

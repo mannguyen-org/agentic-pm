@@ -14,6 +14,7 @@ export default defineConfig({
         'src/gate-engine.ts': FULL,
         'src/phase-tasks.ts': FULL,
         'src/review-feedback.ts': FULL,
+        'src/queue.ts': FULL,
       },
     },
   },

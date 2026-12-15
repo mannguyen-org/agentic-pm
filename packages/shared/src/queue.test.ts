@@ -62,6 +62,21 @@ describe('compareCandidates: rework > deadline > priority', () => {
       low,
     ]);
   });
+  it('so sánh đối xứng theo từng tiêu chí; trùng hết thì bằng nhau', () => {
+    const pairs: Array<[DispatchCandidate, DispatchCandidate]> = [
+      [c({ rework: true }), c()],
+      [c({ dueDate: day(1) }), c({ dueDate: day(2) })],
+      [c({ priority: 'high' }), c({ priority: 'low' })],
+      [c({ queuedAt: day(-1) }), c()],
+      [c({ taskId: 'a' }), c({ taskId: 'b' })],
+    ];
+    for (const [first, second] of pairs) {
+      expect(compareCandidates(first, second)).toBeLessThan(0);
+      expect(compareCandidates(second, first)).toBeGreaterThan(0);
+    }
+    const x = c();
+    expect(compareCandidates(x, { ...x })).toBe(0);
+  });
 });
 
 describe('selectForDispatch: chỉ lấy khi còn chỗ', () => {

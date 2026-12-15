@@ -232,6 +232,10 @@ model Task {
   attempt     Int            @default(0)
   /// Lý do lần chạy gần nhất thất bại (failed/timeout/budget_exceeded), null khi chưa lỗi hoặc đã reset.
   lastFailure RunExitStatus? @map("last_failure")
+  /// RUN-01: lúc dispatcher đẩy job vào BullMQ; khác null khi queued = đang giữ một chỗ chạy.
+  dispatchedAt DateTime?     @map("dispatched_at") @db.Timestamptz(3)
+  /// RUN-01: không giao trước thời điểm này (backoff 10 phút sau khi retry).
+  notBefore    DateTime?     @map("not_before") @db.Timestamptz(3)
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 

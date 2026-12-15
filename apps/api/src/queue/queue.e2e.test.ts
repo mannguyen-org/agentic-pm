@@ -3,18 +3,19 @@
  * DoD: test tải 20 job không vượt giới hạn song song (toàn hệ thống 4, mỗi dự án 2).
  */
 import { randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { type AgentJob, agentJobSchema, QUEUE_NAME } from '@agentic-pm/shared';
 import { type Job, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { loadConfig } from '../config/config.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaClient } from '../db/prisma.js';
 import { resetDatabase } from '../db/reset.js';
 import { pmBearer, serviceBearer } from '../test/helpers.js';
+import { QueueService } from './queue.service.js';
 
 const dbUrl = process.env['DATABASE_URL'];
 const redisUrl = process.env['REDIS_URL'];
@@ -31,7 +32,7 @@ const CONFIG = {
   AUTH_ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
 };
 
-type Behaviour = 'ok' | 'fail' | 'budget';
+type Behaviour = 'ok' | 'fail' | 'budget' | 'spend';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe.skipIf(!dbUrl || !redisUrl)('RUN-01 · queue BullMQ', () => {
@@ -83,6 +84,13 @@ describe.skipIf(!dbUrl || !redisUrl)('RUN-01 · queue BullMQ', () => {
       runningAll--;
       running.set(data.projectId, (running.get(data.projectId) ?? 1) - 1);
       const b = behaviour.get(data.taskId) ?? 'ok';
+      if (b === 'spend') {
+        // Run tiêu quá ngân sách dự án rồi lỗi thường
+        const profile = await db.agentProfile.findUniqueOrThrow({ where: { role: 'analyst' } });
+        await db.agentRun.create({
+          data: { taskId: data.taskId, agentProfileId: profile.id, model: 'opus', tokensIn: 500 },
+        });
+      }
       const end =
         b === 'ok'
           ? await fire(data.taskId, { event: 'complete' })
@@ -252,6 +260,18 @@ describe.skipIf(!dbUrl || !redisUrl)('RUN-01 · queue BullMQ', () => {
     expect(runs.filter((r) => r.taskId === id)).toHaveLength(1);
   });
 
+  it('còn lượt nhưng dự án hết ngân sách → không retry được, không block: giữ failed cho PM', async () => {
+    const p = await createProject();
+    await http().patch(`/projects/${p.id}`).set(auth(pm)).send({ tokenBudget: 100 }).expect(200);
+    const id = await queuedTask(p.id);
+    behaviour.set(id, 'spend');
+    await queueAll([id]);
+    await waitFor('run lỗi', async () => (await statusOf(id)) === 'failed');
+    await sleep(300);
+    expect(await statusOf(id)).toBe('failed');
+    expect(jobs.find((j) => j.taskId === id)?.budget.projectRemaining).toBe(100);
+  });
+
   it('rework: request changes → requeue → job mang rework + feedback của PM', async () => {
     const p = await createProject();
     const id = await queuedTask(p.id);
@@ -280,6 +300,28 @@ describe.skipIf(!dbUrl || !redisUrl)('RUN-01 · queue BullMQ', () => {
     expect(again.body.dispatched).toEqual([]);
     await http().post('/queue/dispatch').set(auth(reporter)).send({}).expect(403);
     await http().post('/queue/dispatch').set(auth(runner)).send({}).expect(403);
+  });
+
+  it('chưa cấu hình Redis → POST /queue/dispatch trả 503, transition vẫn chạy', async () => {
+    const other = await createApp(loadConfig({ ...CONFIG, REDIS_URL: '' }));
+    await other.init();
+    try {
+      await request(other.getHttpServer())
+        .post('/queue/dispatch')
+        .set(auth(scheduler))
+        .send({})
+        .expect(503);
+    } finally {
+      await other.close();
+    }
+  });
+
+  it('lỗi kết nối Redis chỉ ghi cảnh báo, không làm sập API', () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const conn = (app.get(QueueService) as unknown as { connection: Redis }).connection;
+    conn.emit('error', new Error('ECONNRESET'));
+    expect(warn).toHaveBeenCalledWith('Redis: ECONNRESET');
+    warn.mockRestore();
   });
 
   it('dự án tạm dừng không được giao job', async () => {
