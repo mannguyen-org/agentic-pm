@@ -1,9 +1,11 @@
-import type { AgentJob, RunContext } from '@agentic-pm/shared';
+import { readFile } from 'node:fs/promises';
+import type { AgentJob, RunContext, RunResult } from '@agentic-pm/shared';
 import type { ApiClient } from './api-client.js';
 import type { CancelWatcher } from './cancel.js';
 import { createEventSink } from './event-sink.js';
 import type { Executor, RunOutcome } from './executor.js';
 import { prepareRepo, pushBranch } from './git.js';
+import { collectResult } from './result.js';
 import { createWorkspace, removeWorkspace } from './workspace.js';
 
 export interface RunDeps {
@@ -39,9 +41,9 @@ function cancelSignal() {
 }
 
 /**
- * Một job: start → mở run → workspace → token repo → clone + branch → Claude → push →
- * đóng run → complete/fail. Lỗi giữa chừng báo fail (queue tự retry/block, RUN-01).
- * Luôn dọn workspace.
+ * Một job: start → mở run → workspace → token repo → clone + branch → Claude → đọc result.json →
+ * upload artifact → push → đóng run → hoàn tất (API mở PR, task → awaiting_review) hoặc fail.
+ * Lỗi giữa chừng báo fail (queue tự retry/block, RUN-01). Luôn dọn workspace.
  */
 export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promise<void> {
   const started = await deps.api.transition(job.taskId, { event: 'start' });
@@ -71,6 +73,7 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
   });
 
   let dir: string | null = null;
+  let result: RunResult | null = null;
   let outcome: RunOutcome = {
     status: 'failed',
     usage: { tokensIn: 0, tokensOut: 0 },
@@ -89,8 +92,26 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
     });
     outcome = await deps.executor({ job, run, dir, sink, onCancel: (cb) => cancel.on(cb) });
     if (outcome.status === 'success') {
-      await pushBranch({ dir, branch: access.branch, token: access.token });
-      sink.push('info', `đã push ${access.branch}`);
+      const collected = await collectResult(dir);
+      if (!collected.ok) {
+        sink.push('error', collected.error);
+        outcome = { ...outcome, status: 'failed' };
+      } else {
+        if (collected.files.length) {
+          const uploads = await deps.api.requestUploads(
+            run.runId,
+            collected.files.map(({ path, type, size }) => ({ path, type, size })),
+          );
+          for (const u of uploads) {
+            const f = collected.files.find((x) => x.path === u.path);
+            if (f) await deps.api.putArtifact(u, await readFile(f.file));
+          }
+          sink.push('info', `đã upload ${uploads.length} artifact`);
+        }
+        await pushBranch({ dir, branch: access.branch, token: access.token });
+        sink.push('info', `đã push ${access.branch}`);
+        result = collected.result;
+      }
     }
   } catch (e) {
     deps.log(`task ${job.taskId}: lỗi ${errText(e)}`);
@@ -112,10 +133,16 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
     deps.log(`run ${run.runId}: không đóng được run: ${errText(e)}`);
   }
   deps.heartbeat.setRun(null);
-  const body =
-    outcome.status === 'success'
-      ? { event: 'complete' }
-      : { event: 'fail', reason: outcome.status };
-  const end = await deps.api.transition(job.taskId, body);
-  deps.log(`task ${job.taskId}: ${body.event} → ${end.status}`);
+  if (outcome.status === 'success' && result) {
+    try {
+      const c = await deps.api.completeRun(run.runId, result);
+      deps.log(`task ${job.taskId}: hoàn tất → ${c.taskStatus}, PR ${c.prUrl ?? '(không có)'}`);
+      return;
+    } catch (e) {
+      deps.log(`run ${run.runId}: không hoàn tất được: ${errText(e)}`);
+    }
+  }
+  const reason = outcome.status === 'success' ? 'failed' : outcome.status;
+  const end = await deps.api.transition(job.taskId, { event: 'fail', reason });
+  deps.log(`task ${job.taskId}: fail(${reason}) → ${end.status}`);
 }

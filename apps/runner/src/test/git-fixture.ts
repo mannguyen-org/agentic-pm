@@ -10,6 +10,8 @@ export interface RemoteFixture {
   url: string;
   /** Các branch đang có trên "remote". */
   branches(): string[];
+  /** Các file trên một branch của "remote". */
+  files(branch: string): string[];
   /** Tạo sẵn một branch có thêm 1 commit (mô phỏng rework). */
   addBranch(name: string, file: string): void;
   cleanup(): void;
@@ -45,6 +47,8 @@ export function createRemote(): RemoteFixture {
       git(['for-each-ref', '--format=%(refname:short)', 'refs/heads'], bare)
         .split('\n')
         .filter(Boolean),
+    files: (branch) =>
+      git(['ls-tree', '-r', '--name-only', branch], bare).split('\n').filter(Boolean),
     addBranch(name, file) {
       git(['checkout', '-b', name], seed);
       writeFileSync(join(seed, file), 'rework\n');

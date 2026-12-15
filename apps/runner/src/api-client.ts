@@ -1,10 +1,13 @@
 import {
+  type ArtifactUpload,
+  type ArtifactUploadRequest,
   type RepoAccess,
   repoAccessSchema,
   type RunContext,
   runContextSchema,
   type RunEvent,
   type RunFinish,
+  type RunResult,
 } from '@agentic-pm/shared';
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -20,6 +23,15 @@ export interface ApiClient {
   openRun(taskId: string): Promise<RunContext>;
   postEvents(runId: string, events: RunEvent[]): Promise<{ cancelRequested: boolean }>;
   finishRun(runId: string, body: RunFinish): Promise<void>;
+  /** RUN-04: xin URL upload artifact (2a). */
+  requestUploads(runId: string, files: ArtifactUploadRequest['files']): Promise<ArtifactUpload[]>;
+  /** PUT thẳng lên kho bằng URL ký sẵn (không gửi token runner). */
+  putArtifact(upload: ArtifactUpload, body: Buffer): Promise<void>;
+  /** Sau finish(success): API mở PR, ghi artifact, câu hỏi; task → awaiting_review. */
+  completeRun(
+    runId: string,
+    result: RunResult,
+  ): Promise<{ taskStatus: string; prUrl: string | null }>;
 }
 
 export class ApiError extends Error {
@@ -75,6 +87,27 @@ export function createApiClient(o: {
     },
     async finishRun(runId, body) {
       await call('finish', `/runs/${runId}/finish`, body);
+    },
+    async requestUploads(runId, files) {
+      const r = (await call('artifacts', `/runs/${runId}/artifacts`, { files })) as {
+        uploads: ArtifactUpload[];
+      };
+      return r.uploads;
+    },
+    async putArtifact(upload, body) {
+      const res = await fetchFn(upload.url, {
+        method: 'PUT',
+        headers: { 'content-type': upload.contentType },
+        body: new Uint8Array(body),
+      });
+      if (!res.ok) throw new ApiError(`upload ${upload.path} ${res.status}`, res.status);
+    },
+    async completeRun(runId, result) {
+      const r = (await call('complete', `/runs/${runId}/complete`, { result })) as {
+        taskStatus: string;
+        prUrl: string | null;
+      };
+      return { taskStatus: r.taskStatus, prUrl: r.prUrl };
     },
   };
 }

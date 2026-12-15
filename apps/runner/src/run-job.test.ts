@@ -2,7 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentJob, RunContext, RunEvent, RunFinish } from '@agentic-pm/shared';
+import type {
+  AgentJob,
+  ArtifactUpload,
+  RunContext,
+  RunEvent,
+  RunFinish,
+  RunResult,
+} from '@agentic-pm/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ApiClient } from './api-client.js';
 import type { Executor } from './executor.js';
@@ -48,14 +55,35 @@ const CTX: RunContext = {
   feedback: '',
 };
 
-/** Executor giả: agent tạo 1 commit rồi báo thành công. */
-const committing: Executor = (ctx) => {
-  writeFileSync(join(ctx.dir, 'out.md'), 'x');
-  execFileSync('git', ['add', 'out.md'], { cwd: ctx.dir });
-  execFileSync('git', ['commit', '-qm', 'docs: out'], { cwd: ctx.dir });
-  ctx.sink.push('text', 'token ghs_t không được lộ');
-  return Promise.resolve({ status: 'success', usage: { tokensIn: 7, tokensOut: 3 }, costUsd: 0.5 });
+const RESULT = {
+  summary: 'Đã phân tích',
+  open_questions: ['Q?'],
+  artifacts: [{ path: 'docs/a.md', type: 'doc' }],
 };
+
+/** Executor giả: agent tạo 1 commit, ghi result.json + 1 artifact (như agent thật) rồi báo thành công. */
+const agent =
+  (o: { result?: unknown; artifacts?: Record<string, string> } = {}): Executor =>
+  (ctx) => {
+    writeFileSync(join(ctx.dir, 'out.md'), 'x');
+    // Agent lỡ `git add -A`: .agent/ vẫn không vào commit (đã exclude).
+    mkdirSync(join(ctx.dir, '.agent', 'artifacts', 'docs'), { recursive: true });
+    for (const [p, body] of Object.entries(o.artifacts ?? { 'docs/a.md': '# A' })) {
+      writeFileSync(join(ctx.dir, '.agent', 'artifacts', p), body);
+    }
+    if (o.result !== null) {
+      writeFileSync(join(ctx.dir, '.agent', 'result.json'), JSON.stringify(o.result ?? RESULT));
+    }
+    execFileSync('git', ['add', '-A'], { cwd: ctx.dir });
+    execFileSync('git', ['commit', '-qm', 'docs: out'], { cwd: ctx.dir });
+    ctx.sink.push('text', 'token ghs_t không được lộ');
+    return Promise.resolve({
+      status: 'success',
+      usage: { tokensIn: 7, tokensOut: 3 },
+      costUsd: 0.5,
+    });
+  };
+const committing = agent();
 
 const cleanups: Array<() => void> = [];
 afterEach(() => cleanups.splice(0).forEach((f) => f()));
@@ -68,6 +96,8 @@ function harness(
     finishFails?: boolean;
     cancelFromApi?: boolean;
     eventsFailOnce?: boolean;
+    completeFails?: boolean;
+    putFails?: boolean;
   } = {},
 ) {
   const remote = createRemote();
@@ -77,6 +107,9 @@ function harness(
   const runs: Array<string | null> = [];
   const events: RunEvent[] = [];
   const finishes: RunFinish[] = [];
+  const completes: Array<{ runId: string; result: RunResult }> = [];
+  const puts: Array<{ upload: ArtifactUpload; body: string }> = [];
+  const order: string[] = [];
   const api: ApiClient = {
     transition: (_id, body) => {
       transitions.push(body);
@@ -101,7 +134,31 @@ function harness(
       events.push(...ev);
       return Promise.resolve({ cancelRequested: opts.cancelFromApi ?? false });
     },
+    requestUploads: (runId, files) =>
+      Promise.resolve(
+        files.map((f) => ({
+          path: f.path,
+          url: `https://s3.test/${runId}/${f.path}`,
+          contentType: 'text/markdown',
+        })),
+      ),
+    putArtifact: (upload, body) => {
+      order.push(`put:${upload.path}`);
+      if (opts.putFails) return Promise.reject(new Error('upload docs/a.md 403'));
+      puts.push({ upload, body: body.toString() });
+      return Promise.resolve();
+    },
+    completeRun: (runId, result) => {
+      order.push('complete');
+      if (opts.completeFails) return Promise.reject(new Error('complete 502'));
+      completes.push({ runId, result });
+      return Promise.resolve({
+        taskStatus: 'awaiting_review',
+        prUrl: 'https://github.com/o/r/pull/1',
+      });
+    },
     finishRun: (_id, body) => {
+      order.push('finish');
       finishes.push(body);
       return opts.finishFails ? Promise.reject(new Error('finish 500')) : Promise.resolve();
     },
@@ -122,17 +179,55 @@ function harness(
     },
     flushMs: 20,
   };
-  return { remote, root, transitions, runs, events, finishes, deps, logs, watchers };
+  return {
+    remote,
+    root,
+    transitions,
+    runs,
+    events,
+    finishes,
+    completes,
+    puts,
+    order,
+    deps,
+    logs,
+    watchers,
+  };
 }
 
 const texts = (ev: RunEvent[]) => ev.map((e) => e.text).join('\n');
 
-describe('runJob (RUN-03): start → mở run → clone → Claude → push → đóng run → complete', () => {
-  it('DoD: thành công → branch có commit của agent, log đã gửi, run đóng với token/cost, task complete', async () => {
+describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → artifact → push → đóng run → hoàn tất', () => {
+  it('DoD: thành công → artifact đã upload, branch có commit (không có .agent/), run đóng với token/cost, API hoàn tất', async () => {
     const h = harness();
     await runJob(JOB, 'job-1', h.deps);
-    expect(h.transitions).toEqual([{ event: 'start' }, { event: 'complete' }]);
+    expect(h.transitions).toEqual([{ event: 'start' }]);
+    expect(h.completes).toEqual([
+      {
+        runId: RUN_ID,
+        result: {
+          summary: 'Đã phân tích',
+          open_questions: ['Q?'],
+          artifacts: [{ path: 'docs/a.md', type: 'doc' }],
+        },
+      },
+    ]);
+    expect(h.puts).toEqual([
+      {
+        upload: {
+          path: 'docs/a.md',
+          url: `https://s3.test/${RUN_ID}/docs/a.md`,
+          contentType: 'text/markdown',
+        },
+        body: '# A',
+      },
+    ]);
+    // Upload trước, đóng run, rồi mới hoàn tất (API kiểm artifact + mở PR).
+    expect(h.order).toEqual(['put:docs/a.md', 'finish', 'complete']);
     expect(h.remote.branches()).toContain(`agent/${TASK}`);
+    expect(h.remote.files(`agent/${TASK}`).sort()).toEqual(['README.md', 'out.md']);
+    expect(texts(h.events)).toContain('đã upload 1 artifact');
+    expect(h.logs.join('\n')).toMatch(/hoàn tất → awaiting_review, PR https/);
     expect(h.finishes).toEqual([
       { exitStatus: 'success', tokensIn: 7, tokensOut: 3, costUsd: 0.5 },
     ]);
@@ -242,6 +337,49 @@ describe('runJob (RUN-03): start → mở run → clone → Claude → push → 
     await runJob(JOB, 'job-10', h.deps);
     expect(h.logs.join('\n')).toMatch(/events 502/);
     expect(h.events.map((e) => e.seq)).toEqual(h.events.map((_, i) => i));
-    expect(h.transitions.at(-1)).toEqual({ event: 'complete' });
+    expect(h.completes).toHaveLength(1);
+  });
+
+  it('agent không ghi result.json → run failed, không push, fail(failed)', async () => {
+    const h = harness();
+    await runJob(JOB, 'job-11', { ...h.deps, executor: agent({ result: null }) });
+    expect(h.finishes[0]?.exitStatus).toBe('failed');
+    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
+    expect(h.remote.branches()).toEqual(['main']);
+    expect(h.completes).toEqual([]);
+    expect(texts(h.events)).toContain('Agent chưa ghi .agent/result.json');
+  });
+
+  it('result.json sai (artifact khai mà không có) → run failed, có log lỗi rõ', async () => {
+    const h = harness();
+    await runJob(JOB, 'job-12', {
+      ...h.deps,
+      executor: agent({ result: { summary: 'x', artifacts: [{ path: 'nope.md', type: 'doc' }] } }),
+    });
+    expect(h.finishes[0]?.exitStatus).toBe('failed');
+    expect(texts(h.events)).toContain('Thiếu artifact nope.md');
+  });
+
+  it('không có artifact → không xin URL upload; vẫn push và hoàn tất', async () => {
+    const h = harness();
+    await runJob(JOB, 'job-13', { ...h.deps, executor: agent({ result: { summary: 'x' } }) });
+    expect(h.order).toEqual(['finish', 'complete']);
+    expect(h.remote.branches()).toContain(`agent/${TASK}`);
+  });
+
+  it('upload lỗi → run failed, không push', async () => {
+    const h = harness({ putFails: true });
+    await runJob(JOB, 'job-14', h.deps);
+    expect(h.finishes[0]?.exitStatus).toBe('failed');
+    expect(h.remote.branches()).toEqual(['main']);
+    expect(texts(h.events)).toContain('upload docs/a.md 403');
+  });
+
+  it('API không hoàn tất được (GitHub lỗi) → ghi log, fail(failed) để retry', async () => {
+    const h = harness({ completeFails: true });
+    await runJob(JOB, 'job-15', h.deps);
+    expect(h.finishes[0]?.exitStatus).toBe('success');
+    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
+    expect(h.logs.join('\n')).toMatch(/không hoàn tất được: complete 502/);
   });
 });

@@ -1,5 +1,8 @@
 import { execFile } from 'node:child_process';
+import { appendFile, mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { AGENT_DIR } from '@agentic-pm/shared';
 
 const exec = promisify(execFile);
 
@@ -82,6 +85,9 @@ export async function prepareRepo(o: {
   }
   await runGit(['config', 'user.name', BOT_NAME], { cwd: o.dir });
   await runGit(['config', 'user.email', BOT_EMAIL], { cwd: o.dir });
+  // RUN-04: .agent/ (prompt, result.json, artifact) không bao giờ vào commit.
+  await mkdir(join(o.dir, '.git', 'info'), { recursive: true });
+  await appendFile(join(o.dir, '.git', 'info', 'exclude'), `\n/${AGENT_DIR}/\n`);
   return { existed };
 }
 
