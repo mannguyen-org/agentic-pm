@@ -1,0 +1,205 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ARTIFACT_LIMITS,
+  artifactContentType,
+  artifactObjectKey,
+  artifactUploadRequestSchema,
+  parseRunResult,
+  pullRequestText,
+  runCompleteSchema,
+} from './run-result.js';
+
+const ok = (v: unknown) => parseRunResult(JSON.stringify(v));
+
+describe('parseRunResult', () => {
+  it('đọc đủ trường, bỏ qua trường lạ, mặc định mảng rỗng', () => {
+    const r = ok({ summary: '  Đã viết PRD  ', extra: 1 });
+    expect(r).toEqual({
+      ok: true,
+      result: { summary: 'Đã viết PRD', open_questions: [], artifacts: [] },
+    });
+  });
+
+  it('giữ tests_added, coverage, open_questions, artifacts', () => {
+    const r = ok({
+      summary: 'x',
+      pr_url: 'https://github.com/o/r/pull/1',
+      tests_added: 3,
+      coverage: 87.5,
+      open_questions: ['Dùng SSO?'],
+      artifacts: [{ path: 'docs/prd.md', type: 'doc' }],
+    });
+    expect(r.ok && r.result).toEqual({
+      summary: 'x',
+      tests_added: 3,
+      coverage: 87.5,
+      open_questions: ['Dùng SSO?'],
+      artifacts: [{ path: 'docs/prd.md', type: 'doc' }],
+    });
+  });
+
+  it('JSON hỏng → lỗi rõ', () => {
+    const r = parseRunResult('{not json');
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/JSON/);
+  });
+
+  it('không phải object → lỗi ở gốc', () => {
+    const r = parseRunResult('[]');
+    expect(!r.ok && r.error).toMatch(/\(gốc\)/);
+  });
+
+  it('thiếu summary → lỗi nêu tên trường', () => {
+    const r = ok({ open_questions: [] });
+    expect(!r.ok && r.error).toMatch(/summary/);
+  });
+
+  it.each([
+    ['../secret.md', 'thoát thư mục'],
+    ['/etc/passwd.md', 'tuyệt đối'],
+    ['a//b.md', 'đoạn rỗng'],
+    ['a/./b.md', 'dấu chấm'],
+    ['run.sh', 'đuôi không cho phép'],
+    ['noext', 'không có đuôi'],
+    ['có dấu.md', 'ký tự lạ'],
+    [`${'a'.repeat(201)}.md`, 'quá dài'],
+  ])('artifact path %s bị từ chối (%s)', (path) => {
+    expect(ok({ summary: 'x', artifacts: [{ path, type: 'doc' }] }).ok).toBe(false);
+  });
+
+  it('artifact type lạ bị từ chối', () => {
+    expect(ok({ summary: 'x', artifacts: [{ path: 'a.md', type: 'code' }] }).ok).toBe(false);
+  });
+
+  it('artifact trùng path bị từ chối', () => {
+    const a = { path: 'a.md', type: 'doc' };
+    const r = ok({ summary: 'x', artifacts: [a, a] });
+    expect(!r.ok && r.error).toMatch(/trùng/);
+  });
+
+  it('quá số artifact / câu hỏi cho phép', () => {
+    const many = Array.from({ length: ARTIFACT_LIMITS.maxFiles + 1 }, (_, i) => ({
+      path: `f${i}.md`,
+      type: 'doc',
+    }));
+    expect(ok({ summary: 'x', artifacts: many }).ok).toBe(false);
+    expect(ok({ summary: 'x', open_questions: Array(21).fill('q') }).ok).toBe(false);
+  });
+});
+
+describe('artifactContentType', () => {
+  it.each([
+    ['a.md', 'text/markdown'],
+    ['a.MMD', 'text/plain'],
+    ['d/a.svg', 'image/svg+xml'],
+    ['a.png', 'image/png'],
+    ['a.pdf', 'application/pdf'],
+    ['a.json', 'application/json'],
+    ['a.xml', 'application/xml'],
+    ['a.jpeg', 'image/jpeg'],
+    ['a.yml', 'text/yaml'],
+  ])('%s → %s', (p, ct) => {
+    expect(artifactContentType(p)).toBe(ct);
+  });
+
+  it('đuôi lạ → octet-stream', () => {
+    expect(artifactContentType('a.bin')).toBe('application/octet-stream');
+  });
+});
+
+describe('artifactObjectKey', () => {
+  it('gom theo dự án và run', () => {
+    expect(artifactObjectKey('p1', 'r1', 'docs/prd.md')).toBe(
+      'projects/p1/runs/r1/artifacts/docs/prd.md',
+    );
+  });
+});
+
+describe('artifactUploadRequestSchema', () => {
+  const file = { path: 'a.md', type: 'doc', size: 10 };
+
+  it('hợp lệ', () => {
+    expect(artifactUploadRequestSchema.safeParse({ files: [file] }).success).toBe(true);
+  });
+
+  it('file quá lớn hoặc rỗng', () => {
+    const big = { ...file, size: ARTIFACT_LIMITS.maxFileBytes + 1 };
+    expect(artifactUploadRequestSchema.safeParse({ files: [big] }).success).toBe(false);
+    expect(artifactUploadRequestSchema.safeParse({ files: [{ ...file, size: 0 }] }).success).toBe(
+      false,
+    );
+  });
+
+  it('tổng dung lượng vượt giới hạn', () => {
+    const n = Math.ceil(ARTIFACT_LIMITS.maxTotalBytes / ARTIFACT_LIMITS.maxFileBytes) + 1;
+    const files = Array.from({ length: n }, (_, i) => ({
+      path: `f${i}.md`,
+      type: 'doc',
+      size: ARTIFACT_LIMITS.maxFileBytes,
+    }));
+    const r = artifactUploadRequestSchema.safeParse({ files });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toMatch(/Tổng/);
+  });
+
+  it('trùng path hoặc danh sách rỗng', () => {
+    expect(artifactUploadRequestSchema.safeParse({ files: [file, file] }).success).toBe(false);
+    expect(artifactUploadRequestSchema.safeParse({ files: [] }).success).toBe(false);
+  });
+});
+
+describe('runCompleteSchema', () => {
+  it('nhận result đã chuẩn hoá', () => {
+    const r = runCompleteSchema.safeParse({ result: { summary: 'x' } });
+    expect(r.success && r.data.result.artifacts).toEqual([]);
+  });
+
+  it('không nhận trường lạ ở ngoài', () => {
+    expect(runCompleteSchema.safeParse({ result: { summary: 'x' }, other: 1 }).success).toBe(false);
+  });
+});
+
+describe('pullRequestText', () => {
+  const base = {
+    taskId: 't1',
+    taskTitle: 'Viết PRD',
+    runId: 'r1',
+    agentRole: 'ba',
+    result: {
+      summary: 'Đã viết PRD',
+      open_questions: [],
+      artifacts: [],
+    },
+  };
+
+  it('tiêu đề có vai trò agent, thân có tóm tắt và id', () => {
+    const t = pullRequestText(base);
+    expect(t.title).toBe('[ba] Viết PRD');
+    expect(t.body).toContain('Đã viết PRD');
+    expect(t.body).toContain('t1');
+    expect(t.body).toContain('r1');
+    expect(t.body).not.toContain('Câu hỏi mở');
+  });
+
+  it('liệt kê test, coverage, câu hỏi mở, artifact', () => {
+    const t = pullRequestText({
+      ...base,
+      result: {
+        summary: 's',
+        tests_added: 2,
+        coverage: 90,
+        open_questions: ['Q1?'],
+        artifacts: [{ path: 'd.mmd', type: 'diagram' }],
+      },
+    });
+    expect(t.body).toContain('Test thêm: 2');
+    expect(t.body).toContain('Coverage: 90%');
+    expect(t.body).toContain('- Q1?');
+    expect(t.body).toContain('`d.mmd` (diagram)');
+  });
+
+  it('cắt tiêu đề dài', () => {
+    const t = pullRequestText({ ...base, taskTitle: 'x'.repeat(300) });
+    expect(t.title.length).toBeLessThanOrEqual(200);
+  });
+});

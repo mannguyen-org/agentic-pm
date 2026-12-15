@@ -1,21 +1,26 @@
 /**
- * RUN-03 smoke (DoD): chạy một task mẫu bằng Claude Code thật trên repo sandbox, log hiện realtime
- * trên terminal. Push branch agent/smoke-claude-<ts>, kiểm tra trên remote rồi xoá. Không in token.
+ * RUN-03/RUN-04 smoke (DoD): chạy một task mẫu bằng Claude Code thật trên repo sandbox, log hiện
+ * realtime trên terminal. Đọc .agent/result.json + artifact, push branch agent/smoke-claude-<ts>,
+ * mở PR thật (gọi lại lần hai phải dùng lại PR cũ), rồi đóng PR và xoá branch. Không in token.
  *
  *   GITHUB_APP_ID=... GITHUB_APP_PRIVATE_KEY_PATH=~/keys/agentic-pm-bot.pem \
  *   CLAUDE_CODE_OAUTH_TOKEN=...   # hoặc ANTHROPIC_API_KEY=...
  *     pnpm --filter @agentic-pm/runner smoke:claude -- --repo agentic-pm-sandbox
+ *
+ * GitHub App cần quyền Pull requests: Read and write (GH-02).
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createRepoTokenProvider } from '@agentic-pm/github-app';
-import type { AgentJob, RunContext } from '@agentic-pm/shared';
+import { createHash } from 'node:crypto';
+import { createPullRequests, createRepoTokenProvider } from '@agentic-pm/github-app';
+import { type AgentJob, pullRequestText, type RunContext } from '@agentic-pm/shared';
 import type { ClaudeAuth } from './config.js';
 import { claudeExecutor } from './executor.js';
 import { prepareRepo, pushBranch, runGit } from './git.js';
+import { collectResult } from './result.js';
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -50,7 +55,12 @@ async function main(): Promise<number> {
   const auth = claudeAuth();
 
   const provider = createRepoTokenProvider({ appId, privateKeyPem: loadKey(), org });
-  const { token } = await provider.getRepoToken(repo, { contents: 'write' });
+  const { token } = await provider.getRepoToken(repo, {
+    contents: 'write',
+    pull_requests: 'write',
+  });
+  const pulls = createPullRequests({ tokens: provider, owner: org });
+  let prNumber: number | null = null;
   const taskId = randomUUID();
   const branch = `agent/smoke-claude-${Date.now()}`;
   const root = await mkdtemp(join(tmpdir(), 'runner-smoke-claude-'));
@@ -79,9 +89,11 @@ async function main(): Promise<number> {
     },
     task: {
       id: taskId,
-      title: 'Smoke RUN-03: tóm tắt repo',
+      title: 'Smoke RUN-04: tóm tắt repo',
       description:
-        'Đọc README.md (nếu có) và cấu trúc thư mục gốc. Ghi docs/smoke-run03.md gồm 3 gạch đầu dòng tóm tắt repo, rồi commit với message "docs: RUN-03 smoke".',
+        'Đọc README.md (nếu có) và cấu trúc thư mục gốc. Ghi docs/smoke-run04.md gồm 3 gạch đầu dòng tóm tắt repo, rồi commit với message "docs: RUN-04 smoke". ' +
+        'Ghi thêm báo cáo .agent/artifacts/smoke-report.md (2–3 dòng: đã làm gì) và khai nó trong result.json với type "report". ' +
+        'Thêm đúng 1 câu hỏi mở cho PM vào open_questions.',
       skill: 'smoke',
       phase: 'P0',
       projectName: `${org}/${repo}`,
@@ -117,15 +129,72 @@ async function main(): Promise<number> {
     if (out.status !== 'success') return 1;
     const log = await runGit(['log', '--oneline', '-1'], { cwd: dir });
     console.log(`INFO  commit của agent: ${log.trim()}`);
+
+    const collected = await collectResult(dir);
+    if (!collected.ok) {
+      console.log(`FAIL  ${collected.error}`);
+      return 1;
+    }
+    const r = collected.result;
+    console.log(`PASS  result.json: "${r.summary.slice(0, 120)}"`);
+    console.log(
+      `INFO  câu hỏi mở: ${r.open_questions.length ? r.open_questions.join(' | ') : '(không có)'}`,
+    );
+    for (const f of collected.files) {
+      const sha = createHash('sha256').update(readFileSync(f.file)).digest('hex');
+      console.log(
+        `PASS  artifact ${f.path} (${f.type}, ${f.size} byte, sha256 ${sha.slice(0, 12)}…)`,
+      );
+    }
+    if (!collected.files.length) console.log('INFO  agent không khai artifact nào');
+    const tracked = await runGit(['ls-files', '.agent'], { cwd: dir });
+    if (tracked.trim()) {
+      console.log(`FAIL  .agent/ bị commit: ${tracked.trim()}`);
+      fail = 1;
+    } else console.log('PASS  .agent/ không vào commit');
+
     await pushBranch({ dir, branch, token });
     const heads = await runGit(['ls-remote', '--heads', 'origin', branch], { cwd: dir, token });
     if (heads.includes(`refs/heads/${branch}`)) {
       console.log(`PASS  branch ${branch} có trên remote`);
     } else {
       console.log(`FAIL  không thấy ${branch} trên remote`);
-      fail = 1;
+      return 1;
     }
+
+    const text = pullRequestText({
+      taskId,
+      taskTitle: run.task.title,
+      runId: run.runId,
+      agentRole: 'analyst',
+      result: r,
+    });
+    const pr = await pulls.ensure({ repo, head: branch, ...text });
+    prNumber = pr.number;
+    console.log(`${pr.created ? 'PASS' : 'FAIL'}  mở PR #${pr.number}: ${pr.url}`);
+    if (!pr.created) fail = 1;
+    const again = await pulls.ensure({ repo, head: branch, ...text });
+    const reused = !again.created && again.number === pr.number;
+    console.log(`${reused ? 'PASS' : 'FAIL'}  gọi lần hai (rework) dùng lại PR #${again.number}`);
+    if (!reused) fail = 1;
   } finally {
+    if (prNumber !== null) {
+      const res = await fetch(`https://api.github.com/repos/${org}/${repo}/pulls/${prNumber}`, {
+        method: 'PATCH',
+        headers: {
+          accept: 'application/vnd.github+json',
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+          'user-agent': 'agentic-pm-bot',
+        },
+        body: JSON.stringify({ state: 'closed' }),
+      });
+      console.log(
+        res.ok
+          ? `PASS  đã đóng PR #${prNumber}`
+          : `INFO  không đóng được PR #${prNumber} (${res.status})`,
+      );
+    }
     await runGit(['push', 'origin', '--delete', branch], { cwd: dir, token }).then(
       () => console.log(`PASS  đã xoá ${branch} trên remote`),
       () => console.log(`INFO  không xoá được ${branch} (có thể chưa push)`),

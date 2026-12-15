@@ -15,7 +15,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const FAKE = join(import.meta.dirname, 'test', 'fake-claude.mjs');
 
-describe.skipIf(!url)('runner + BullMQ + Claude giả (RUN-02, RUN-03)', () => {
+describe.skipIf(!url)('runner + BullMQ + Claude giả (RUN-02, RUN-03, RUN-04)', () => {
   const remote = createRemote();
   const root = mkdtempSync(join(tmpdir(), 'apm-main-'));
   const prefix = `apm-runner-${Date.now()}`;
@@ -55,6 +55,7 @@ describe.skipIf(!url)('runner + BullMQ + Claude giả (RUN-02, RUN-03)', () => {
     const done: Array<Record<string, unknown>> = [];
     const events = new Map<string, Array<RunEvent & { receivedAt: number }>>();
     const finished: string[] = [];
+    const uploaded = new Map<string, string>();
     const api: ApiClient = {
       transition: (id, body) => {
         if (body['event'] !== 'start') done.push({ id, ...body });
@@ -70,6 +71,19 @@ describe.skipIf(!url)('runner + BullMQ + Claude giả (RUN-02, RUN-03)', () => {
       finishRun: (runId, body) => {
         finished.push(`${runId}:${body.exitStatus}`);
         return Promise.resolve();
+      },
+      requestUploads: (runId, files) =>
+        Promise.resolve(
+          files.map((f) => ({ path: f.path, url: `s3://${runId}/${f.path}`, contentType: 'x' })),
+        ),
+      putArtifact: (u, body) => {
+        uploaded.set(u.url, body.toString());
+        return Promise.resolve();
+      },
+      completeRun: (runId, result) => {
+        const id = runId.replace(/c$/, 'a');
+        done.push({ id, event: 'complete', summary: result.summary });
+        return Promise.resolve({ taskStatus: 'awaiting_review', prUrl: null });
       },
       repoAccess: (id) =>
         Promise.resolve({
@@ -114,8 +128,14 @@ describe.skipIf(!url)('runner + BullMQ + Claude giả (RUN-02, RUN-03)', () => {
       await queue.add('req-clarify', job(SLOW), { jobId: `${SLOW}-1` });
       await queue.add('req-clarify', job(TASK), { jobId: `${TASK}-1` });
       for (let i = 0; i < 200 && !done.some((d) => d['id'] === TASK); i++) await sleep(50);
-      expect(done.find((d) => d['id'] === TASK)).toEqual({ id: TASK, event: 'complete' });
+      expect(done.find((d) => d['id'] === TASK)).toEqual({
+        id: TASK,
+        event: 'complete',
+        summary: 'Đã phân tích',
+      });
       expect(remote.branches()).toContain(`agent/${TASK}`);
+      expect(remote.files(`agent/${TASK}`)).not.toContain('.agent/result.json');
+      expect(uploaded.get(`s3://${ctxFor(TASK, '').runId}/risks.md`)).toBe('# Rủi ro\n');
       const log = events.get(ctxFor(TASK, '').runId) ?? [];
       expect(log.map((e) => e.kind)).toEqual(
         expect.arrayContaining(['init', 'tool_use', 'result']),

@@ -158,4 +158,51 @@ describe('api-client', () => {
       api3.finishRun(ctx.runId, { exitStatus: 'failed', tokensIn: 0, tokensOut: 0, costUsd: null }),
     ).rejects.toThrow(/finish 500/);
   });
+
+  it('RUN-04: requestUploads, putArtifact (không gửi token runner), completeRun', async () => {
+    const RUN = '01900000-0000-7000-8000-0000000000aa';
+    const upload = {
+      path: 'a.md',
+      url: 'https://s3.test/b/a.md?sig=1',
+      contentType: 'text/markdown',
+    };
+    const req = fakeFetch(200, { uploads: [upload] });
+    const api = createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: req.fn });
+    const files = [{ path: 'a.md', type: 'doc' as const, size: 3 }];
+    await expect(api.requestUploads(RUN, files)).resolves.toEqual([upload]);
+    expect(req.calls[0]?.url).toBe(`http://api/runs/${RUN}/artifacts`);
+    expect(JSON.parse(String(req.calls[0]?.init?.body))).toEqual({ files });
+
+    const put = fakeFetch(200, {});
+    const api2 = createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: put.fn });
+    await api2.putArtifact(upload, Buffer.from('# A'));
+    expect(put.calls[0]?.url).toBe(upload.url);
+    expect(put.calls[0]?.init?.method).toBe('PUT');
+    const h = new Headers(put.calls[0]?.init?.headers);
+    expect(h.get('content-type')).toBe('text/markdown');
+    expect(h.get('authorization')).toBeNull();
+    expect(Buffer.from(put.calls[0]?.init?.body as Uint8Array).toString()).toBe('# A');
+
+    const denied = createApiClient({
+      apiUrl: 'http://api',
+      token: 'tok',
+      fetch: fakeFetch(403, {}).fn,
+    });
+    await expect(denied.putArtifact(upload, Buffer.from('x'))).rejects.toThrow(/upload a\.md 403/);
+
+    const done = fakeFetch(200, {
+      runId: RUN,
+      taskStatus: 'awaiting_review',
+      prUrl: null,
+      artifacts: [],
+    });
+    const api3 = createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: done.fn });
+    const result = { summary: 's', open_questions: [], artifacts: [] };
+    await expect(api3.completeRun(RUN, result)).resolves.toEqual({
+      taskStatus: 'awaiting_review',
+      prUrl: null,
+    });
+    expect(done.calls[0]?.url).toBe(`http://api/runs/${RUN}/complete`);
+    expect(JSON.parse(String(done.calls[0]?.init?.body))).toEqual({ result });
+  });
 });

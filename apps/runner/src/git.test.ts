@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -43,6 +43,10 @@ describe('git (execFile, không qua shell)', () => {
     expect((await runGit(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: dir })).trim()).toBe(BRANCH);
     // Token không được ghi vào .git/config
     expect(readFileSync(join(dir, '.git', 'config'), 'utf8')).not.toContain('ghs_t');
+    // RUN-04: .agent/ không bao giờ hiện trong git status (không bị commit)
+    mkdirSync(join(dir, '.agent'));
+    writeFileSync(join(dir, '.agent', 'result.json'), '{}');
+    expect(await runGit(['status', '--porcelain'], { cwd: dir })).toBe('');
 
     await pushBranch({ dir, branch: BRANCH, token: 'ghs_t' });
     expect(r.branches()).toContain(BRANCH);

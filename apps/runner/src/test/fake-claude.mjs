@@ -2,7 +2,7 @@
 /* global process, setTimeout */
 // Claude Code giả cho test (không tốn token). Kịch bản lấy từ prompt (stdin): dòng "SCENARIO:<tên>".
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 const out = (o) => process.stdout.write(`${JSON.stringify(o)}\n`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,6 +51,17 @@ switch (scenario) {
     writeFileSync('analysis.md', '# Phân tích\n');
     execFileSync('git', ['add', 'analysis.md']);
     execFileSync('git', ['commit', '-qm', 'docs: phân tích']);
+    // RUN-04: kết quả + artifact cho Orchestrator
+    mkdirSync('.agent/artifacts', { recursive: true });
+    writeFileSync('.agent/artifacts/risks.md', '# Rủi ro\n');
+    writeFileSync(
+      '.agent/result.json',
+      JSON.stringify({
+        summary: 'Đã phân tích',
+        open_questions: ['Có cần SSO?'],
+        artifacts: [{ path: 'risks.md', type: 'report' }],
+      }),
+    );
     out({
       type: 'user',
       message: { content: [{ type: 'tool_result', content: 'Đã ghi analysis.md' }] },
