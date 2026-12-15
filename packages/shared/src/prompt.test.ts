@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildPrompt,
+  claudeArgs,
+  DEFAULT_ALLOWED_TOOLS,
+  type RunContext,
+  runContextSchema,
+} from './prompt.js';
+
+const CTX: RunContext = {
+  runId: '01900000-0000-7000-8000-0000000000aa',
+  profile: {
+    role: 'analyst',
+    name: 'Analyst',
+    model: 'claude-sonnet-5-5',
+    systemPrompt: 'Bạn là Analyst cẩn thận.',
+    allowedTools: ['Read', 'Write'],
+    maxTurns: 40,
+  },
+  task: {
+    id: '01900000-0000-7000-8000-00000000000a',
+    title: 'Phân tích yêu cầu',
+    description: 'Đọc yêu cầu và lập ma trận đầy đủ.',
+    skill: 'req-clarify',
+    phase: 'P0',
+    projectName: 'Shop ABC',
+    inputRefs: ['docs/requirements/brief.pdf', { kind: 'question', id: 'q1' }],
+    dueDate: '2026-12-31T10:00:00.000Z',
+  },
+  rework: false,
+  attempt: 1,
+  feedback: '',
+};
+
+describe('runContextSchema (RUN-03)', () => {
+  it('nhận ngữ cảnh hợp lệ, từ chối trường lạ', () => {
+    expect(runContextSchema.parse(CTX)).toEqual(CTX);
+    expect(() => runContextSchema.parse({ ...CTX, extra: 1 })).toThrow();
+    expect(() =>
+      runContextSchema.parse({ ...CTX, profile: { ...CTX.profile, maxTurns: 0 } }),
+    ).toThrow();
+  });
+});
+
+describe('buildPrompt: ghép 5 lớp (design 10.1)', () => {
+  it('lớp 1 profile → system prompt, kèm luật chung của runner', () => {
+    const p = buildPrompt(CTX, null);
+    expect(p.systemPrompt).toContain('Bạn là Analyst cẩn thận.');
+    expect(p.systemPrompt).toMatch(/không đọc.*secret/i);
+    expect(p.systemPrompt).toContain('.agent/result.json');
+  });
+
+  it('profile không có system prompt → chỉ còn luật chung', () => {
+    const p = buildPrompt({ ...CTX, profile: { ...CTX.profile, systemPrompt: '  ' } }, null);
+    expect(p.systemPrompt.startsWith('#')).toBe(true);
+  });
+
+  it('lớp 2 skill: có SKILL.md thì chèn nguyên văn, chưa có thì ghi chú', () => {
+    expect(buildPrompt(CTX, '# req-clarify\nLàm A rồi B').prompt).toContain('Làm A rồi B');
+    expect(buildPrompt(CTX, null).prompt).toMatch(/Chưa có SKILL\.md cho skill `req-clarify`/);
+  });
+
+  it('lớp 3 dự án: nhắc đọc CLAUDE.md của repo', () => {
+    expect(buildPrompt(CTX, null).prompt).toContain('CLAUDE.md');
+    expect(buildPrompt(CTX, null).prompt).toContain('Shop ABC');
+  });
+
+  it('lớp 4 task: tiêu đề, mô tả, input, deadline, phase', () => {
+    const { prompt } = buildPrompt(CTX, null);
+    expect(prompt).toContain('Phân tích yêu cầu');
+    expect(prompt).toContain('Đọc yêu cầu và lập ma trận đầy đủ.');
+    expect(prompt).toContain('docs/requirements/brief.pdf');
+    expect(prompt).toContain('"kind":"question"');
+    expect(prompt).toContain('2026-12-31T10:00:00.000Z');
+    expect(prompt).toContain('P0');
+  });
+
+  it('task không mô tả, không input, không deadline', () => {
+    const { prompt } = buildPrompt(
+      { ...CTX, task: { ...CTX.task, description: '', inputRefs: [], dueDate: null } },
+      null,
+    );
+    expect(prompt).toContain('(không có mô tả)');
+    expect(prompt).not.toContain('## Input');
+    expect(prompt).not.toContain('Deadline');
+  });
+
+  it('lớp 5 feedback: chỉ khi rework, kèm lần chạy', () => {
+    expect(buildPrompt(CTX, null).prompt).not.toContain('Feedback của PM');
+    const { prompt } = buildPrompt(
+      { ...CTX, rework: true, attempt: 2, feedback: '- Thiếu mục bảo mật' },
+      null,
+    );
+    expect(prompt).toContain('Feedback của PM');
+    expect(prompt).toContain('- Thiếu mục bảo mật');
+    expect(prompt).toContain('lần chạy 2');
+  });
+
+  it('thứ tự lớp: skill → dự án → task → feedback', () => {
+    const { prompt } = buildPrompt({ ...CTX, rework: true, feedback: 'FB' }, 'SKILLDOC');
+    const order = ['SKILLDOC', 'CLAUDE.md', 'Phân tích yêu cầu', 'FB'].map((s) =>
+      prompt.indexOf(s),
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+});
+
+describe('claudeArgs: lệnh headless (design 10.2)', () => {
+  it('stream-json, max-turns, model, allowedTools, system prompt; prompt đi qua stdin', () => {
+    const args = claudeArgs(CTX, 'SYS');
+    expect(args.slice(0, 1)).toEqual(['-p']);
+    expect(args).toEqual(expect.arrayContaining(['--output-format', 'stream-json', '--verbose']));
+    const at = (flag: string) => args[args.indexOf(flag) + 1];
+    expect(at('--max-turns')).toBe('40');
+    expect(at('--model')).toBe('claude-sonnet-5-5');
+    expect(at('--allowedTools')).toBe('Read,Write');
+    expect(at('--append-system-prompt')).toBe('SYS');
+    expect(args).not.toContain(CTX.task.description);
+  });
+
+  it('profile không khai báo tool → bộ mặc định an toàn', () => {
+    const args = claudeArgs({ ...CTX, profile: { ...CTX.profile, allowedTools: [] } }, 'S');
+    expect(args[args.indexOf('--allowedTools') + 1]).toBe(DEFAULT_ALLOWED_TOOLS.join(','));
+  });
+});

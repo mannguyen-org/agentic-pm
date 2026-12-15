@@ -1,14 +1,16 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentJob } from '@agentic-pm/shared';
+import type { AgentJob, RunContext, RunEvent, RunFinish } from '@agentic-pm/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ApiClient } from './api-client.js';
-import { placeholderExecutor } from './executor.js';
+import type { Executor } from './executor.js';
 import { type RunDeps, runJob } from './run-job.js';
 import { createRemote } from './test/git-fixture.js';
 
 const TASK = '01900000-0000-7000-8000-00000000000a';
+const RUN_ID = '01900000-0000-7000-8000-0000000000aa';
 const JOB: AgentJob = {
   taskId: TASK,
   projectId: '01900000-0000-7000-8000-00000000000b',
@@ -21,16 +23,59 @@ const JOB: AgentJob = {
   rework: false,
   feedback: '',
 };
+const CTX: RunContext = {
+  runId: RUN_ID,
+  profile: {
+    role: 'analyst',
+    name: 'Analyst',
+    model: 'sonnet',
+    systemPrompt: '',
+    allowedTools: [],
+    maxTurns: 5,
+  },
+  task: {
+    id: TASK,
+    title: 't',
+    description: '',
+    skill: 'req-clarify',
+    phase: 'P0',
+    projectName: 'p',
+    inputRefs: [],
+    dueDate: null,
+  },
+  rework: false,
+  attempt: 1,
+  feedback: '',
+};
+
+/** Executor giả: agent tạo 1 commit rồi báo thành công. */
+const committing: Executor = (ctx) => {
+  writeFileSync(join(ctx.dir, 'out.md'), 'x');
+  execFileSync('git', ['add', 'out.md'], { cwd: ctx.dir });
+  execFileSync('git', ['commit', '-qm', 'docs: out'], { cwd: ctx.dir });
+  ctx.sink.push('text', 'token ghs_t không được lộ');
+  return Promise.resolve({ status: 'success', usage: { tokensIn: 7, tokensOut: 3 }, costUsd: 0.5 });
+};
 
 const cleanups: Array<() => void> = [];
 afterEach(() => cleanups.splice(0).forEach((f) => f()));
 
-function harness(opts: { startStatus?: number; accessFails?: boolean } = {}) {
+function harness(
+  opts: {
+    startStatus?: number;
+    accessFails?: boolean;
+    openFails?: boolean;
+    finishFails?: boolean;
+    cancelFromApi?: boolean;
+  } = {},
+) {
   const remote = createRemote();
   const root = mkdtempSync(join(tmpdir(), 'apm-runs-'));
   cleanups.push(remote.cleanup, () => rmSync(root, { recursive: true, force: true }));
   const transitions: Array<Record<string, unknown>> = [];
   const runs: Array<string | null> = [];
+  const events: RunEvent[] = [];
+  const finishes: RunFinish[] = [];
   const api: ApiClient = {
     transition: (_id, body) => {
       transitions.push(body);
@@ -46,72 +91,140 @@ function harness(opts: { startStatus?: number; accessFails?: boolean } = {}) {
             expiresAt: '2026-12-27T09:00:00.000Z',
             branch: `agent/${TASK}`,
           }),
+    openRun: () => (opts.openFails ? Promise.reject(new Error('runs 409')) : Promise.resolve(CTX)),
+    postEvents: (_id, ev) => {
+      events.push(...ev);
+      return Promise.resolve({ cancelRequested: opts.cancelFromApi ?? false });
+    },
+    finishRun: (_id, body) => {
+      finishes.push(body);
+      return opts.finishFails ? Promise.reject(new Error('finish 500')) : Promise.resolve();
+    },
   };
   const logs: string[] = [];
+  const watchers = new Map<string, () => void>();
   const deps: RunDeps = {
     api,
     workspacesDir: root,
     heartbeat: { setRun: (t) => void runs.push(t) },
-    executor: placeholderExecutor,
+    executor: committing,
     log: (m) => void logs.push(m),
+    cancels: {
+      watch: (runId, cb) => {
+        watchers.set(runId, cb);
+        return () => watchers.delete(runId);
+      },
+    },
+    flushMs: 20,
   };
-  return { remote, root, transitions, runs, deps, logs };
+  return { remote, root, transitions, runs, events, finishes, deps, logs, watchers };
 }
 
-describe('runJob: một job từ đầu đến cuối', () => {
-  it('DoD: start → clone → branch agent/<task> → push → complete; workspace đã dọn', async () => {
+const texts = (ev: RunEvent[]) => ev.map((e) => e.text).join('\n');
+
+describe('runJob (RUN-03): start → mở run → clone → Claude → push → đóng run → complete', () => {
+  it('DoD: thành công → branch có commit của agent, log đã gửi, run đóng với token/cost, task complete', async () => {
     const h = harness();
     await runJob(JOB, 'job-1', h.deps);
     expect(h.transitions).toEqual([{ event: 'start' }, { event: 'complete' }]);
     expect(h.remote.branches()).toContain(`agent/${TASK}`);
+    expect(h.finishes).toEqual([
+      { exitStatus: 'success', tokensIn: 7, tokensOut: 3, costUsd: 0.5 },
+    ]);
+    expect(texts(h.events)).toMatch(/clone/);
+    expect(texts(h.events)).toContain('token *** không được lộ');
+    expect(h.events.map((e) => e.seq)).toEqual(h.events.map((_, i) => i));
     expect(readdirSync(h.root)).toEqual([]);
     expect(h.runs).toEqual([TASK, null]);
+    expect(h.watchers.size).toBe(0);
   });
 
-  it('start bị từ chối (task đã đổi trạng thái) → bỏ job, không clone', async () => {
+  it('start bị từ chối → bỏ job, không mở run', async () => {
     const h = harness({ startStatus: 409 });
     await runJob(JOB, 'job-2', h.deps);
     expect(h.transitions).toEqual([{ event: 'start' }]);
-    expect(h.remote.branches()).toEqual(['main']);
+    expect(h.finishes).toEqual([]);
     expect(h.logs.join('\n')).toMatch(/bỏ job/);
   });
 
-  it('lỗi giữa chừng → fail(failed), vẫn dọn workspace và heartbeat', async () => {
-    const h = harness({ accessFails: true });
+  it('không mở được run → fail(failed), không clone', async () => {
+    const h = harness({ openFails: true });
     await runJob(JOB, 'job-3', h.deps);
-    expect(h.transitions).toEqual([{ event: 'start' }, { event: 'fail', reason: 'failed' }]);
-    expect(existsSync(join(h.root, 'job-3'))).toBe(false);
-    expect(h.runs).toEqual([TASK, null]);
-    expect(h.logs.join('\n')).toMatch(/Dự án chưa có repo/);
-  });
-
-  it('executor báo fail → gửi đúng lý do', async () => {
-    const h = harness();
-    await runJob(JOB, 'job-4', {
-      ...h.deps,
-      executor: () => Promise.resolve({ outcome: 'fail', reason: 'timeout' }),
-    });
-    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'timeout' });
-  });
-});
-
-describe('runJob: nhánh lỗi khác', () => {
-  it('workspace trùng (job chạy chồng) → fail(failed), không xoá thư mục của job kia', async () => {
-    const h = harness();
-    mkdirSync(join(h.root, 'job-5'));
-    await runJob(JOB, 'job-5', h.deps);
-    expect(existsSync(join(h.root, 'job-5'))).toBe(true);
     expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
+    expect(h.remote.branches()).toEqual(['main']);
+    expect(h.logs.join('\n')).toMatch(/runs 409/);
+  });
+
+  it('lỗi giữa chừng (repo-access) → log lỗi, đóng run failed, fail(failed), dọn workspace', async () => {
+    const h = harness({ accessFails: true });
+    await runJob(JOB, 'job-4', h.deps);
+    expect(h.finishes[0]).toMatchObject({ exitStatus: 'failed', tokensIn: 0, tokensOut: 0 });
+    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
+    expect(h.events.some((e) => e.kind === 'error' && e.text.includes('Dự án chưa có repo'))).toBe(
+      true,
+    );
+    expect(existsSync(join(h.root, 'job-4'))).toBe(false);
     expect(h.runs).toEqual([TASK, null]);
   });
 
-  it('executor ném giá trị không phải Error → vẫn ghi log và fail', async () => {
+  it('Claude timeout → đóng run timeout, fail(timeout), không push', async () => {
+    const h = harness();
+    await runJob(JOB, 'job-5', {
+      ...h.deps,
+      executor: () =>
+        Promise.resolve({ status: 'timeout', usage: { tokensIn: 1, tokensOut: 1 }, costUsd: null }),
+    });
+    expect(h.finishes[0]?.exitStatus).toBe('timeout');
+    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'timeout' });
+    expect(h.remote.branches()).toEqual(['main']);
+  });
+
+  it('PM cancel qua Redis → executor nhận tín hiệu → cancelled', async () => {
     const h = harness();
     await runJob(JOB, 'job-6', {
       ...h.deps,
-      executor: () => Promise.reject('hỏng'),
+      executor: (ctx) =>
+        new Promise((resolve) => {
+          ctx.onCancel(() =>
+            resolve({ status: 'cancelled', usage: { tokensIn: 0, tokensOut: 0 }, costUsd: null }),
+          );
+          setTimeout(() => h.watchers.get(RUN_ID)?.(), 30);
+        }),
     });
+    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'cancelled' });
+  });
+
+  it('cancel qua phản hồi của API (dự phòng khi lỡ pub/sub); đăng ký sau vẫn nhận ngay', async () => {
+    const h = harness({ cancelFromApi: true });
+    await runJob(JOB, 'job-7', {
+      ...h.deps,
+      cancels: undefined,
+      executor: async (ctx) => {
+        ctx.sink.push('text', 'bắt đầu');
+        await new Promise((r) => setTimeout(r, 100));
+        return new Promise((resolve) =>
+          ctx.onCancel(() =>
+            resolve({ status: 'cancelled', usage: { tokensIn: 0, tokensOut: 0 }, costUsd: null }),
+          ),
+        );
+      },
+    });
+    expect(h.finishes[0]?.exitStatus).toBe('cancelled');
+  });
+
+  it('workspace trùng → failed, không xoá thư mục của job kia', async () => {
+    const h = harness();
+    mkdirSync(join(h.root, 'job-8'));
+    await runJob(JOB, 'job-8', h.deps);
+    expect(existsSync(join(h.root, 'job-8'))).toBe(true);
     expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
-    expect(h.logs.join('\n')).toMatch(/hỏng/);
+  });
+
+  it('không đóng được run → vẫn báo transition, ghi log; lỗi không phải Error', async () => {
+    const h = harness({ finishFails: true });
+    await runJob(JOB, 'job-9', { ...h.deps, executor: () => Promise.reject('hỏng') });
+    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
+    expect(h.logs.join('\n')).toMatch(/finish 500/);
+    expect(texts(h.events)).toContain('hỏng');
   });
 });

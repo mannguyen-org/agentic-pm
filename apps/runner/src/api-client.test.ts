@@ -97,4 +97,65 @@ describe('api-client', () => {
       globalThis.fetch = orig;
     }
   });
+
+  it('RUN-03: openRun kiểm ngữ cảnh, postEvents trả cancelRequested, finishRun', async () => {
+    const ctx = {
+      runId: '01900000-0000-7000-8000-0000000000aa',
+      profile: {
+        role: 'analyst',
+        name: 'A',
+        model: 'm',
+        systemPrompt: '',
+        allowedTools: [],
+        maxTurns: 5,
+      },
+      task: {
+        id: TASK,
+        title: 't',
+        description: '',
+        skill: 's',
+        phase: 'P0',
+        projectName: 'p',
+        inputRefs: [],
+        dueDate: null,
+      },
+      rework: false,
+      attempt: 1,
+      feedback: '',
+    };
+    const open = fakeFetch(201, ctx);
+    await expect(
+      createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: open.fn }).openRun(TASK),
+    ).resolves.toEqual(ctx);
+    expect(open.calls[0]?.url).toBe(`http://api/tasks/${TASK}/runs`);
+
+    const bad = fakeFetch(409, { error: { message: 'Task chưa chạy' } });
+    await expect(
+      createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: bad.fn }).openRun(TASK),
+    ).rejects.toThrow(/runs 409: Task chưa chạy/);
+
+    const ev = fakeFetch(200, { accepted: 1, cancelRequested: true });
+    const api = createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: ev.fn });
+    const events = [{ seq: 0, at: '2026-12-15T10:00:00.000Z', kind: 'text' as const, text: 'x' }];
+    await expect(api.postEvents(ctx.runId, events)).resolves.toEqual({ cancelRequested: true });
+    expect(ev.calls[0]?.url).toBe(`http://api/runs/${ctx.runId}/events`);
+    expect(JSON.parse(String(ev.calls[0]?.init?.body))).toEqual({ events });
+
+    const fin = fakeFetch(200, {});
+    const api2 = createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: fin.fn });
+    await api2.finishRun(ctx.runId, {
+      exitStatus: 'success',
+      tokensIn: 1,
+      tokensOut: 2,
+      costUsd: null,
+    });
+    expect(fin.calls[0]?.url).toBe(`http://api/runs/${ctx.runId}/finish`);
+
+    const err = fakeFetch(500, {});
+    const api3 = createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: err.fn });
+    await expect(api3.postEvents(ctx.runId, events)).rejects.toThrow(/events 500/);
+    await expect(
+      api3.finishRun(ctx.runId, { exitStatus: 'failed', tokensIn: 0, tokensOut: 0, costUsd: null }),
+    ).rejects.toThrow(/finish 500/);
+  });
 });
