@@ -76,13 +76,13 @@ Nếu đã tạo resource `pm-runner` (Docker Compose) trên Coolify: **không d
 | Giá trị | Lấy ở đâu |
 |---|---|
 | Service token role `runner` | `POST /auth/service-tokens` `{"name":"runner-vps","role":"runner"}` (API-02). Token chỉ hiện một lần |
-| Tên ổn định của `pm-api` | Container **app** của Coolify tên `<UUID>-<thời điểm deploy>`, đổi sau mỗi deploy, nên gateway không dùng UUID được. Coolify → pm-api → Configuration → Advanced → **Custom Container Name** = `pm-api`, Save, Redeploy. Dùng `API_UPSTREAM=pm-api:3001`. (Database như Redis thì tên = UUID, dùng thẳng) |
+| Tên ổn định của `pm-api` | Container **app** của Coolify mặc định tên `<UUID>-<thời điểm deploy>`, đổi sau mỗi deploy, nên gateway không tìm được. Coolify → pm-api → Configuration → Advanced: bật tên container ổn định (Consistent Container Names / Custom Container Name), Save, Redeploy. Kiểm bằng lệnh alias bên dưới: container production phải có alias đúng bằng UUID (đã gặp 16/12), preview là `<UUID>-pr-N`. Dùng `API_UPSTREAM=<UUID pm-api>:3001`. Database (Redis) thì tên luôn = UUID |
 | UUID và mật khẩu Redis `agentic-pm-redis` | Coolify → trang database: URL và tab Configuration |
 | UUID Postgres production | Như trên (chỉ để verify kiểm runner **không** tới được) |
 | Token Claude | `claude setup-token` (RUN-03) |
 | Domain S3 public | Domain `s3-pm…` của Garage (API-03) |
 
-Kiểm nhanh tên nội bộ: `docker ps --format '{{.Names}}' | grep <UUID>`. Kiểm alias `pm-api` chỉ có ở container production (không có ở preview `-pr-N`): `docker inspect <container> --format '{{json .NetworkSettings.Networks.coolify.Aliases}}'`.
+Kiểm nhanh tên nội bộ: `docker ps --format '{{.Names}}' | grep <UUID>`. Kiểm alias của các container pm-api (production phải có alias = UUID, preview `-pr-N` thì không): `docker inspect <container> --format '{{json .NetworkSettings.Networks.coolify.Aliases}}'`.
 
 ### 2. Lấy mã nguồn
 ```bash
@@ -114,7 +114,7 @@ Lần này script: kiểm `runner.env` → cài `agentic-pm-runner.service` (t�
 | `không thấy mạng docker 'coolify'` | Coolify chưa chạy hoặc khác tên mạng; báo Claude |
 | `FAIL … ở các mạng` hoặc `nối thẳng được …` | Stack đã tự dừng. Không chạy lại; gửi output cho Claude (đã không có secret) |
 | `FAIL qua proxy tới …` | DNS/firewall outbound của VPS (INF-01) |
-| `FAIL không gọi được API qua gateway` | `API_UPSTREAM` không resolve được: chưa đặt Custom Container Name cho pm-api (bước 1), hoặc chưa redeploy pm-api sau khi đặt |
+| `FAIL không gọi được API qua gateway` | `API_UPSTREAM` không resolve được: pm-api chưa có tên ổn định (bước 1), hoặc chưa redeploy pm-api sau khi đặt |
 | `FAIL` Redis | Sai `REDIS_UPSTREAM` hoặc mật khẩu trong `RUNNER_REDIS_URL` |
 
 ### 6. Chạy thử một task thật
