@@ -103,6 +103,8 @@ describe.skipIf(!url)('runner + BullMQ + Claude giả (RUN-02, RUN-03, RUN-04)',
         runnerId: 'test-runner',
         concurrency: 2,
         claude: { bin: FAKE, auth: { kind: 'oauth', value: 'tok' } },
+        disk: { warnPct: 99, refusePct: 100 },
+        proxy: null,
       },
       { api, flushMs: 50 },
     );
