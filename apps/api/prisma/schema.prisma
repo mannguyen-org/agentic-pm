@@ -424,11 +424,19 @@ model AuditLog {
   entity    String
   entityId  String?  @map("entity_id")
   payload   Json     @default("{}")
+  /// API-07: dự án liên quan (DB tự điền theo entity nếu bỏ trống). Không khoá ngoại: audit
+  /// phải còn sau khi dự án bị xoá.
+  projectId String?  @map("project_id") @db.Uuid
+  /// IP client (CF-Connecting-IP, ADR-003) và X-Request-Id của request đã ghi dòng này.
+  ip        String?
+  requestId String?  @map("request_id")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([entity, entityId])
   @@index([actor])
   @@index([createdAt])
+  @@index([projectId, createdAt])
+  @@index([requestId])
   @@map("audit_log")
 }
 

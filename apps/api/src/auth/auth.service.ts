@@ -23,6 +23,7 @@ import type { Principal, ServiceRole } from './policy.js';
 import { normalizeEmail } from './pm-user.js';
 import { evaluateRefresh } from './refresh.js';
 import { verifyTotp } from './totp.js';
+import { actorOf, recordAudit } from '../common/audit.js';
 
 export const WRONG_CREDENTIALS = 'Email, mật khẩu hoặc mã 2FA không đúng';
 /** Phiên đăng nhập tuyệt đối 12 giờ (lựa chọn 3a). */
@@ -57,6 +58,11 @@ export class AuthService {
     return this.prisma.client;
   }
 
+  /** API-07: người/dịch vụ đã đăng nhập gọi route không đủ quyền → để lại dấu vết. */
+  async recordForbidden(principal: Principal, method: string, path: string): Promise<void> {
+    await this.audit(actorOf(principal), 'auth.forbidden', 'route', null, { method, path });
+  }
+
   private async audit(
     actor: string,
     action: string,
@@ -64,7 +70,7 @@ export class AuthService {
     entityId: string | null,
     payload: Prisma.InputJsonObject,
   ): Promise<void> {
-    await this.db().auditLog.create({ data: { actor, action, entity, entityId, payload } });
+    await recordAudit(this.db(), { actor, action, entity, entityId, payload });
   }
 
   async login(

@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule, type AppOverrides } from './app.module.js';
+import { auditContextMiddleware } from './audit/context.js';
 import type { AppConfig } from './config/config.js';
 import { API_VERSION } from './version.js';
 
@@ -24,6 +25,8 @@ export async function createApp(
   app.disable('x-powered-by');
   // Sau Traefik (mạng Docker nội bộ): tin X-Forwarded-For từ dải mạng riêng.
   app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+  // API-07: mọi dòng audit trong request tự mang IP client + requestId.
+  app.use(auditContextMiddleware);
   app.use(cookieParser());
   app.use(helmet());
   app.enableCors({

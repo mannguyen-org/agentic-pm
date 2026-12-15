@@ -31,7 +31,10 @@ export class AuthGuard implements CanActivate {
 
     const decision = authorize(principal, roles ? { roles } : {}, req.method);
     if (decision === 'unauthenticated') throw new UnauthorizedException('Cần đăng nhập');
-    if (decision === 'forbidden') throw new ForbiddenException('Không đủ quyền');
+    if (decision === 'forbidden') {
+      if (principal) await this.auth.recordForbidden(principal, req.method, req.originalUrl);
+      throw new ForbiddenException('Không đủ quyền');
+    }
     if (principal) req.principal = principal;
     return true;
   }
