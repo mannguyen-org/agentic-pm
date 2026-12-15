@@ -74,7 +74,27 @@ describe('api-client', () => {
     await expect(garbage.repoAccess(TASK)).rejects.toThrow();
   });
 
-  it('mặc định dùng fetch toàn cục', () => {
-    expect(() => createApiClient({ apiUrl: 'http://api', token: 'tok' })).not.toThrow();
+  it('lỗi không có JSON → thông điệp lấy statusText', async () => {
+    const api = createApiClient({
+      apiUrl: 'http://api',
+      token: 'tok',
+      fetch: () =>
+        Promise.resolve(new Response('bad gateway', { status: 502, statusText: 'Bad Gateway' })),
+    });
+    await expect(api.repoAccess(TASK)).rejects.toThrow('repo-access 502: Bad Gateway');
+  });
+
+  it('mặc định dùng fetch toàn cục', async () => {
+    const orig = globalThis.fetch;
+    globalThis.fetch = () => Promise.resolve(new Response(null, { status: 204 }));
+    try {
+      const api = createApiClient({ apiUrl: 'http://api', token: 'tok' });
+      await expect(api.transition(TASK, { event: 'start' })).resolves.toEqual({
+        ok: true,
+        status: 204,
+      });
+    } finally {
+      globalThis.fetch = orig;
+    }
   });
 });

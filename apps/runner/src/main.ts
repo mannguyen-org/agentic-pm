@@ -1,10 +1,57 @@
-import { TASK_STATES } from '@agentic-pm/shared';
+import { type AgentJob, agentJobSchema, QUEUE_NAME } from '@agentic-pm/shared';
+import { Worker } from 'bullmq';
+import { Redis } from 'ioredis';
+import { type ApiClient, createApiClient } from './api-client.js';
+import { loadRunnerConfig, type RunnerConfig } from './config.js';
+import { type Executor, placeholderExecutor } from './executor.js';
+import { createHeartbeat } from './heartbeat.js';
+import { runJob } from './run-job.js';
 
-/** Khung runner (INF-02). Worker BullMQ làm ở RUN-02. */
-export function describeRunner(): string {
-  return `agentic-pm runner skeleton (${TASK_STATES.length} task states)`;
+export interface RunnerOverrides {
+  api?: ApiClient;
+  executor?: Executor;
 }
 
+/** Khởi động worker BullMQ + heartbeat. Trả hàm đóng gọn (SIGTERM). */
+export async function startRunner(
+  cfg: RunnerConfig,
+  overrides: RunnerOverrides = {},
+): Promise<{ close(): Promise<void> }> {
+  const log = (msg: string) => console.log(`[runner ${cfg.runnerId}] ${msg}`);
+  const api = overrides.api ?? createApiClient({ apiUrl: cfg.apiUrl, token: cfg.runnerToken });
+  const redis = new Redis(cfg.redisUrl, { maxRetriesPerRequest: null });
+  const heartbeat = createHeartbeat({ redis, prefix: cfg.queuePrefix, runnerId: cfg.runnerId });
+  await heartbeat.start();
+
+  const worker = new Worker<AgentJob>(
+    QUEUE_NAME,
+    (job) =>
+      runJob(agentJobSchema.parse(job.data), job.id ?? job.name, {
+        api,
+        workspacesDir: cfg.workspacesDir,
+        heartbeat,
+        executor: overrides.executor ?? placeholderExecutor,
+        log,
+      }),
+    { connection: redis, prefix: cfg.queuePrefix, concurrency: cfg.concurrency },
+  );
+  worker.on('failed', (job, err) => log(`job ${job?.id ?? '?'} lỗi: ${err.message}`));
+  log(`sẵn sàng: queue ${cfg.queuePrefix}:${QUEUE_NAME}, concurrency ${cfg.concurrency}`);
+
+  return {
+    async close() {
+      await worker.close();
+      await heartbeat.stop();
+      redis.disconnect();
+    },
+  };
+}
+
+/* c8 ignore start -- điểm vào tiến trình */
 if (import.meta.url === `file://${process.argv[1]}`) {
-  console.log(describeRunner());
+  const runner = await startRunner(loadRunnerConfig(process.env));
+  for (const sig of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(sig, () => void runner.close().then(() => process.exit(0)));
+  }
 }
+/* c8 ignore stop */

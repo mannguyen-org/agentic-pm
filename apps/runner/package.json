@@ -11,7 +11,8 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "smoke": "tsc -p tsconfig.build.json && node dist/smoke.js"
   },
   "dependencies": {
     "@agentic-pm/shared": "workspace:*",

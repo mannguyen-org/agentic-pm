@@ -69,4 +69,10 @@ describe('git (execFile, không qua shell)', () => {
     expect(String(err)).not.toContain('ghs_leak');
     expect(String(err)).toContain('***');
   });
+
+  it('lỗi git không kèm token → GitError nguyên văn', async () => {
+    await expect(runGit(['khong-co-lenh-nay'], { cwd: workdir() })).rejects.toBeInstanceOf(
+      GitError,
+    );
+  });
 });

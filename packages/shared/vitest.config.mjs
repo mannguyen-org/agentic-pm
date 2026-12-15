@@ -15,6 +15,7 @@ export default defineConfig({
         'src/phase-tasks.ts': FULL,
         'src/review-feedback.ts': FULL,
         'src/queue.ts': FULL,
+        'src/runner.ts': FULL,
       },
     },
   },

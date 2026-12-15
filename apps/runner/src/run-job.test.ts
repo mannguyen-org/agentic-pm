@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AgentJob } from '@agentic-pm/shared';
@@ -92,5 +92,26 @@ describe('runJob: một job từ đầu đến cuối', () => {
       executor: () => Promise.resolve({ outcome: 'fail', reason: 'timeout' }),
     });
     expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'timeout' });
+  });
+});
+
+describe('runJob: nhánh lỗi khác', () => {
+  it('workspace trùng (job chạy chồng) → fail(failed), không xoá thư mục của job kia', async () => {
+    const h = harness();
+    mkdirSync(join(h.root, 'job-5'));
+    await runJob(JOB, 'job-5', h.deps);
+    expect(existsSync(join(h.root, 'job-5'))).toBe(true);
+    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
+    expect(h.runs).toEqual([TASK, null]);
+  });
+
+  it('executor ném giá trị không phải Error → vẫn ghi log và fail', async () => {
+    const h = harness();
+    await runJob(JOB, 'job-6', {
+      ...h.deps,
+      executor: () => Promise.reject('hỏng'),
+    });
+    expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
+    expect(h.logs.join('\n')).toMatch(/hỏng/);
   });
 });

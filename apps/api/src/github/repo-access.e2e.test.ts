@@ -87,7 +87,9 @@ describe.skipIf(!url)('RUN-02 · POST /tasks/:id/repo-access', () => {
   });
 
   it('DoD: task đang chạy → token đúng 1 repo, quyền contents + pull_requests, branch agent/<task>', async () => {
-    const { projectId, taskId } = await setup('https://github.com/mannguyen-org/agentic-pm-sandbox');
+    const { projectId, taskId } = await setup(
+      'https://github.com/mannguyen-org/agentic-pm-sandbox',
+    );
     const res = await access(taskId).expect(200);
     expect(res.body).toEqual({
       cloneUrl: 'https://github.com/mannguyen-org/agentic-pm-sandbox.git',
