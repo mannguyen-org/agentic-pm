@@ -21,7 +21,7 @@ Lựa chọn PM duyệt 15/12:
 | 5. Claude | `claude -p --output-format stream-json --verbose --max-turns N --model M --allowedTools …`. Profile không khai báo tool thì dùng bộ mặc định: đọc/ghi file và git cục bộ, không push |
 | 6. Log | Mỗi dòng stream-json thành event gọn (`init`, `text`, `tool_use`, `tool_result`, `result`, `error`, `info`), mỗi event tối đa 8 KB. Runner gửi theo lô mỗi 0,5 giây (≤ 500 event/lô). API bỏ trùng theo `seq`. API lỗi thì runner giữ lại gửi sau |
 | 7. Dừng | Quá timeout (45 phút, P3 90 phút) → `timeout`. Vượt token (`min(budget lần chạy, còn lại của dự án)`, không tính cache read) → `budget_exceeded`. PM huỷ → `cancelled`. Dừng bằng SIGTERM, sau 10 giây SIGKILL |
-| 8. Kết thúc | Thành công: runner push branch, `POST /runs/:id/finish` (token, chi phí), rồi `complete`. Lỗi: `finish` với trạng thái lỗi, rồi `fail(reason)`. Workspace luôn bị xoá |
+| 8. Kết thúc | Thành công: runner push branch, `POST /runs/:id/finish` (token, chi phí), rồi `complete` (từ RUN-04: `POST /runs/:id/complete`, xem `RUN-04-run-result.md`). Lỗi: `finish` với trạng thái lỗi, rồi `fail(reason)`. Workspace luôn bị xoá |
 
 **Hết hạn mức subscription:** Claude trả `Claude AI usage limit reached…` (hoặc lỗi 429). Runner ghi log "Hết hạn mức subscription Claude" và báo `fail(failed)`. Queue retry sau 10 phút, hết lượt thì block.
 
