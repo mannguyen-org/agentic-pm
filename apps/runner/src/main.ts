@@ -4,8 +4,10 @@ import { Redis } from 'ioredis';
 import { type ApiClient, createApiClient } from './api-client.js';
 import { loadRunnerConfig, type RunnerConfig } from './config.js';
 import { createCancelWatcher } from './cancel.js';
+import { cleanWorkspaces, diskUsage } from './disk.js';
 import { claudeExecutor, type Executor } from './executor.js';
 import { createHeartbeat } from './heartbeat.js';
+import { proxiedFetch } from './proxy.js';
 import { runJob } from './run-job.js';
 
 export interface RunnerOverrides {
@@ -21,7 +23,18 @@ export async function startRunner(
   overrides: RunnerOverrides = {},
 ): Promise<{ close(): Promise<void> }> {
   const log = (msg: string) => console.log(`[runner ${cfg.runnerId}] ${msg}`);
-  const api = overrides.api ?? createApiClient({ apiUrl: cfg.apiUrl, token: cfg.runnerToken });
+  // RUN-05: workspace sót lại từ lần chết trước là rác (1 replica dùng thư mục này).
+  const stale = await cleanWorkspaces(cfg.workspacesDir);
+  if (stale.length) log(`đã dọn ${stale.length} workspace sót lại`);
+  const api =
+    overrides.api ??
+    createApiClient({
+      apiUrl: cfg.apiUrl,
+      token: cfg.runnerToken,
+      ...(cfg.proxy
+        ? { fetch: proxiedFetch({ proxy: cfg.proxy, noProxy: process.env['NO_PROXY'] }) }
+        : {}),
+    });
   const redis = new Redis(cfg.redisUrl, { maxRetriesPerRequest: null });
   const heartbeat = createHeartbeat({ redis, prefix: cfg.queuePrefix, runnerId: cfg.runnerId });
   await heartbeat.start();
@@ -45,6 +58,8 @@ export async function startRunner(
         cancels,
         secrets: [cfg.claude.auth.value, cfg.runnerToken],
         flushMs: overrides.flushMs,
+        disk: () => diskUsage(cfg.workspacesDir),
+        diskLimits: cfg.disk,
       }),
     { connection: redis, prefix: cfg.queuePrefix, concurrency: cfg.concurrency },
   );

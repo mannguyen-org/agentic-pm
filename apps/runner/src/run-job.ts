@@ -3,6 +3,7 @@ import type { AgentJob, RunContext, RunResult } from '@agentic-pm/shared';
 import type { ApiClient } from './api-client.js';
 import type { CancelWatcher } from './cancel.js';
 import { createEventSink } from './event-sink.js';
+import { type DiskLimits, type DiskUsage, diskVerdict } from './disk.js';
 import type { Executor, RunOutcome } from './executor.js';
 import { prepareRepo, pushBranch } from './git.js';
 import { collectResult } from './result.js';
@@ -19,6 +20,9 @@ export interface RunDeps {
   /** Secret cần che trong log (khoá Claude, token runner). */
   secrets?: string[] | undefined;
   flushMs?: number | undefined;
+  /** RUN-05 (4a): đo đĩa /workspaces trước mỗi job; không có thì bỏ qua. */
+  disk?: (() => Promise<DiskUsage>) | undefined;
+  diskLimits?: DiskLimits | undefined;
 }
 
 const errText = (e: unknown) => String(e instanceof Error ? e.message : e);
@@ -80,6 +84,21 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
     costUsd: null,
   };
   try {
+    if (deps.disk) {
+      const d = await deps.disk();
+      const pct = Math.round(d.usedPct);
+      const verdict = diskVerdict(d.usedPct, deps.diskLimits ?? { warnPct: 80, refusePct: 90 });
+      if (verdict === 'refuse') {
+        deps.log(`task ${job.taskId}: đĩa workspace đầy ${pct}%, từ chối job`);
+        throw new Error(
+          `Đĩa workspace đầy ${pct}% (còn ${Math.round(d.freeBytes / 1e6)} MB), không chạy job. PM cần dọn đĩa VPS`,
+        );
+      }
+      if (verdict === 'warn') {
+        sink.push('info', `Cảnh báo: Đĩa workspace đã dùng ${pct}%`);
+        deps.log(`cảnh báo: đĩa workspace ${pct}%`);
+      }
+    }
     dir = await createWorkspace(deps.workspacesDir, jobId);
     const access = await deps.api.repoAccess(job.taskId);
     sink.addSecret(access.token);

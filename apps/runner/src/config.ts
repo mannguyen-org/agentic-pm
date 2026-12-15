@@ -14,6 +14,10 @@ export interface RunnerConfig {
   /** RUN-05: 1 replica, concurrency 1. */
   concurrency: number;
   claude: { bin: string; auth: ClaudeAuth };
+  /** RUN-05 (4a): ngưỡng % đĩa /workspaces: cảnh báo, từ chối job. */
+  disk: { warnPct: number; refusePct: number };
+  /** RUN-05: proxy egress (HTTPS_PROXY); null khi chạy ngoài sandbox (dev, test). */
+  proxy: string | null;
 }
 
 /** 2c: subscription (OAuth token từ `claude setup-token`) hoặc API key, đúng một loại. */
@@ -51,6 +55,10 @@ const schema = z.object({
   CLAUDE_BIN: z.preprocess(empty, z.string().default('claude')),
   CLAUDE_CODE_OAUTH_TOKEN: z.preprocess(empty, z.string().optional()),
   ANTHROPIC_API_KEY: z.preprocess(empty, z.string().optional()),
+  DISK_WARN_PCT: z.preprocess(empty, z.coerce.number().min(1).max(99).default(80)),
+  DISK_REFUSE_PCT: z.preprocess(empty, z.coerce.number().min(1).max(100).default(90)),
+  HTTPS_PROXY: z.preprocess(empty, z.url({ protocol: /^https?$/ }).optional()),
+  https_proxy: z.preprocess(empty, z.url({ protocol: /^https?$/ }).optional()),
 });
 
 export function loadRunnerConfig(env: Record<string, string | undefined>): RunnerConfig {
@@ -71,6 +79,9 @@ export function loadRunnerConfig(env: Record<string, string | undefined>): Runne
     : e.ANTHROPIC_API_KEY
       ? { kind: 'api_key', value: e.ANTHROPIC_API_KEY }
       : null;
+  if (e.DISK_WARN_PCT >= e.DISK_REFUSE_PCT) {
+    throw new Error('Cấu hình runner không hợp lệ:\n- DISK_WARN_PCT: phải nhỏ hơn DISK_REFUSE_PCT');
+  }
   if (!auth) {
     throw new Error(
       'Cấu hình runner không hợp lệ: cần CLAUDE_CODE_OAUTH_TOKEN (subscription) hoặc ANTHROPIC_API_KEY',
@@ -85,5 +96,7 @@ export function loadRunnerConfig(env: Record<string, string | undefined>): Runne
     runnerId: e.RUNNER_ID ?? e.HOSTNAME ?? 'runner',
     concurrency: e.RUNNER_CONCURRENCY,
     claude: { bin: e.CLAUDE_BIN, auth },
+    disk: { warnPct: e.DISK_WARN_PCT, refusePct: e.DISK_REFUSE_PCT },
+    proxy: e.HTTPS_PROXY ?? e.https_proxy ?? null,
   };
 }

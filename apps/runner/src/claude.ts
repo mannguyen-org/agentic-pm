@@ -2,7 +2,24 @@ import { spawn } from 'node:child_process';
 import type { ClaudeAuth } from './config.js';
 
 /** Biến môi trường được chuyển cho Claude: chỉ những gì cần để chạy, không secret của runner. */
-const PASS_ENV = ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TZ', 'TMPDIR', 'NODE_EXTRA_CA_CERTS'];
+const PASS_ENV = [
+  'PATH',
+  'HOME',
+  'LANG',
+  'LC_ALL',
+  'TZ',
+  'TMPDIR',
+  'NODE_EXTRA_CA_CERTS',
+  // RUN-05: mọi kết nối ra ngoài đi qua proxy egress (allowlist); DB/Redis test chỉ trong sandbox.
+  'HTTPS_PROXY',
+  'HTTP_PROXY',
+  'NO_PROXY',
+  'https_proxy',
+  'http_proxy',
+  'no_proxy',
+  'TEST_DATABASE_URL',
+  'TEST_REDIS_URL',
+];
 
 export function claudeEnv(
   auth: ClaudeAuth,
