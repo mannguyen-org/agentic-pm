@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { loadRunnerConfig } from './config.js';
+
+const BASE = {
+  API_URL: 'http://pm-api:3001',
+  RUNNER_TOKEN: 'apm_svc_x',
+  REDIS_URL: 'redis://redis:6379',
+};
+
+describe('loadRunnerConfig', () => {
+  it('mặc định: /workspaces, tiền tố apm, concurrency 1, id = hostname', () => {
+    expect(loadRunnerConfig({ ...BASE, HOSTNAME: 'runner-1' })).toEqual({
+      apiUrl: 'http://pm-api:3001',
+      runnerToken: 'apm_svc_x',
+      redisUrl: 'redis://redis:6379',
+      queuePrefix: 'apm',
+      workspacesDir: '/workspaces',
+      runnerId: 'runner-1',
+      concurrency: 1,
+    });
+  });
+
+  it('ghi đè được; RUNNER_ID ưu tiên hơn hostname', () => {
+    const c = loadRunnerConfig({
+      ...BASE,
+      QUEUE_PREFIX: 'apm-staging',
+      WORKSPACES_DIR: '/tmp/ws',
+      RUNNER_ID: 'r2',
+      HOSTNAME: 'h',
+      RUNNER_CONCURRENCY: '2',
+    });
+    expect(c).toMatchObject({
+      queuePrefix: 'apm-staging',
+      workspacesDir: '/tmp/ws',
+      runnerId: 'r2',
+      concurrency: 2,
+    });
+    expect(loadRunnerConfig(BASE).runnerId).toBe('runner');
+  });
+
+  it('thiếu hoặc sai biến → lỗi nêu tên biến, không in giá trị', () => {
+    expect(() => loadRunnerConfig({ ...BASE, RUNNER_TOKEN: '' })).toThrow(/RUNNER_TOKEN/);
+    expect(() => loadRunnerConfig({ ...BASE, API_URL: 'ftp://x' })).toThrow(/API_URL/);
+    expect(() => loadRunnerConfig({ ...BASE, REDIS_URL: undefined })).toThrow(/REDIS_URL/);
+    expect(() => loadRunnerConfig({ ...BASE, WORKSPACES_DIR: 'relative' })).toThrow(
+      /WORKSPACES_DIR/,
+    );
+    try {
+      loadRunnerConfig({ ...BASE, API_URL: 'secret-value-x' });
+    } catch (e) {
+      expect(String(e)).not.toContain('secret-value-x');
+    }
+  });
+});
