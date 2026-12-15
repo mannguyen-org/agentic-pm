@@ -1,0 +1,134 @@
+# RUN-05 · Sandbox runner trên VPS dùng chung (ADR-001).
+#
+# Runner chỉ nằm trên mạng `sandbox` (internal: không có đường ra Internet). Mọi lối ra đều qua
+# sidecar:
+#   egress   (Squid)   → Internet, chỉ CONNECT :443 tới allowlist (Claude API, GitHub, npm, PyPI, S3)
+#   gateway  (HAProxy) → mạng `coolify`, chỉ 2 đích: pm-api và Redis
+# Runner không thấy Coolify, Postgres production hay app của khách. Không mount docker.sock;
+# integration test của agent dùng postgres-test / redis-test trong chính stack này.
+#
+# Deploy: resource "Docker Compose" trên Coolify (lựa chọn 1a), xem docs/runbook/RUN-05-sandbox.md.
+# Biến bắt buộc: RUNNER_TOKEN, RUNNER_REDIS_URL, API_UPSTREAM, REDIS_UPSTREAM, và đúng một trong
+# CLAUDE_CODE_OAUTH_TOKEN / ANTHROPIC_API_KEY. Sau deploy chạy verify-sandbox (runbook bước 4).
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  restart: unless-stopped
+
+services:
+  runner:
+    <<: *hardening
+    build:
+      context: ../..
+      dockerfile: apps/runner/Dockerfile
+    user: node
+    environment:
+      API_URL: http://gateway:3001
+      # redis://default:<mật khẩu>@gateway:6379 (secret, đặt trong Coolify)
+      REDIS_URL: ${RUNNER_REDIS_URL:?cần RUNNER_REDIS_URL}
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?cần RUNNER_TOKEN}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      QUEUE_PREFIX: ${QUEUE_PREFIX:-apm}
+      RUNNER_ID: ${RUNNER_ID:-runner-1}
+      RUNNER_CONCURRENCY: '1'
+      WORKSPACES_DIR: /workspaces
+      DISK_WARN_PCT: ${DISK_WARN_PCT:-80}
+      DISK_REFUSE_PCT: ${DISK_REFUSE_PCT:-90}
+      HTTPS_PROXY: http://egress:3128
+      HTTP_PROXY: http://egress:3128
+      https_proxy: http://egress:3128
+      http_proxy: http://egress:3128
+      NO_PROXY: gateway,postgres-test,redis-test,localhost,127.0.0.1
+      no_proxy: gateway,postgres-test,redis-test,localhost,127.0.0.1
+      # Dành cho integration test của agent (chỉ sống trong sandbox, không phải secret).
+      TEST_DATABASE_URL: postgresql://test:test@postgres-test:5432/test
+      TEST_REDIS_URL: redis://redis-test:6379
+      HOME: /home/node
+      TMPDIR: /tmp
+    volumes:
+      - workspaces:/workspaces
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+      # Claude Code, npm, pip ghi vào HOME
+      - /home/node:size=2g,uid=1000,gid=1000,mode=0700
+    cpus: 2
+    mem_limit: 4g
+    memswap_limit: 4g
+    pids_limit: 512
+    networks: [sandbox]
+    depends_on: [egress, gateway]
+    stop_grace_period: 30s
+
+  egress:
+    <<: *hardening
+    build: ./egress
+    environment:
+      # Thêm domain S3 public (upload artifact qua URL ký sẵn), cách nhau bởi dấu phẩy.
+      EGRESS_EXTRA: ${EGRESS_EXTRA:-}
+    tmpfs:
+      - /tmp:size=64m,uid=31,gid=31
+      - /var/cache/squid:size=16m,uid=31,gid=31
+      - /var/log/squid:size=16m,uid=31,gid=31
+      - /var/run/squid:size=1m,uid=31,gid=31
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 128
+    networks: [sandbox, egress]
+
+  gateway:
+    <<: *hardening
+    build: ./gateway
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:?cần API_UPSTREAM (tên container pm-api:cổng)}
+      REDIS_UPSTREAM: ${REDIS_UPSTREAM:?cần REDIS_UPSTREAM (tên container redis:cổng)}
+    tmpfs:
+      - /tmp:size=8m
+    cpus: 0.25
+    mem_limit: 128m
+    pids_limit: 64
+    networks: [sandbox, coolify]
+
+  postgres-test:
+    <<: *hardening
+    image: postgres:16-alpine
+    user: '70:70'
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    tmpfs:
+      - /var/lib/postgresql/data:size=1g,uid=70,gid=70,mode=0700
+      - /var/run/postgresql:size=1m,uid=70,gid=70
+      - /tmp:size=64m
+    cpus: 1
+    mem_limit: 1g
+    pids_limit: 256
+    networks: [sandbox]
+
+  redis-test:
+    <<: *hardening
+    image: redis:7-alpine
+    user: '999:1000'
+    command: ['redis-server', '--save', '', '--appendonly', 'no', '--maxmemory', '256mb']
+    tmpfs:
+      - /data:size=64m,uid=999
+    cpus: 0.5
+    mem_limit: 384m
+    pids_limit: 64
+    networks: [sandbox]
+
+networks:
+  # Không có route ra ngoài: runner chỉ nói chuyện được với các service trong stack.
+  sandbox:
+    internal: true
+  # Mạng có Internet, chỉ egress dùng.
+  egress: {}
+  # Mạng của Coolify (đã có sẵn trên VPS), chỉ gateway gắn vào.
+  coolify:
+    external: true
+
+volumes:
+  workspaces:

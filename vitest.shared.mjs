@@ -10,6 +10,7 @@ export const sharedTestConfig = {
         'src/main.ts',
         'src/smoke.ts',
         'src/smoke-claude.ts',
+        'src/verify-sandbox.ts',
         'src/test/**',
         'src/app/**',
         'src/generated/**',

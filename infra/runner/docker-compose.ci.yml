@@ -1,0 +1,27 @@
+# RUN-05 · Ghép thêm khi kiểm sandbox trong CI (hoặc máy dev), không dùng trên VPS:
+#   docker network create coolify
+#   docker compose -f infra/runner/docker-compose.yml -f infra/runner/docker-compose.ci.yml \
+#     --env-file infra/runner/ci.env up -d --build --wait
+#   docker compose ... exec -T runner node dist/verify-sandbox.js
+# fake-api, fake-redis đóng vai pm-api và Redis của Coolify trên mạng `coolify`.
+services:
+  fake-api:
+    image: node:22-alpine
+    command:
+      - node
+      - -e
+      - 'require(''http'').createServer((q,s)=>{s.writeHead(q.url===''/health''?200:404,{''content-type'':''application/json''});s.end(''{"status":"ok"}'')}).listen(3001)'
+    networks: [coolify]
+
+  fake-redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    networks: [coolify]
+
+  gateway:
+    depends_on: [fake-api, fake-redis]
+
+  runner:
+    environment:
+      # Runner không được nối thẳng tới dịch vụ trên mạng coolify (chỉ qua gateway).
+      VERIFY_FORBIDDEN: fake-api:3001,fake-redis:6379
