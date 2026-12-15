@@ -122,15 +122,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      COMPOSE: docker compose -f infra/runner/docker-compose.yml -f infra/runner/docker-compose.ci.yml --env-file infra/runner/ci.env
+      # Dùng đúng script PM chạy trên VPS (ADR-004), chỉ đổi file env và ghép thêm compose CI.
+      RUNNER_ENV_FILE: infra/runner/ci.env
+      RUNNER_COMPOSE_FILES: infra/runner/docker-compose.yml infra/runner/docker-compose.ci.yml
+      RUNNER_KEEP_ON_FAIL: '1'
+      COMPOSE: docker compose -p agentic-pm-runner -f infra/runner/docker-compose.yml -f infra/runner/docker-compose.ci.yml --env-file infra/runner/ci.env
     steps:
       - uses: actions/checkout@v5
+      - name: Shellcheck runnerctl
+        run: shellcheck infra/runner/runnerctl.sh infra/runner/egress/entrypoint.sh
+      - name: runner.env mẫu chưa điền → check-env từ chối
+        run: |
+          if RUNNER_ENV_FILE=infra/runner/runner.env.example bash infra/runner/runnerctl.sh check-env; then
+            echo "check-env phải từ chối giá trị mẫu"; exit 1
+          fi
       - name: Mạng coolify giả
         run: docker network create coolify
-      - name: Dựng stack
-        run: $COMPOSE up -d --build --wait --wait-timeout 180
-      - name: Kiểm cách ly từ trong runner
-        run: $COMPOSE exec -T runner node dist/verify-sandbox.js
+      - name: Deploy + kiểm cách ly (host + trong runner)
+        run: bash infra/runner/runnerctl.sh deploy
       - name: Allowlist sai (wildcard) → egress không khởi động
         run: |
           if $COMPOSE run --rm --no-deps -e EGRESS_EXTRA=.github.com egress; then
