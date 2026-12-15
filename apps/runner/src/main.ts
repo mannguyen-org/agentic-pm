@@ -1,15 +1,18 @@
-import { type AgentJob, agentJobSchema, QUEUE_NAME } from '@agentic-pm/shared';
+import { type AgentJob, agentJobSchema, QUEUE_NAME, runChannels } from '@agentic-pm/shared';
 import { Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { type ApiClient, createApiClient } from './api-client.js';
 import { loadRunnerConfig, type RunnerConfig } from './config.js';
-import { type Executor, placeholderExecutor } from './executor.js';
+import { createCancelWatcher } from './cancel.js';
+import { claudeExecutor, type Executor } from './executor.js';
 import { createHeartbeat } from './heartbeat.js';
 import { runJob } from './run-job.js';
 
 export interface RunnerOverrides {
   api?: ApiClient;
   executor?: Executor;
+  /** Chu kỳ gửi log (mặc định 500 ms). */
+  flushMs?: number | undefined;
 }
 
 /** Khởi động worker BullMQ + heartbeat. Trả hàm đóng gọn (SIGTERM). */
@@ -22,6 +25,13 @@ export async function startRunner(
   const redis = new Redis(cfg.redisUrl, { maxRetriesPerRequest: null });
   const heartbeat = createHeartbeat({ redis, prefix: cfg.queuePrefix, runnerId: cfg.runnerId });
   await heartbeat.start();
+  const cancels = await createCancelWatcher({
+    redisUrl: cfg.redisUrl,
+    channel: runChannels(cfg.queuePrefix).cancel,
+    log,
+  });
+  const executor =
+    overrides.executor ?? claudeExecutor({ bin: cfg.claude.bin, auth: cfg.claude.auth });
 
   const worker = new Worker<AgentJob>(
     QUEUE_NAME,
@@ -30,18 +40,24 @@ export async function startRunner(
         api,
         workspacesDir: cfg.workspacesDir,
         heartbeat,
-        executor: overrides.executor ?? placeholderExecutor,
+        executor,
         log,
+        cancels,
+        secrets: [cfg.claude.auth.value, cfg.runnerToken],
+        flushMs: overrides.flushMs,
       }),
     { connection: redis, prefix: cfg.queuePrefix, concurrency: cfg.concurrency },
   );
   worker.on('failed', (job, err) => log(`job ${job?.id ?? '?'} lỗi: ${err.message}`));
-  log(`sẵn sàng: queue ${cfg.queuePrefix}:${QUEUE_NAME}, concurrency ${cfg.concurrency}`);
+  log(
+    `sẵn sàng: queue ${cfg.queuePrefix}:${QUEUE_NAME}, concurrency ${cfg.concurrency}, Claude ${cfg.claude.auth.kind}`,
+  );
 
   return {
     async close() {
       await worker.close();
       await heartbeat.stop();
+      await cancels.close();
       redis.disconnect();
     },
   };

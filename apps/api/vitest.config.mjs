@@ -23,6 +23,7 @@ export default defineConfig({
             'src/audit/**': FULL_EXCEPT_BRANCHES,
             'src/queue/**': FULL_EXCEPT_BRANCHES,
             'src/github/**': FULL_EXCEPT_BRANCHES,
+            'src/runs/**': FULL_EXCEPT_BRANCHES,
             'src/common/audit.ts': FULL_EXCEPT_BRANCHES,
           }
         : {},

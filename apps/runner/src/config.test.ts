@@ -23,7 +23,7 @@ describe('loadRunnerConfig', () => {
   });
 
   it('2c: xác thực Claude bằng đúng một trong OAuth token (subscription) hoặc API key', () => {
-    const { CLAUDE_CODE_OAUTH_TOKEN: _o, ...noAuth } = BASE;
+    const noAuth = { ...BASE, CLAUDE_CODE_OAUTH_TOKEN: undefined };
     expect(
       loadRunnerConfig({ ...noAuth, ANTHROPIC_API_KEY: 'sk-1', CLAUDE_BIN: '/opt/claude' }).claude,
     ).toEqual({

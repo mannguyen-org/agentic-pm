@@ -112,6 +112,12 @@ describe('parseStreamLine: stream-json của Claude Code → event gọn (RUN-03
     expect(parseStreamLine(line({ type: 'user', message: { content: 'x' } }))).toEqual({
       events: [],
     });
+    expect(parseStreamLine(line({ type: 'user' }))).toEqual({ events: [] });
+    expect(
+      parseStreamLine(
+        line({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Glob' }] } }),
+      ).events,
+    ).toEqual([{ kind: 'tool_use', text: 'Glob: {}' }]);
   });
 
   it('result thành công: cost, số lượt', () => {

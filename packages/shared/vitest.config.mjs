@@ -16,6 +16,8 @@ export default defineConfig({
         'src/review-feedback.ts': FULL,
         'src/queue.ts': FULL,
         'src/runner.ts': FULL,
+        'src/prompt.ts': FULL,
+        'src/run-events.ts': FULL,
       },
     },
   },

@@ -1,4 +1,11 @@
-import { type RepoAccess, repoAccessSchema } from '@agentic-pm/shared';
+import {
+  type RepoAccess,
+  repoAccessSchema,
+  type RunContext,
+  runContextSchema,
+  type RunEvent,
+  type RunFinish,
+} from '@agentic-pm/shared';
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -9,6 +16,10 @@ export interface ApiClient {
     body: Record<string, unknown>,
   ): Promise<{ ok: boolean; status: number }>;
   repoAccess(taskId: string): Promise<RepoAccess>;
+  /** RUN-03: mở run, nhận ngữ cảnh dựng prompt. */
+  openRun(taskId: string): Promise<RunContext>;
+  postEvents(runId: string, events: RunEvent[]): Promise<{ cancelRequested: boolean }>;
+  finishRun(runId: string, body: RunFinish): Promise<void>;
 }
 
 export class ApiError extends Error {
@@ -34,6 +45,16 @@ export function createApiClient(o: {
       headers: { authorization: `Bearer ${o.token}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
+  /** POST, lỗi HTTP → ApiError có thông điệp từ API (không chứa token). */
+  const call = async (label: string, path: string, body: unknown): Promise<unknown> => {
+    const res = await post(path, body);
+    const json: unknown = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = (json as { error?: { message?: string } }).error?.message ?? res.statusText;
+      throw new ApiError(`${label} ${res.status}: ${msg}`, res.status);
+    }
+    return json;
+  };
 
   return {
     async transition(taskId, body) {
@@ -41,13 +62,19 @@ export function createApiClient(o: {
       return { ok: res.ok, status: res.status };
     },
     async repoAccess(taskId) {
-      const res = await post(`/tasks/${taskId}/repo-access`, {});
-      const json: unknown = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const msg = (json as { error?: { message?: string } }).error?.message ?? res.statusText;
-        throw new ApiError(`repo-access ${res.status}: ${msg}`, res.status);
-      }
-      return repoAccessSchema.parse(json);
+      return repoAccessSchema.parse(await call('repo-access', `/tasks/${taskId}/repo-access`, {}));
+    },
+    async openRun(taskId) {
+      return runContextSchema.parse(await call('runs', `/tasks/${taskId}/runs`, {}));
+    },
+    async postEvents(runId, events) {
+      const r = (await call('events', `/runs/${runId}/events`, { events })) as {
+        cancelRequested?: boolean;
+      };
+      return { cancelRequested: r.cancelRequested === true };
+    },
+    async finishRun(runId, body) {
+      await call('finish', `/runs/${runId}/finish`, body);
     },
   };
 }

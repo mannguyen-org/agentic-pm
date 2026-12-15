@@ -13,9 +13,16 @@ RUN pnpm turbo run build --filter=@agentic-pm/runner...
 RUN pnpm --filter @agentic-pm/runner deploy --prod --legacy /out
 
 FROM ${NODE_IMAGE} AS runtime
-ENV NODE_ENV=production WORKSPACES_DIR=/workspaces
-# git cho clone/push (RUN-02). Không cài docker, không mount docker.sock.
-RUN apk add --no-cache git && install -d -o node -g node /workspaces
+# RUN-03: ghim phiên bản Claude Code, nâng có chủ đích (runner không tự cập nhật).
+# `claude --version` lúc build: image hỏng (thiếu thư viện trên alpine) thì CI đỏ ngay.
+ARG CLAUDE_CODE_VERSION=2.1.347
+ENV NODE_ENV=production WORKSPACES_DIR=/workspaces DISABLE_AUTOUPDATER=1
+# git cho clone/push (RUN-02), Claude Code headless (RUN-03). Không cài docker, không mount docker.sock.
+RUN apk add --no-cache git \
+  && npm install -g --omit=dev "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+  && claude --version \
+  && npm cache clean --force \
+  && install -d -o node -g node /workspaces
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 USER node

@@ -110,4 +110,17 @@ describe('runClaude: tiến trình con, đọc từng dòng, timeout, kill', () 
     expect(r.stderr.length).toBeLessThanOrEqual(4096);
     expect(r.stderr.endsWith('END')).toBe(true);
   });
+
+  it('Claude đóng stdin sớm (EPIPE) → không lỗi', async () => {
+    const r = await runClaude({
+      bin: node,
+      args: script('process.stdin.destroy();setTimeout(()=>{},100)'),
+      stdin: 'x'.repeat(5_000_000),
+      cwd: process.cwd(),
+      env: {},
+      timeoutMs: 5000,
+      onLine: () => undefined,
+    }).done;
+    expect(r.code).toBe(0);
+  });
 });

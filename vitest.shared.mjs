@@ -9,6 +9,8 @@ export const sharedTestConfig = {
         'src/**/*.test.{ts,tsx}',
         'src/main.ts',
         'src/smoke.ts',
+        'src/smoke-claude.ts',
+        'src/test/**',
         'src/app/**',
         'src/generated/**',
         'src/**/*-cli.ts',

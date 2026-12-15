@@ -136,4 +136,11 @@ describe('event sink: gom log theo lô, đánh số, che secret', () => {
     await sink.close();
     expect(maxInFlight).toBe(1);
   });
+
+  it('API báo huỷ mà không có onCancel → bỏ qua', async () => {
+    const f = fakePost({ cancel: true });
+    const sink = createEventSink({ post: f.post, flushMs: 10_000, log: () => undefined });
+    sink.push('text', 'a');
+    await expect(sink.close()).resolves.toBeUndefined();
+  });
 });

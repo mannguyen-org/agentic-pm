@@ -246,6 +246,7 @@ describe.skipIf(!dbUrl || !redisUrl)('RUN-03 · runs, log realtime, cancel', () 
     );
     const all = await http().get(`/runs/${runId}/events`).set(auth(pm)).expect(200);
     expect(all.body).toHaveLength(3);
+    await http().get(`/runs/${runId}/events?after=-1`).set(auth(pm)).expect(400);
   });
 
   it('events: dữ liệu sai → 400; PM gửi → 403; run không có → 404; run đã đóng → 409', async () => {

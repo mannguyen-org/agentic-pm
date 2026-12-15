@@ -67,6 +67,7 @@ function harness(
     openFails?: boolean;
     finishFails?: boolean;
     cancelFromApi?: boolean;
+    eventsFailOnce?: boolean;
   } = {},
 ) {
   const remote = createRemote();
@@ -93,6 +94,10 @@ function harness(
           }),
     openRun: () => (opts.openFails ? Promise.reject(new Error('runs 409')) : Promise.resolve(CTX)),
     postEvents: (_id, ev) => {
+      if (opts.eventsFailOnce) {
+        opts.eventsFailOnce = false;
+        return Promise.reject(new Error('events 502'));
+      }
       events.push(...ev);
       return Promise.resolve({ cancelRequested: opts.cancelFromApi ?? false });
     },
@@ -188,7 +193,11 @@ describe('runJob (RUN-03): start → mở run → clone → Claude → push → 
           ctx.onCancel(() =>
             resolve({ status: 'cancelled', usage: { tokensIn: 0, tokensOut: 0 }, costUsd: null }),
           );
-          setTimeout(() => h.watchers.get(RUN_ID)?.(), 30);
+          setTimeout(() => {
+            // Redis và phản hồi API cùng báo huỷ: chỉ xử lý một lần
+            h.watchers.get(RUN_ID)?.();
+            h.watchers.get(RUN_ID)?.();
+          }, 30);
         }),
     });
     expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'cancelled' });
@@ -226,5 +235,13 @@ describe('runJob (RUN-03): start → mở run → clone → Claude → push → 
     expect(h.transitions.at(-1)).toEqual({ event: 'fail', reason: 'failed' });
     expect(h.logs.join('\n')).toMatch(/finish 500/);
     expect(texts(h.events)).toContain('hỏng');
+  });
+
+  it('API nhận log tạm lỗi → ghi log runner, gửi lại sau, không mất dòng nào', async () => {
+    const h = harness({ eventsFailOnce: true });
+    await runJob(JOB, 'job-10', h.deps);
+    expect(h.logs.join('\n')).toMatch(/events 502/);
+    expect(h.events.map((e) => e.seq)).toEqual(h.events.map((_, i) => i));
+    expect(h.transitions.at(-1)).toEqual({ event: 'complete' });
   });
 });

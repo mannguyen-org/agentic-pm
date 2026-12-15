@@ -127,6 +127,12 @@ describe('claudeExecutor (RUN-03)', () => {
     expect(s.events.some((e) => e.kind === 'error' && e.text.includes('boom'))).toBe(true);
   });
 
+  it('Claude bị dừng từ bên ngoài (signal) → failed, ghi signal', async () => {
+    const s = await setup('selfkill');
+    expect((await exec()(s.ctx)).status).toBe('failed');
+    expect(s.events.some((e) => e.kind === 'error' && e.text.includes('SIGKILL'))).toBe(true);
+  });
+
   it('vượt ngân sách token → dừng, budget_exceeded', async () => {
     const s = await setup('budget', { budget: { maxTokens: 2000, projectRemaining: null } });
     const r = await exec()(s.ctx);

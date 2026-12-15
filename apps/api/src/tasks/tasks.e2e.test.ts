@@ -300,7 +300,7 @@ describe.skipIf(!url)('API-04 · state machine Task', () => {
       await fire(t.id, pm, 'queue').expect(200);
       await fire(t.id, runner, 'start').expect(200);
       await fire(t.id, runner, 'fail').expect(400);
-      await fire(t.id, runner, 'fail', { reason: 'cancelled' }).expect(400);
+      await fire(t.id, runner, 'fail', { reason: 'nope' }).expect(400);
       const f1 = (await fire(t.id, runner, 'fail', { reason: 'timeout' }).expect(200))
         .body as TaskBody;
       expect(f1).toMatchObject({ status: 'failed', attempt: 1, lastFailure: 'timeout' });

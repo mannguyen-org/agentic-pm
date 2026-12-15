@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global process, setTimeout */
 // Claude Code giả cho test (không tốn token). Kịch bản lấy từ prompt (stdin): dòng "SCENARIO:<tên>".
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -78,6 +79,10 @@ switch (scenario) {
   case 'crash':
     process.stderr.write('boom: lỗi giả\n');
     process.exit(2);
+    break;
+  case 'selfkill':
+    process.stderr.write('bị hệ thống dừng\n');
+    process.kill(process.pid, 'SIGKILL');
     break;
   case 'budget':
     for (let i = 2; i < 1000; i++) {
