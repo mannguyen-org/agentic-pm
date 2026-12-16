@@ -128,8 +128,19 @@ export function createRepoTokenProvider(o: ProviderOptions): RepoTokenProvider &
   }
 
   return {
-    getOrgToken() {
-      return Promise.reject(new Error('chưa cài đặt'));
+    async getOrgToken(permissions, opts) {
+      if (opts?.privileged !== true) {
+        throw new Error('Token cấp installation chỉ cấp khi privileged = true (Orchestrator)');
+      }
+      const perms = RepoPermissionsSchema.parse(permissions);
+      const id = await getInstallationId();
+      // Không cache: chỉ dùng cho thao tác hiếm (tạo repo), xin xong dùng ngay.
+      const data = AccessTokenSchema.parse(
+        await call('POST', `/app/installations/${id}/access_tokens`, {
+          permissions: { ...perms, metadata: 'read' },
+        }),
+      );
+      return { token: data.token, expiresAt: new Date(data.expires_at) };
     },
     async getRepoToken(repo, permissions, opts) {
       const name = RepoNameSchema.parse(repo);
