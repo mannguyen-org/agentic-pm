@@ -85,6 +85,12 @@ describe('parseRunResult', () => {
     expect(ok({ summary: 'x', artifacts: [{ path, type: 'doc' }] }).ok).toBe(false);
   });
 
+  it('RUN-05: chỉ bỏ tiền tố .agent/artifacts/ khi đứng đầu một đoạn; path không phải chuỗi bị từ chối', () => {
+    const r = ok({ summary: 'x', artifacts: [{ path: 'my.agent/artifacts/a.md', type: 'doc' }] });
+    expect(r.ok && r.result.artifacts[0]?.path).toBe('my.agent/artifacts/a.md');
+    expect(ok({ summary: 'x', artifacts: [{ path: 42, type: 'doc' }] }).ok).toBe(false);
+  });
+
   it('artifact type lạ bị từ chối', () => {
     expect(ok({ summary: 'x', artifacts: [{ path: 'a.md', type: 'code' }] }).ok).toBe(false);
   });

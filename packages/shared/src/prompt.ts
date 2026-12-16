@@ -58,7 +58,7 @@ const RUNNER_RULES = `# Luật của Agentic PM Studio
 - Không đọc, in ra hay ghi secret (.env, private key, token). Không gọi API triển khai (Coolify).
 - Commit công việc bằng git theo Conventional Commits. Không push: runner tự push sau khi bạn xong.
 - Cuối cùng ghi .agent/result.json: { "summary", "open_questions": [], "artifacts": [] } (thêm "tests_added", "coverage" 0–100 nếu có code). Không mở PR: Orchestrator tự mở.
-- File không thuộc code (báo cáo, sơ đồ, mock) đặt trong .agent/artifacts/ và khai trong "artifacts": [{ "path": "<đường dẫn trong .agent/artifacts>", "type": "doc|diagram|mock|report|test" }]. Thư mục .agent/ không được commit.`;
+- File không thuộc code (báo cáo, sơ đồ, mock) đặt trong .agent/artifacts/ và khai trong "artifacts": [{ "path": "<đường dẫn tính từ .agent/artifacts, vd. bao-cao.md>", "type": "doc|diagram|mock|report|test" }]. Thư mục .agent/ không được commit.`;
 
 /** Lớp 1 → system prompt; lớp 2–5 → prompt (đưa qua stdin). */
 export function buildPrompt(
