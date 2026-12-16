@@ -18,6 +18,7 @@ import type {
   RunEvent,
   RunFinish,
   RunResult,
+  StoryCheck,
 } from '@agentic-pm/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ApiClient } from './api-client.js';
@@ -169,7 +170,7 @@ function harness(
   const runs: Array<string | null> = [];
   const events: RunEvent[] = [];
   const finishes: RunFinish[] = [];
-  const completes: Array<{ runId: string; result: RunResult }> = [];
+  const completes: Array<{ runId: string; result: RunResult; storyCheck?: StoryCheck }> = [];
   const puts: Array<{ upload: ArtifactUpload; body: string }> = [];
   const order: string[] = [];
   const api: ApiClient = {
@@ -218,10 +219,10 @@ function harness(
       puts.push({ upload, body: body.toString() });
       return Promise.resolve();
     },
-    completeRun: (runId, result) => {
+    completeRun: (runId, result, storyCheck) => {
       order.push('complete');
       if (opts.completeFails) return Promise.reject(new Error('complete 502'));
-      completes.push({ runId, result });
+      completes.push(storyCheck ? { runId, result, storyCheck } : { runId, result });
       return Promise.resolve({
         taskStatus: 'awaiting_review',
         prUrl: 'https://github.com/o/r/pull/1',
@@ -569,6 +570,45 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
       'out.md',
     ]);
     expect(h.completes).toHaveLength(1);
+  });
+
+  it('SKL-03: run kickoff-docs → kiểm docs/01-kickoff/stories/*.feature, gửi kèm complete, ghi log', async () => {
+    // Skill khác (req-clarify): không kiểm story.
+    const h = harness();
+    await runJob(JOB, 'job-stories', h.deps);
+    expect(h.completes[0]).not.toHaveProperty('storyCheck');
+
+    const h2 = harness();
+    const base2 = h2.deps.executor;
+    h2.deps.executor = (c) => {
+      const dir = join(c.dir, 'docs/01-kickoff/stories');
+      mkdirSync(join(dir, 'don-hang'), { recursive: true });
+      writeFileSync(
+        join(dir, 'dat-hang.feature'),
+        '@must\nFeature: Đặt hàng\n  Scenario: COD\n    Given giỏ có hàng\n    When đặt\n    Then có đơn\n',
+      );
+      writeFileSync(
+        join(dir, 'don-hang', 'huy.feature'),
+        '@should\nFeature: Huỷ đơn\n  Scenario: huỷ\n    Given đơn mới\n',
+      );
+      writeFileSync(join(dir, 'ghi-chu.md'), 'không phải story');
+      return base2(c);
+    };
+    const kickoff = { ...CTX, task: { ...CTX.task, skill: 'kickoff-docs', phase: 'P1' as const } };
+    h2.deps.api.openRun = () => Promise.resolve(kickoff);
+    await runJob(JOB, 'job-stories-2', h2.deps);
+    expect(h2.completes[0]?.storyCheck).toEqual({
+      total: 2,
+      withAc: 1,
+      problems: [
+        {
+          path: 'docs/01-kickoff/stories/don-hang/huy.feature',
+          message: 'Scenario "huỷ" (dòng 3) thiếu When, Then',
+        },
+      ],
+      warnings: [],
+    });
+    expect(texts(h2.events)).toContain('kiểm story: 1/2 story có Given/When/Then');
   });
 
   it('SKL-02: file tải về sai sha256 → run failed, không chạy Claude', async () => {
