@@ -418,7 +418,11 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
       mkdirSync(join(ctx.dir, '.agent', 'artifacts', 'docs'), { recursive: true });
       writeFileSync(join(ctx.dir, '.agent', 'artifacts', 'docs', 'a.md'), '# A');
       writeFileSync(join(ctx.dir, '.agent', 'result.json'), JSON.stringify(RESULT));
-      return Promise.resolve({ status: 'success', usage: { tokensIn: 1, tokensOut: 1 }, costUsd: 0 });
+      return Promise.resolve({
+        status: 'success',
+        usage: { tokensIn: 1, tokensOut: 1 },
+        costUsd: 0,
+      });
     };
     await runJob(JOB, 'job-auto', h.deps);
     expect(h.remote.files(`agent/${TASK}`).sort()).toEqual(['README.md', 'note.md']);
@@ -432,4 +436,3 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
     expect(texts(h.events)).not.toMatch(/runner tự commit/);
   });
 });
-
