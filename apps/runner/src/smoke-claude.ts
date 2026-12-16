@@ -103,6 +103,8 @@ async function main(): Promise<number> {
     rework: false,
     attempt: 1,
     feedback: '',
+    skill: null,
+    notes: [],
   };
 
   const t0 = Date.now();

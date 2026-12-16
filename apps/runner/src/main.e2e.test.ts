@@ -47,6 +47,8 @@ describe.skipIf(!url)('runner + BullMQ + Claude giả (RUN-02, RUN-03, RUN-04)',
     rework: false,
     attempt: 1,
     feedback: '',
+    skill: null,
+    notes: [],
   });
 
   it('DoD: job → Claude chạy task mẫu → log về API theo thời gian thực → push → complete; cancel qua Redis', async () => {
@@ -91,6 +93,7 @@ describe.skipIf(!url)('runner + BullMQ + Claude giả (RUN-02, RUN-03, RUN-04)',
           token: 'ghs_t',
           expiresAt: '2026-12-27T09:00:00.000Z',
           branch: `agent/${id}`,
+          skills: null,
         }),
     };
     const runner = await startRunner(

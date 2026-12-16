@@ -42,7 +42,9 @@ describe('runContextSchema (RUN-03)', () => {
       skill: pin,
       notes: ['x'],
     });
-    const { skill: _s, notes: _n, ...old } = CTX;
+    const old: Record<string, unknown> = { ...CTX };
+    delete old['skill'];
+    delete old['notes'];
     expect(runContextSchema.parse(old)).toMatchObject({ skill: null, notes: [] });
   });
 

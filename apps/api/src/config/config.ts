@@ -31,6 +31,8 @@ export interface GithubConfig {
   org: string;
   /** Có cả App ID + private key thì API tự xin installation token; thiếu thì chỉ dùng được bản giả (test). */
   app: { appId: string; privateKeyPem: string } | null;
+  /** SKL-01: tên repo skills trong org (vd. agentic-pm-skills); null = không nạp skill. */
+  skillsRepo: string | null;
 }
 
 export interface QueueConfig {
@@ -126,6 +128,13 @@ const schema = z
         )
         .optional(),
     ),
+    SKILLS_REPO: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[A-Za-z0-9._-]{1,100}$/, 'chỉ tên repo trong org, không kèm owner')
+        .optional(),
+    ),
     REDIS_URL: z.preprocess(
       emptyToUndefined,
       z
@@ -216,6 +225,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
                   ),
                 }
               : null,
+          skillsRepo: e.SKILLS_REPO ?? null,
         }
       : null,
     queue: e.REDIS_URL

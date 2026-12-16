@@ -5,7 +5,7 @@ import type { CancelWatcher } from './cancel.js';
 import { createEventSink } from './event-sink.js';
 import { type DiskLimits, type DiskUsage, diskVerdict } from './disk.js';
 import type { Executor, RunOutcome } from './executor.js';
-import { commitLeftovers, prepareRepo, pushBranch } from './git.js';
+import { commitLeftovers, mountSkill, prepareRepo, pushBranch } from './git.js';
 import { collectResult } from './result.js';
 import { createWorkspace, removeWorkspace } from './workspace.js';
 
@@ -109,6 +109,26 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
       dir,
       branch: access.branch,
     });
+    for (const note of run.notes) sink.push('info', note);
+    if (run.skill) {
+      // SKL-01: nạp đúng SHA đã ghim lúc mở run; repo skills đổi sau đó không ảnh hưởng run này.
+      if (!access.skills) throw new Error('Run có skill nhưng API không cấp token repo skills');
+      sink.addSecret(access.skills.token);
+      const how = await mountSkill({
+        dir,
+        cloneUrl: access.skills.cloneUrl,
+        token: access.skills.token,
+        sha: run.skill.sha,
+        name: run.skill.name,
+      });
+      const at = `${run.skill.name} ${run.skill.version} (${run.skill.sha.slice(0, 7)})`;
+      sink.push(
+        'info',
+        how === 'mounted'
+          ? `đã nạp skill ${at}`
+          : `repo dự án có sẵn skill ${run.skill.name}, dùng bản đó`,
+      );
+    }
     outcome = await deps.executor({ job, run, dir, sink, onCancel: (cb) => cancel.on(cb) });
     if (outcome.status === 'success') {
       const collected = await collectResult(dir);

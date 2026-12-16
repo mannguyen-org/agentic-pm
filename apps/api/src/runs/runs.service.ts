@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import {
+  BadGatewayException,
   ConflictException,
   Inject,
   Injectable,
@@ -12,11 +13,14 @@ import {
 import {
   AGENT_PROFILE_DEFAULTS,
   agentBranch,
+  parseSkillManifest,
   type RunContext,
   type RunEvent,
   type RunFinish,
   runChannels,
+  type SkillPin,
 } from '@agentic-pm/shared';
+import type { SkillsSource } from '@agentic-pm/github-app';
 import { Redis } from 'ioredis';
 import { markAudited } from '../audit/context.js';
 import type { Principal } from '../auth/policy.js';
@@ -26,6 +30,7 @@ import type { AppConfig } from '../config/config.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReviewsService } from '../reviews/reviews.service.js';
+import { SKILLS_SOURCE } from '../github/tokens.js';
 
 /** Một dòng gửi qua SSE (`id` = seq để trình duyệt nối lại bằng Last-Event-ID). */
 export interface SseFrame {
@@ -69,6 +74,7 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly prisma: PrismaService,
     private readonly reviews: ReviewsService,
+    @Inject(SKILLS_SOURCE) private readonly skills: SkillsSource | null,
   ) {
     this.channels = runChannels(config.queue?.prefix ?? 'apm');
   }
@@ -131,6 +137,7 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
     }
     const rework = task.reviews.length > 0;
     const feedback = rework ? (await this.reviews.feedback(taskId)).markdown : '';
+    const { pin, notes } = await this.pinSkill(task.skill);
 
     const run = await db.$transaction(async (tx) => {
       const d = AGENT_PROFILE_DEFAULTS.find((p) => p.role === task.agentRole);
@@ -151,10 +158,28 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
         where: { taskId, endedAt: null },
         data: { endedAt: new Date(), exitStatus: 'failed' },
       });
+      // SKL-01: đồng bộ skill_version (tên + version → SHA ghim cho run này).
+      let skillVersionId: string | null = null;
+      if (pin) {
+        const key = { skillName: pin.name, version: pin.version };
+        const row = await tx.skillVersion.findUnique({ where: { skillName_version: key } });
+        if (!row) {
+          skillVersionId = (await tx.skillVersion.create({ data: { ...key, gitSha: pin.sha } })).id;
+        } else {
+          skillVersionId = row.id;
+          if (row.gitSha !== pin.sha) {
+            notes.push(
+              `Cảnh báo: skill ${pin.name} ${pin.version} đổi nội dung (${row.gitSha.slice(0, 7)} → ${pin.sha.slice(0, 7)}) mà không tăng version`,
+            );
+            await tx.skillVersion.update({ where: { id: row.id }, data: { gitSha: pin.sha } });
+          }
+        }
+      }
       const created = await tx.agentRun.create({
         data: {
           taskId,
           agentProfileId: profile.id,
+          skillVersionId,
           model: profile.model,
           gitBranch: agentBranch(taskId),
         },
@@ -163,6 +188,7 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
         taskId,
         attempt: task.attempt,
         model: profile.model,
+        ...(pin ? { skill: pin } : {}),
       });
       return { created, profile };
     });
@@ -190,7 +216,34 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
       rework,
       attempt: task.attempt,
       feedback,
+      skill: pin,
+      notes,
     };
+  }
+
+  /**
+   * SKL-01: ghim skill theo commit mới nhất của `skills/<tên>/` trên repo skills. GitHub lỗi → 502
+   * (runner fail, task retry); repo chưa có skill hoặc SKILL.md sai → chạy không skill, kèm ghi chú.
+   */
+  private async pinSkill(name: string): Promise<{ pin: SkillPin | null; notes: string[] }> {
+    if (!this.skills) return { pin: null, notes: [] };
+    let resolved: Awaited<ReturnType<SkillsSource['resolve']>>;
+    try {
+      resolved = await this.skills.resolve(name);
+    } catch (e) {
+      throw new BadGatewayException(`Không ghim được skill ${name}: ${(e as Error).message}`);
+    }
+    if (!resolved) {
+      return { pin: null, notes: [`Repo skills chưa có skill ${name}, chạy theo mô tả task`] };
+    }
+    const m = parseSkillManifest(resolved.skillMd, name);
+    if (!m.ok) {
+      return {
+        pin: null,
+        notes: [`Skill ${name} (${resolved.sha.slice(0, 7)}) không hợp lệ: ${m.error}`],
+      };
+    }
+    return { pin: { name, version: m.manifest.version, sha: resolved.sha }, notes: [] };
   }
 
   /** Runner đẩy log theo lô; gửi lại cùng seq thì bỏ qua. Trả cờ huỷ làm đường dự phòng (4a). */

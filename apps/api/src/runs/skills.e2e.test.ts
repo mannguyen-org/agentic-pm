@@ -201,7 +201,7 @@ describe.skipIf(!url)('SKL-01 · ghim skill theo SHA khi mở run', () => {
       .post(`/tasks/${taskId}/repo-access`)
       .set(auth(runner))
       .send({})
-      .expect(201);
+      .expect(200);
     const body = repoAccessSchema.parse(res.body);
     expect(body.skills).toEqual({
       cloneUrl: 'https://github.com/mannguyen-org/agentic-pm-skills.git',
@@ -227,7 +227,8 @@ describe.skipIf(!url)('SKL-01 · không cấu hình SKILLS_REPO', () => {
 
   beforeAll(async () => {
     db = createPrismaClient(url ?? '');
-    const { SKILLS_REPO: _omit, ...rest } = CONFIG;
+    const rest: Record<string, string | undefined> = { ...CONFIG };
+    delete rest['SKILLS_REPO'];
     app = await createApp(loadConfig(rest), { repoTokens: tokens });
     await app.init();
   }, 120_000);
@@ -260,7 +261,7 @@ describe.skipIf(!url)('SKL-01 · không cấu hình SKILLS_REPO', () => {
     );
     expect(ctx).toMatchObject({ skill: null, notes: [] });
     const acc = repoAccessSchema.parse(
-      (await http().post(`/tasks/${t?.id}/repo-access`).set(r).send({}).expect(201)).body,
+      (await http().post(`/tasks/${t?.id}/repo-access`).set(r).send({}).expect(200)).body,
     );
     expect(acc.skills).toBeNull();
   });

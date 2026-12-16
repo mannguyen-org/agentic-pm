@@ -53,7 +53,7 @@ describe('api-client', () => {
       token: 'tok',
       fetch: fakeFetch(200, access).fn,
     });
-    await expect(ok.repoAccess(TASK)).resolves.toEqual(access);
+    await expect(ok.repoAccess(TASK)).resolves.toEqual({ ...access, skills: null });
 
     const bad = createApiClient({
       apiUrl: 'http://api',
@@ -126,7 +126,7 @@ describe('api-client', () => {
     const open = fakeFetch(201, ctx);
     await expect(
       createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: open.fn }).openRun(TASK),
-    ).resolves.toEqual(ctx);
+    ).resolves.toEqual({ ...ctx, skill: null, notes: [] });
     expect(open.calls[0]?.url).toBe(`http://api/tasks/${TASK}/runs`);
 
     const bad = fakeFetch(409, { error: { message: 'Task chưa chạy' } });

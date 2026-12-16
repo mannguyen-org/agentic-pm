@@ -96,6 +96,7 @@ describe.skipIf(!url)('RUN-02 · POST /tasks/:id/repo-access', () => {
       token: FAKE_TOKEN,
       expiresAt: '2026-12-27T09:00:00.000Z',
       branch: `agent/${taskId}`,
+      skills: null,
     });
     expect(tokens.calls.at(-1)).toEqual({
       repo: 'agentic-pm-sandbox',

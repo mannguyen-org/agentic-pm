@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
-import { appendFile, mkdir } from 'node:fs/promises';
+import { appendFile, cp, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { AGENT_DIR, ARTIFACTS_DIR } from '@agentic-pm/shared';
+import { AGENT_DIR, ARTIFACTS_DIR, SKILLS_DIR } from '@agentic-pm/shared';
 
 const exec = promisify(execFile);
 
@@ -48,6 +48,9 @@ export async function runGit(
   }
 }
 
+/** Thư mục skill trong workspace (Claude Code đọc skill ở đây). */
+const SKILL_MOUNT = '.claude/skills';
+
 /** Tác giả commit của agent. */
 const BOT_NAME = 'agentic-pm-bot';
 const BOT_EMAIL = 'agentic-pm-bot@users.noreply.github.com';
@@ -87,7 +90,8 @@ export async function prepareRepo(o: {
   await runGit(['config', 'user.email', BOT_EMAIL], { cwd: o.dir });
   // RUN-04: .agent/ (prompt, result.json, artifact) không bao giờ vào commit.
   await mkdir(join(o.dir, '.git', 'info'), { recursive: true });
-  await appendFile(join(o.dir, '.git', 'info', 'exclude'), `\n/${AGENT_DIR}/\n`);
+  // SKL-01: skill runner nạp vào .claude/skills/ cũng không vào commit.
+  await appendFile(join(o.dir, '.git', 'info', 'exclude'), `\n/${AGENT_DIR}/\n/${SKILL_MOUNT}/\n`);
   // RUN-05: tạo sẵn chỗ để artifact, agent không cần (và không được) chạy mkdir.
   await mkdir(join(o.dir, ARTIFACTS_DIR), { recursive: true });
   return { existed };
@@ -107,4 +111,43 @@ export async function commitLeftovers(o: { dir: string; message: string }): Prom
   await runGit(['add', '-A'], { cwd: o.dir });
   await runGit(['commit', '-q', '-m', o.message], { cwd: o.dir });
   return true;
+}
+
+const exists = (p: string) =>
+  stat(p).then(
+    () => true,
+    () => false,
+  );
+
+/**
+ * SKL-01: nạp `skills/<name>/` của repo skills tại đúng `sha` (API đã ghim) vào
+ * `.claude/skills/<name>/`. Fetch theo SHA vào repo tạm trong `.git/` rồi chép sang, dọn repo tạm.
+ * Repo dự án đã track `.claude/skills/<name>` thì giữ bản của dự án ('project').
+ */
+export async function mountSkill(o: {
+  dir: string;
+  cloneUrl: string;
+  token: string;
+  sha: string;
+  name: string;
+}): Promise<'mounted' | 'project'> {
+  const target = join(o.dir, SKILL_MOUNT, o.name);
+  const tracked = await runGit(['ls-files', '--', `${SKILL_MOUNT}/${o.name}`], { cwd: o.dir });
+  if (tracked.trim() !== '') return 'project';
+  const tmp = join(o.dir, '.git', 'apm-skills');
+  try {
+    await runGit(['init', '-q', tmp]);
+    await runGit(['fetch', '-q', '--depth', '1', o.cloneUrl, o.sha], { cwd: tmp, token: o.token });
+    await runGit(['checkout', '-q', '--detach', 'FETCH_HEAD'], { cwd: tmp });
+    const src = join(tmp, SKILLS_DIR, o.name);
+    if (!(await exists(src))) {
+      throw new GitError(`Commit ${o.sha.slice(0, 7)} không có ${SKILLS_DIR}/${o.name}`);
+    }
+    await rm(target, { recursive: true, force: true });
+    await mkdir(join(o.dir, SKILL_MOUNT), { recursive: true });
+    await cp(src, target, { recursive: true });
+    return 'mounted';
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
 }

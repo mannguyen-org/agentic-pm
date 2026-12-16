@@ -44,6 +44,8 @@ const RUN = (scenario: string): RunContext => ({
   rework: false,
   attempt: 1,
   feedback: '',
+  skill: null,
+  notes: [],
 });
 
 const cleanups: Array<() => void> = [];
