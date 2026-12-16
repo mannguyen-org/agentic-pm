@@ -97,6 +97,13 @@ describe('SKL-02: inputs (file yêu cầu + Q&A)', () => {
     expect(prompt).toContain('docs/requirements/qa.md (1 câu hỏi, 1 blocking chưa trả lời)');
     expect(prompt).not.toContain('https://s3.example');
     expect(buildPrompt(CTX, null).prompt).not.toContain('## Yêu cầu & Q&A');
+
+    const filesOnly = buildPrompt(
+      { ...ctx, inputs: { ...ctx.inputs, questions: [] } },
+      null,
+    ).prompt;
+    expect(filesOnly).toContain('docs/requirements/original/brief.pdf');
+    expect(filesOnly).not.toContain('qa.md (');
   });
 });
 
