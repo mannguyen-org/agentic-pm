@@ -3,6 +3,7 @@ import {
   buildPrompt,
   claudeArgs,
   DEFAULT_ALLOWED_TOOLS,
+  GIT_LOCAL_TOOLS,
   type RunContext,
   runContextSchema,
 } from './prompt.js';
@@ -113,7 +114,7 @@ describe('claudeArgs: lệnh headless (design 10.2)', () => {
     const at = (flag: string) => args[args.indexOf(flag) + 1];
     expect(at('--max-turns')).toBe('40');
     expect(at('--model')).toBe('claude-sonnet-5-5');
-    expect(at('--allowedTools')).toBe('Read,Write');
+    expect(at('--allowedTools')).toBe(['Read', 'Write', ...GIT_LOCAL_TOOLS].join(','));
     expect(at('--append-system-prompt')).toBe('SYS');
     expect(args).not.toContain(CTX.task.description);
   });
@@ -121,5 +122,23 @@ describe('claudeArgs: lệnh headless (design 10.2)', () => {
   it('profile không khai báo tool → bộ mặc định an toàn', () => {
     const args = claudeArgs({ ...CTX, profile: { ...CTX.profile, allowedTools: [] } }, 'S');
     expect(args[args.indexOf('--allowedTools') + 1]).toBe(DEFAULT_ALLOWED_TOOLS.join(','));
+  });
+
+  it('RUN-05: mọi profile đều được git cục bộ để tự commit (không push), không trùng lặp', () => {
+    expect(GIT_LOCAL_TOOLS).toEqual([
+      'Bash(git status:*)',
+      'Bash(git diff:*)',
+      'Bash(git add:*)',
+      'Bash(git commit:*)',
+      'Bash(git log:*)',
+    ]);
+    expect(GIT_LOCAL_TOOLS.join(',')).not.toMatch(/push/);
+    const tools = (allowedTools: string[]) => {
+      const args = claudeArgs({ ...CTX, profile: { ...CTX.profile, allowedTools } }, 'S');
+      return (args[args.indexOf('--allowedTools') + 1] ?? '').split(',');
+    };
+    expect(tools(['Read'])).toEqual(['Read', ...GIT_LOCAL_TOOLS]);
+    expect(tools(['Read', 'Bash(git add:*)'])).toEqual(['Read', ...GIT_LOCAL_TOOLS]);
+    expect(DEFAULT_ALLOWED_TOOLS).toEqual(expect.arrayContaining([...GIT_LOCAL_TOOLS]));
   });
 });
