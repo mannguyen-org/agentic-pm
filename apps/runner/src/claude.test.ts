@@ -35,6 +35,7 @@ describe('claudeEnv (2c): chỉ truyền đúng 1 loại xác thực, không l�
       { kind: 'oauth', value: 'o1' },
       {
         PATH: '/bin',
+        SHELL: '/bin/bash',
         HTTPS_PROXY: 'http://egress:3128',
         HTTP_PROXY: 'http://egress:3128',
         NO_PROXY: 'gateway,postgres-test,redis-test',
@@ -47,6 +48,8 @@ describe('claudeEnv (2c): chỉ truyền đúng 1 loại xác thực, không l�
       },
     );
     expect(env).toMatchObject({
+      // Bash tool của Claude Code cần SHELL (image alpine không có sẵn).
+      SHELL: '/bin/bash',
       HTTPS_PROXY: 'http://egress:3128',
       HTTP_PROXY: 'http://egress:3128',
       NO_PROXY: 'gateway,postgres-test,redis-test',
