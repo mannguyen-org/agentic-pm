@@ -2,7 +2,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { commitLeftovers, GitError, gitAuthEnv, prepareRepo, pushBranch, runGit } from './git.js';
+import {
+  commitLeftovers,
+  GitError,
+  gitAuthEnv,
+  mountSkill,
+  prepareRepo,
+  pushBranch,
+  runGit,
+} from './git.js';
 import { createRemote, type RemoteFixture } from './test/git-fixture.js';
 
 const cleanups: Array<() => void> = [];
@@ -106,5 +114,60 @@ describe('git (execFile, không qua shell)', () => {
     const before = await runGit(['rev-parse', 'HEAD'], { cwd: dir });
     expect(await commitLeftovers({ dir, message: 'chore(agent): t' })).toBe(false);
     expect(await runGit(['rev-parse', 'HEAD'], { cwd: dir })).toBe(before);
+  });
+
+  it('SKL-01: mountSkill chép skills/<tên>/ đúng SHA vào .claude/skills/<tên>/, không vào commit', async () => {
+    const project = remote();
+    const skills = remote();
+    const sha1 = skills.commit({
+      'skills/req-clarify/SKILL.md': 'v1',
+      'skills/req-clarify/templates/q.md': 'mẫu v1',
+      'skills/other/SKILL.md': 'khác',
+    });
+    // DoD: main của repo skills đổi sau khi run đã ghim sha1
+    skills.commit({ 'skills/req-clarify/SKILL.md': 'v2' });
+    const dir = workdir();
+    await prepareRepo({ cloneUrl: project.url, token: 'ghs_t', dir, branch: BRANCH });
+    const res = await mountSkill({
+      dir,
+      cloneUrl: skills.url,
+      token: 'ghs_s',
+      sha: sha1,
+      name: 'req-clarify',
+    });
+    expect(res).toBe('mounted');
+    const base = join(dir, '.claude', 'skills', 'req-clarify');
+    expect(readFileSync(join(base, 'SKILL.md'), 'utf8')).toBe('v1');
+    expect(readFileSync(join(base, 'templates', 'q.md'), 'utf8')).toBe('mẫu v1');
+    expect(existsSync(join(dir, '.claude', 'skills', 'other'))).toBe(false);
+    expect(await runGit(['status', '--porcelain'], { cwd: dir })).toBe('');
+    expect(existsSync(join(dir, '.git', 'apm-skills'))).toBe(false);
+  });
+
+  it('SKL-01: repo dự án đã có .claude/skills/<tên> (được track) → giữ nguyên, báo project', async () => {
+    const project = remote();
+    project.commit({ '.claude/skills/req-clarify/SKILL.md': 'của dự án' });
+    const skills = remote();
+    const sha = skills.commit({ 'skills/req-clarify/SKILL.md': 'v1' });
+    const dir = workdir();
+    await prepareRepo({ cloneUrl: project.url, token: 'ghs_t', dir, branch: BRANCH });
+    expect(
+      await mountSkill({ dir, cloneUrl: skills.url, token: 'ghs_s', sha, name: 'req-clarify' }),
+    ).toBe('project');
+    expect(readFileSync(join(dir, '.claude', 'skills', 'req-clarify', 'SKILL.md'), 'utf8')).toBe(
+      'của dự án',
+    );
+  });
+
+  it('SKL-01: SHA không có thư mục skill → GitError, dọn repo tạm', async () => {
+    const project = remote();
+    const skills = remote();
+    const sha = skills.commit({ 'skills/other/SKILL.md': 'x' });
+    const dir = workdir();
+    await prepareRepo({ cloneUrl: project.url, token: 'ghs_t', dir, branch: BRANCH });
+    await expect(
+      mountSkill({ dir, cloneUrl: skills.url, token: 'ghs_s', sha, name: 'req-clarify' }),
+    ).rejects.toThrow(/req-clarify/);
+    expect(existsSync(join(dir, '.git', 'apm-skills'))).toBe(false);
   });
 });

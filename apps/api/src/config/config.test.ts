@@ -220,14 +220,23 @@ describe('loadConfig: GitHub App (RUN-02)', () => {
     expect(loadConfig({ ...S, GITHUB_ORG: 'mannguyen-org' }).github).toEqual({
       org: 'mannguyen-org',
       app: null,
+      skillsRepo: null,
     });
+  });
+
+  it('SKL-01: SKILLS_REPO là tên repo trong org; sai cú pháp → lỗi; không có org thì bỏ qua', () => {
+    expect(
+      loadConfig({ ...S, GITHUB_ORG: 'o', SKILLS_REPO: 'agentic-pm-skills' }).github?.skillsRepo,
+    ).toBe('agentic-pm-skills');
+    expect(() => loadConfig({ ...S, GITHUB_ORG: 'o', SKILLS_REPO: 'o/x' })).toThrow(/SKILLS_REPO/);
+    expect(loadConfig({ ...S, SKILLS_REPO: 'agentic-pm-skills' }).github).toBeNull();
   });
 
   it('đủ App ID + key → giải mã PEM từ base64', () => {
     expect(
       loadConfig({ ...S, GITHUB_ORG: 'o', GITHUB_APP_ID: '123', GITHUB_APP_PRIVATE_KEY_B64: B64 })
         .github,
-    ).toEqual({ org: 'o', app: { appId: '123', privateKeyPem: PEM } });
+    ).toEqual({ org: 'o', app: { appId: '123', privateKeyPem: PEM }, skillsRepo: null });
   });
 
   it('thiếu một nửa hoặc key không phải PEM → lỗi nêu tên biến, không in key', () => {

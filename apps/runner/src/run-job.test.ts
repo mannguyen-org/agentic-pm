@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type {
@@ -53,6 +61,8 @@ const CTX: RunContext = {
   rework: false,
   attempt: 1,
   feedback: '',
+  skill: null,
+  notes: [],
 };
 
 const RESULT = {
@@ -98,9 +108,23 @@ function harness(
     eventsFailOnce?: boolean;
     completeFails?: boolean;
     putFails?: boolean;
+    /** SKL-01: repo skills giả + ngữ cảnh ghim skill; noSkillsToken: API không cấp token skills. */
+    skills?: { noSkillsToken?: boolean };
   } = {},
 ) {
   const remote = createRemote();
+  const skillsRemote = createRemote();
+  cleanups.push(skillsRemote.cleanup);
+  let ctx: RunContext = CTX;
+  if (opts.skills) {
+    const sha = skillsRemote.commit({ 'skills/req-clarify/SKILL.md': '# req-clarify v1' });
+    skillsRemote.commit({ 'skills/req-clarify/SKILL.md': '# req-clarify v2' });
+    ctx = {
+      ...CTX,
+      skill: { name: 'req-clarify', version: '1.0.0', sha },
+      notes: ['Skill req-clarify 1.0.0: nội dung đổi nhưng không tăng version'],
+    };
+  }
   const root = mkdtempSync(join(tmpdir(), 'apm-runs-'));
   cleanups.push(remote.cleanup, () => rmSync(root, { recursive: true, force: true }));
   const transitions: Array<Record<string, unknown>> = [];
@@ -124,8 +148,16 @@ function harness(
             token: 'ghs_t',
             expiresAt: '2026-12-27T09:00:00.000Z',
             branch: `agent/${TASK}`,
+            skills:
+              opts.skills && !opts.skills.noSkillsToken
+                ? {
+                    cloneUrl: skillsRemote.url,
+                    token: 'ghs_skills',
+                    expiresAt: '2026-12-27T09:00:00.000Z',
+                  }
+                : null,
           }),
-    openRun: () => (opts.openFails ? Promise.reject(new Error('runs 409')) : Promise.resolve(CTX)),
+    openRun: () => (opts.openFails ? Promise.reject(new Error('runs 409')) : Promise.resolve(ctx)),
     postEvents: (_id, ev) => {
       if (opts.eventsFailOnce) {
         opts.eventsFailOnce = false;
@@ -434,5 +466,40 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
     const h = harness();
     await runJob(JOB, 'job-clean', h.deps);
     expect(texts(h.events)).not.toMatch(/runner tự commit/);
+  });
+
+  it('SKL-01 DoD: nạp skill đúng SHA đã ghim (repo skills đã sang v2 vẫn dùng v1), ghi notes', async () => {
+    const h = harness({ skills: {} });
+    let seen = '';
+    const base = h.deps.executor;
+    h.deps.executor = (c) => {
+      seen = readFileSync(join(c.dir, '.claude', 'skills', 'req-clarify', 'SKILL.md'), 'utf8');
+      return base(c);
+    };
+    await runJob(JOB, 'job-skill', h.deps);
+    expect(seen).toBe('# req-clarify v1');
+    expect(texts(h.events)).toMatch(/không tăng version/);
+    expect(texts(h.events)).toMatch(/đã nạp skill req-clarify 1\.0\.0 \([0-9a-f]{7}\)/);
+    expect(texts(h.events)).not.toContain('ghs_skills');
+    // .claude/skills/ không lọt vào commit của dự án
+    expect(h.remote.files(`agent/${TASK}`).sort()).toEqual(['README.md', 'out.md']);
+    expect(h.completes).toHaveLength(1);
+  });
+
+  it('SKL-01: ngữ cảnh có skill nhưng không có token repo skills → run failed, không chạy Claude', async () => {
+    const h = harness({ skills: { noSkillsToken: true } });
+    let ran = false;
+    h.deps.executor = () => {
+      ran = true;
+      return Promise.resolve({
+        status: 'success',
+        usage: { tokensIn: 0, tokensOut: 0 },
+        costUsd: 0,
+      });
+    };
+    await runJob(JOB, 'job-skill-2', h.deps);
+    expect(ran).toBe(false);
+    expect(h.finishes[0]?.exitStatus).toBe('failed');
+    expect(texts(h.events)).toMatch(/token repo skills/);
   });
 });
