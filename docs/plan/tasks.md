@@ -251,6 +251,7 @@
 - **Thành phần:** UI (PM Console (giao diện)) · **Ước lượng:** 6h · **Lịch:** 09/01/2027 → 10/01/2027
 - **Phụ thuộc:** API-02
 - **Các bước:**
+  - [ ] Mock UI Liquid Glass cho các màn chính (đăng nhập + 2FA, Dashboard, Chi tiết dự án, Duyệt, Agent Runs, Wizard); PM duyệt trước khi code
   - [ ] Next.js 15 App Router, Tailwind, shadcn/ui
   - [ ] Đăng nhập + 2FA, layout sidebar
   - [ ] Client API sinh từ OpenAPI (orval) + TanStack Query
