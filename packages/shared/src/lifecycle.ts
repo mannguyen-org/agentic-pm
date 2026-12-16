@@ -218,7 +218,7 @@ export const GATE_CHECKLISTS: Readonly<Record<GateCode, GateChecklist>> = {
       {
         key: 'stories_gherkin',
         label: 'Mỗi story có acceptance criteria dạng Given/When/Then',
-        auto: false,
+        auto: true,
       },
       { key: 'estimates_milestones', label: 'Có ước lượng và milestone', auto: false },
       { key: 'risk_register', label: 'Có risk register với owner', auto: false },
