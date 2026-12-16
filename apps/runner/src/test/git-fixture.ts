@@ -1,8 +1,8 @@
 /** Repo git bare cục bộ đóng vai GitHub trong test (không cần mạng, không cần token thật). */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 export interface RemoteFixture {
   root: string;
@@ -14,6 +14,8 @@ export interface RemoteFixture {
   files(branch: string): string[];
   /** Tạo sẵn một branch có thêm 1 commit (mô phỏng rework). */
   addBranch(name: string, file: string): void;
+  /** Commit các file (đường dẫn → nội dung) lên main, trả SHA (SKL-01: repo skills). */
+  commit(files: Record<string, string>): string;
   cleanup(): void;
 }
 
@@ -40,6 +42,8 @@ export function createRemote(): RemoteFixture {
   git(['add', '.'], seed);
   git(['commit', '-m', 'init'], seed);
   git(['push', 'origin', 'HEAD:main'], seed);
+  // Như GitHub: cho fetch theo SHA (runner ghim skill theo commit).
+  git(['config', 'uploadpack.allowAnySHA1InWant', 'true'], bare);
   return {
     root,
     url: `file://${bare}`,
@@ -56,6 +60,16 @@ export function createRemote(): RemoteFixture {
       git(['commit', '-m', `on ${name}`], seed);
       git(['push', 'origin', name], seed);
       git(['checkout', 'main'], seed);
+    },
+    commit(files) {
+      for (const [p, body] of Object.entries(files)) {
+        mkdirSync(dirname(join(seed, p)), { recursive: true });
+        writeFileSync(join(seed, p), body);
+      }
+      git(['add', '.'], seed);
+      git(['commit', '-m', `update ${Object.keys(files).join(', ')}`], seed);
+      git(['push', 'origin', 'HEAD:main'], seed);
+      return git(['rev-parse', 'HEAD'], seed).trim();
     },
     cleanup: () => rmSync(root, { recursive: true, force: true }),
   };

@@ -31,9 +31,23 @@ const CTX: RunContext = {
   rework: false,
   attempt: 1,
   feedback: '',
+  skill: null,
+  notes: [],
 };
 
 describe('runContextSchema (RUN-03)', () => {
+  it('SKL-01: skill ghim theo SHA và ghi chú; API cũ không gửi thì mặc định null, []', () => {
+    const pin = { name: 'req-clarify', version: '1.0.0', sha: 'b'.repeat(40) };
+    expect(runContextSchema.parse({ ...CTX, skill: pin, notes: ['x'] })).toMatchObject({
+      skill: pin,
+      notes: ['x'],
+    });
+    const old: Record<string, unknown> = { ...CTX };
+    delete old['skill'];
+    delete old['notes'];
+    expect(runContextSchema.parse(old)).toMatchObject({ skill: null, notes: [] });
+  });
+
   it('nhận ngữ cảnh hợp lệ, từ chối trường lạ', () => {
     expect(runContextSchema.parse(CTX)).toEqual(CTX);
     expect(() => runContextSchema.parse({ ...CTX, extra: 1 })).toThrow();

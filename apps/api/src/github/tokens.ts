@@ -3,3 +3,6 @@ export const REPO_TOKENS = Symbol('REPO_TOKENS');
 
 /** DI token của PullRequests (RUN-04); null khi chưa cấu hình GitHub App. */
 export const PULL_REQUESTS = Symbol('PULL_REQUESTS');
+
+/** DI token của SkillsSource (SKL-01); null khi chưa cấu hình SKILLS_REPO hoặc GitHub App. */
+export const SKILLS_SOURCE = Symbol('SKILLS_SOURCE');

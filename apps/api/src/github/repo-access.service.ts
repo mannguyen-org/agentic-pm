@@ -17,6 +17,8 @@ import { REPO_TOKENS } from './tokens.js';
 
 /** Runner/agent chỉ được ghi code và mở PR; không bao giờ có administration (GH-02). */
 const RUNNER_PERMISSIONS = { contents: 'write', pull_requests: 'write' } as const;
+/** SKL-01: runner chỉ đọc repo skills. */
+const SKILLS_PERMISSIONS = { contents: 'read' } as const;
 
 @Injectable()
 export class RepoAccessService {
@@ -48,16 +50,30 @@ export class RepoAccessService {
 
     const t = await this.tokens.getRepoToken(repo.repo, RUNNER_PERMISSIONS);
     const fullName = `${repo.owner}/${repo.repo}`;
+    // SKL-01: repo skills chỉ đọc, token riêng (không gộp quyền với repo dự án).
+    const skillsName = github.skillsRepo ? `${github.org}/${github.skillsRepo}` : null;
+    const s = github.skillsRepo
+      ? await this.tokens.getRepoToken(github.skillsRepo, SKILLS_PERMISSIONS)
+      : null;
     await writeAudit(db, actor, 'repo.access', 'task', taskId, {
       repo: fullName,
       permissions: RUNNER_PERMISSIONS,
       expiresAt: t.expiresAt.toISOString(),
+      ...(skillsName ? { skillsRepo: skillsName } : {}),
     });
     return {
       cloneUrl: `https://github.com/${fullName}.git`,
       token: t.token,
       expiresAt: t.expiresAt.toISOString(),
       branch: agentBranch(taskId),
+      skills:
+        s && skillsName
+          ? {
+              cloneUrl: `https://github.com/${skillsName}.git`,
+              token: s.token,
+              expiresAt: s.expiresAt.toISOString(),
+            }
+          : null,
     };
   }
 }

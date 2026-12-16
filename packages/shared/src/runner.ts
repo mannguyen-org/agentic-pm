@@ -42,6 +42,12 @@ export const repoAccessSchema = z
     token: z.string().min(1),
     expiresAt: z.iso.datetime(),
     branch: z.string().min(1),
+    /** SKL-01: token chỉ đọc repo skills; null = API chưa cấu hình SKILLS_REPO. */
+    skills: z
+      .object({ cloneUrl: z.url(), token: z.string().min(1), expiresAt: z.iso.datetime() })
+      .strict()
+      .nullable()
+      .default(null),
   })
   .strict();
 export type RepoAccess = z.infer<typeof repoAccessSchema>;

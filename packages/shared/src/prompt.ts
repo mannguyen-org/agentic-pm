@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { AGENT_ROLES, PHASE_CODES } from './lifecycle.js';
+import { skillPinSchema } from './skill.js';
 
 /**
  * Git cục bộ, luôn cấp cho mọi profile (RUN-05): luật runner bắt agent tự commit,
@@ -56,6 +57,10 @@ export const runContextSchema = z
     rework: z.boolean(),
     attempt: z.number().int().min(1),
     feedback: z.string(),
+    /** SKL-01: skill đã ghim theo git SHA; null = không có repo skills hoặc chưa có skill này. */
+    skill: skillPinSchema.nullable().default(null),
+    /** SKL-01: ghi chú của API cho log run (vd. skill đổi nội dung mà không tăng version). */
+    notes: z.array(z.string()).default([]),
   })
   .strict();
 export type RunContext = z.infer<typeof runContextSchema>;

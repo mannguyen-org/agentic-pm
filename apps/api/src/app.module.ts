@@ -10,7 +10,7 @@ import { HealthModule } from './health/health.module.js';
 import { loggerModule } from './logger/logger.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
-import type { PullRequests, RepoTokenProvider } from '@agentic-pm/github-app';
+import type { PullRequests, RepoTokenProvider, SkillsSource } from '@agentic-pm/github-app';
 import { GithubModule } from './github/github.module.js';
 import type { ObjectStorage } from './storage/object-storage.js';
 import { QueueModule } from './queue/queue.module.js';
@@ -26,6 +26,8 @@ export interface AppOverrides {
   repoTokens?: RepoTokenProvider;
   /** Mở PR giả (RUN-04). */
   pullRequests?: PullRequests;
+  /** Repo skills giả (SKL-01). */
+  skillsSource?: SkillsSource;
 }
 
 @Module({})
@@ -38,7 +40,12 @@ export class AppModule {
         loggerModule(config),
         PrismaModule,
         StorageModule.forRoot(config, overrides.storage),
-        GithubModule.forRoot(config, overrides.repoTokens, overrides.pullRequests),
+        GithubModule.forRoot(
+          config,
+          overrides.repoTokens,
+          overrides.pullRequests,
+          overrides.skillsSource,
+        ),
         AuthModule,
         HealthModule,
         ProjectsModule,

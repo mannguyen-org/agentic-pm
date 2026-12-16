@@ -57,8 +57,27 @@ describe('runner: quy ước chung (RUN-02)', () => {
       expiresAt: '2026-12-27T09:00:00.000Z',
       branch: `agent/${TASK}`,
     };
-    expect(repoAccessSchema.parse(ok)).toEqual(ok);
+    expect(repoAccessSchema.parse(ok)).toEqual({ ...ok, skills: null });
     expect(repoAccessSchema.safeParse({ ...ok, token: '' }).success).toBe(false);
     expect(repoAccessSchema.safeParse({ ...ok, extra: 1 }).success).toBe(false);
+  });
+
+  it('SKL-01: kèm token chỉ đọc repo skills; API cũ không gửi thì null', () => {
+    const base = {
+      cloneUrl: 'https://github.com/mannguyen-org/x.git',
+      token: 'ghs_abc',
+      expiresAt: '2026-12-27T09:00:00.000Z',
+      branch: `agent/${TASK}`,
+    };
+    const skills = {
+      cloneUrl: 'https://github.com/mannguyen-org/agentic-pm-skills.git',
+      token: 'ghs_read',
+      expiresAt: '2026-12-27T09:00:00.000Z',
+    };
+    expect(repoAccessSchema.parse({ ...base, skills })).toEqual({ ...base, skills });
+    expect(repoAccessSchema.parse(base)).toEqual({ ...base, skills: null });
+    expect(repoAccessSchema.safeParse({ ...base, skills: { ...skills, token: '' } }).success).toBe(
+      false,
+    );
   });
 });

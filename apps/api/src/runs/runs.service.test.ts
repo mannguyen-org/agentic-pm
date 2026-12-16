@@ -18,6 +18,7 @@ function service(findMany: () => Promise<unknown[]>) {
     { queue: { prefix: 'apm' } } as unknown as AppConfig,
     prisma,
     {} as ReviewsService,
+    null,
   );
   // Giả lập đã kết nối Redis.
   Object.assign(s, {
@@ -96,6 +97,7 @@ describe('RunsService (RUN-03)', () => {
       { queue: { prefix: 'apm-unit', redisUrl: process.env['REDIS_URL'] } } as unknown as AppConfig,
       prisma,
       {} as ReviewsService,
+      null,
     );
     await s.onModuleInit();
     const conn = s as unknown as { pub: { emit: (e: string, x: Error) => void } };
