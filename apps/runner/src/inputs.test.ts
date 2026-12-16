@@ -3,13 +3,16 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RunInputs } from '@agentic-pm/shared';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { prepareRepo, runGit } from './git.js';
 import { syncInputs } from './inputs.js';
 import { createRemote } from './test/git-fixture.js';
 
 const cleanups: Array<() => void> = [];
-afterEach(() => cleanups.splice(0).forEach((f) => f()));
+afterEach(() => {
+  cleanups.splice(0).forEach((f) => f());
+  vi.unstubAllGlobals();
+});
 
 const BRANCH = 'agent/01900000-0000-7000-8000-00000000000a';
 const PDF = Buffer.from('%PDF-1.4 yêu cầu');
@@ -72,6 +75,16 @@ describe('syncInputs (SKL-02): đặt file yêu cầu + Q&A vào repo trước k
     expect(await runGit(['log', '-1', '--format=%s'], { cwd: dir })).toMatch(
       /^chore\(inputs\): đồng bộ yêu cầu và Q&A/,
     );
+  });
+
+  it('chỉ có file, chưa có câu hỏi → không ghi qa.md; mặc định dùng fetch toàn cục', async () => {
+    const dir = await repo();
+    const f = fakeFetch(PDF);
+    vi.stubGlobal('fetch', f.fetch);
+    const r = await syncInputs({ dir, inputs: { ...INPUTS, questions: [] } });
+    expect(r).toEqual({ files: 1, questions: 0, committed: true });
+    expect(f.calls).toHaveLength(1);
+    expect(existsSync(join(dir, 'docs/requirements/qa.md'))).toBe(false);
   });
 
   it('lần sau không đổi gì → không commit thêm', async () => {

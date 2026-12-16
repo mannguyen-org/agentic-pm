@@ -13,14 +13,10 @@ import { runGit } from './git.js';
 type FetchFn = (url: string) => Promise<Response>;
 
 const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex');
-/** URL ký sẵn có chữ ký trong query: chỉ giữ host + path khi báo lỗi. */
+/** URL ký sẵn có chữ ký trong query: chỉ giữ host + path khi báo lỗi (zod đã kiểm là URL hợp lệ). */
 const safeUrl = (u: string) => {
-  try {
-    const x = new URL(u);
-    return `${x.host}${x.pathname}`;
-  } catch {
-    return '(URL không hợp lệ)';
-  }
+  const x = new URL(u);
+  return `${x.host}${x.pathname}`;
 };
 
 async function sameContent(path: string, body: Buffer | string): Promise<boolean> {
