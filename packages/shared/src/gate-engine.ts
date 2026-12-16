@@ -25,6 +25,9 @@ export interface GateMetrics {
   openCriticalHighBugs?: number;
   openCriticalHighVulns?: number;
   smokePassed?: boolean;
+  /** SKL-03: số story (.feature) và số story thiếu Given/When/Then. */
+  storiesTotal?: number;
+  storiesWithoutAc?: number;
 }
 
 type Rule = (m: GateMetrics) => boolean;
@@ -40,6 +43,7 @@ export const GATE_AUTO_RULES: Readonly<Record<string, Rule>> = {
   no_critical_high_bugs: (m) => m.openCriticalHighBugs === 0,
   no_critical_high_vulns: (m) => m.openCriticalHighVulns === 0,
   smoke_pass: (m) => m.smokePassed === true,
+  stories_gherkin: (m) => (m.storiesTotal ?? 0) > 0 && m.storiesWithoutAc === 0,
 };
 
 export function buildGateChecklist(gate: GateCode): GateChecklistEntry[] {

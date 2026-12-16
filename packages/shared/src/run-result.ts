@@ -3,6 +3,7 @@
  * (3a: chỉ file trong `.agent/artifacts/`), dựng nội dung PR. Hàm thuần.
  */
 import { z } from 'zod';
+import { storyCheckMarkdown, storyCheckSchema, type StoryCheck } from './story-check.js';
 
 /** Khớp enum ArtifactType trong Prisma. */
 export const ARTIFACT_TYPES = ['doc', 'diagram', 'mock', 'report', 'test'] as const;
@@ -153,7 +154,9 @@ export interface ArtifactUpload {
 }
 
 /** Runner báo run thành công kèm kết quả đã kiểm tra. */
-export const runCompleteSchema = z.object({ result: runResultSchema }).strict();
+export const runCompleteSchema = z
+  .object({ result: runResultSchema, storyCheck: storyCheckSchema.optional() })
+  .strict();
 export type RunComplete = z.infer<typeof runCompleteSchema>;
 
 /** Tiêu đề và mô tả PR do API mở (1a). */
@@ -163,6 +166,7 @@ export function pullRequestText(o: {
   runId: string;
   agentRole: string;
   result: RunResult;
+  storyCheck?: StoryCheck | undefined;
 }): { title: string; body: string } {
   const r = o.result;
   const lines = ['## Tóm tắt', '', r.summary, ''];
@@ -178,6 +182,7 @@ export function pullRequestText(o: {
       '',
     );
   }
+  if (o.storyCheck) lines.push(...storyCheckMarkdown(o.storyCheck));
   if (r.artifacts.length) {
     lines.push('## Artifact', '', ...r.artifacts.map((a) => `- \`${a.path}\` (${a.type})`), '');
   }

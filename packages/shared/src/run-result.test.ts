@@ -181,6 +181,15 @@ describe('runCompleteSchema', () => {
   it('không nhận trường lạ ở ngoài', () => {
     expect(runCompleteSchema.safeParse({ result: { summary: 'x' }, other: 1 }).success).toBe(false);
   });
+
+  it('SKL-03: nhận kèm kết quả kiểm story (tuỳ chọn)', () => {
+    const storyCheck = { total: 2, withAc: 2, problems: [], warnings: [] };
+    const r = runCompleteSchema.safeParse({ result: { summary: 'x' }, storyCheck });
+    expect(r.success && r.data.storyCheck).toEqual(storyCheck);
+    expect(
+      runCompleteSchema.safeParse({ result: { summary: 'x' }, storyCheck: { total: -1 } }).success,
+    ).toBe(false);
+  });
 });
 
 describe('pullRequestText', () => {
@@ -224,6 +233,22 @@ describe('pullRequestText', () => {
     expect(t.body).toContain('- Q1?');
     expect(t.body).toContain('- **[blocking]** Q2?');
     expect(t.body).toContain('`d.mmd` (diagram)');
+  });
+
+  it('SKL-03: có kết quả kiểm story → thêm mục Kiểm story', () => {
+    const t = pullRequestText({
+      ...base,
+      storyCheck: {
+        total: 2,
+        withAc: 1,
+        problems: [{ path: 'b.feature', message: 'Scenario "s" (dòng 2) thiếu Then' }],
+        warnings: [],
+      },
+    });
+    expect(t.body).toContain('## Kiểm story (Gherkin)');
+    expect(t.body).toContain('❌ 1/2 story');
+    expect(t.body).toContain('- `b.feature`: Scenario "s" (dòng 2) thiếu Then');
+    expect(pullRequestText(base).body).not.toContain('Kiểm story');
   });
 
   it('cắt tiêu đề dài', () => {

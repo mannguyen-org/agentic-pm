@@ -33,7 +33,7 @@ describe('checklist gate có key và cờ auto (design 4.2)', () => {
     );
     expect(auto).toEqual({
       G1: ['no_blocking_questions'],
-      G2: [],
+      G2: ['stories_gherkin'],
       G3: [],
       G4: ['ci_green', 'coverage_80', 'no_review_blockers', 'preview_running'],
       G5: ['e2e_pass', 'no_critical_high_bugs'],
@@ -101,6 +101,15 @@ describe('evaluateGate: tự tick mục đo được', () => {
     expect(tick('G6', { openCriticalHighVulns: 0 })).toEqual([true]);
     expect(tick('G6', { openCriticalHighVulns: 3 })).toEqual([false]);
     expect(tick('G7', { smokePassed: true })).toEqual([true]);
+  });
+
+  it('G2 (SKL-03): có story và mọi story đủ Given/When/Then → tick', () => {
+    const tick = (m: Parameters<typeof evaluateGate>[1]) =>
+      evaluateGate(buildGateChecklist('G2'), m).find((i) => i.key === 'stories_gherkin')?.checked;
+    expect(tick({})).toBe(false);
+    expect(tick({ storiesTotal: 0, storiesWithoutAc: 0 })).toBe(false);
+    expect(tick({ storiesTotal: 5, storiesWithoutAc: 1 })).toBe(false);
+    expect(tick({ storiesTotal: 5, storiesWithoutAc: 0 })).toBe(true);
   });
 
   it('không đụng mục tick tay', () => {

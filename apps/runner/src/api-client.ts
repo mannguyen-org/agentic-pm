@@ -8,6 +8,7 @@ import {
   type RunEvent,
   type RunFinish,
   type RunResult,
+  type StoryCheck,
 } from '@agentic-pm/shared';
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -31,6 +32,7 @@ export interface ApiClient {
   completeRun(
     runId: string,
     result: RunResult,
+    storyCheck?: StoryCheck,
   ): Promise<{ taskStatus: string; prUrl: string | null }>;
 }
 
@@ -102,8 +104,9 @@ export function createApiClient(o: {
       });
       if (!res.ok) throw new ApiError(`upload ${upload.path} ${res.status}`, res.status);
     },
-    async completeRun(runId, result) {
-      const r = (await call('complete', `/runs/${runId}/complete`, { result })) as {
+    async completeRun(runId, result, storyCheck) {
+      const body = storyCheck ? { result, storyCheck } : { result };
+      const r = (await call('complete', `/runs/${runId}/complete`, body)) as {
         taskStatus: string;
         prUrl: string | null;
       };

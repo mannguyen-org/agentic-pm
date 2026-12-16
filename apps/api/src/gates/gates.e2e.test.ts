@@ -63,6 +63,8 @@ const ALL_GREEN = {
   openCriticalHighBugs: 0,
   openCriticalHighVulns: 0,
   smokePassed: true,
+  storiesTotal: 3,
+  storiesWithoutAc: 0,
 };
 
 describe.skipIf(!url)('API-05 · phase & gate engine', () => {

@@ -14,19 +14,25 @@ import {
   type ArtifactUploadRequest,
   artifactContentType,
   artifactObjectKey,
+  evaluateGate,
+  type GateChecklistEntry,
+  type GateMetrics,
   parseGithubRepoUrl,
   pullRequestText,
   type RunComplete,
+  type StoryCheck,
+  storyMetrics,
 } from '@agentic-pm/shared';
 import type { Principal } from '../auth/policy.js';
 import { writeAudit } from '../common/audit.js';
 import { APP_CONFIG } from '../config/config.module.js';
 import type { AppConfig } from '../config/config.js';
-import type { PrismaClient } from '../generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { PULL_REQUESTS } from '../github/tokens.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OBJECT_STORAGE, type ObjectStorage } from '../storage/object-storage.js';
 import { TasksService } from '../tasks/tasks.service.js';
+import { lockPhase } from '../workflow/phase-sync.js';
 
 export const ARTIFACT_UPLOAD_TTL_S = 15 * 60;
 
@@ -85,6 +91,7 @@ export class RunResultsService {
             title: true,
             status: true,
             agentRole: true,
+            phaseId: true,
             phase: { select: { projectId: true, project: { select: { repoUrl: true } } } },
           },
         },
@@ -152,7 +159,7 @@ export class RunResultsService {
     }
 
     // 2. PR cho branch của agent.
-    const pr = await this.openPullRequest(run, result);
+    const pr = await this.openPullRequest(run, result, body.storyCheck);
 
     // 3. Ghi kết quả trong một transaction.
     const { artifacts, questionIds } = await this.db().$transaction(async (tx) => {
@@ -192,6 +199,8 @@ export class RunResultsService {
         });
         questionIds.push(q.id);
       }
+      if (body.storyCheck)
+        await this.recordStoryCheck(tx, actor, task.phaseId, runId, body.storyCheck);
       await tx.agentRun.update({
         where: { id: runId },
         data: { summary: result.summary, prUrl: pr?.url ?? null },
@@ -220,9 +229,39 @@ export class RunResultsService {
     };
   }
 
+  /**
+   * SKL-03: số liệu story → gate của phase (chỉ gate có mục stories_gherkin, đang open).
+   * Tick lại theo luật auto như POST /gates/:id/metrics, audit gate.metrics kèm runId.
+   */
+  private async recordStoryCheck(
+    tx: Prisma.TransactionClient,
+    actor: Principal,
+    phaseId: string,
+    runId: string,
+    check: StoryCheck,
+  ): Promise<void> {
+    await lockPhase(tx, phaseId);
+    const gate = await tx.gate.findUnique({ where: { phaseId } });
+    const checklist = (gate?.checklist ?? []) as unknown as GateChecklistEntry[];
+    if (!gate || gate.status !== 'open' || !checklist.some((i) => i.key === 'stories_gherkin')) {
+      return;
+    }
+    const input = storyMetrics(check);
+    const metrics: GateMetrics = { ...(gate.metrics as GateMetrics), ...input };
+    await tx.gate.update({
+      where: { id: gate.id },
+      data: {
+        metrics: metrics as unknown as Prisma.InputJsonValue,
+        checklist: evaluateGate(checklist, metrics) as unknown as Prisma.InputJsonValue,
+      },
+    });
+    await writeAudit(tx, actor, 'gate.metrics', 'gate', gate.id, { ...input, runId });
+  }
+
   private async openPullRequest(
     run: Awaited<ReturnType<RunResultsService['load']>>,
     result: RunComplete['result'],
+    storyCheck: StoryCheck | undefined,
   ): Promise<{ url: string; created: boolean } | null> {
     const github = this.config.github;
     if (!github || !this.pulls) {
@@ -237,6 +276,7 @@ export class RunResultsService {
       runId: run.id,
       agentRole: run.task.agentRole,
       result,
+      storyCheck,
     });
     try {
       const pr = await this.pulls.ensure({ repo: repo.repo, head: run.gitBranch, ...text });
