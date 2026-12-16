@@ -232,7 +232,7 @@ describe.skipIf(!dbUrl)('RUN-04 · kết quả run: artifact, PR, hoàn tất', 
     });
     expect(audit.projectId).toBe(projectId);
     expect(audit.actor).toMatch(/^runner:/);
-    expect(audit.payload).toMatchObject({ prUrl: body.prUrl, questions: 1, coverage: 80 });
+    expect(audit.payload).toMatchObject({ prUrl: body.prUrl, questions: 2, coverage: 80 });
     const up = await db.auditLog.findFirstOrThrow({
       where: { action: 'run.artifact_upload', entityId: runId },
     });

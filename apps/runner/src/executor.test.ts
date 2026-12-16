@@ -46,6 +46,7 @@ const RUN = (scenario: string): RunContext => ({
   feedback: '',
   skill: null,
   notes: [],
+  inputs: { requirementFiles: [], questions: [] },
 });
 
 const cleanups: Array<() => void> = [];

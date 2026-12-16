@@ -279,7 +279,7 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
         runId: RUN_ID,
         result: {
           summary: 'Đã phân tích',
-          open_questions: ['Q?'],
+          open_questions: [{ text: 'Q?', blocking: false }],
           artifacts: [{ path: 'docs/a.md', type: 'doc' }],
         },
       },

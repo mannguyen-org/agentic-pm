@@ -14,7 +14,9 @@ import {
   AGENT_PROFILE_DEFAULTS,
   agentBranch,
   parseSkillManifest,
+  requirementLocalNames,
   type RunContext,
+  type RunInputs,
   type RunEvent,
   type RunFinish,
   runChannels,
@@ -31,6 +33,10 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReviewsService } from '../reviews/reviews.service.js';
 import { SKILLS_SOURCE } from '../github/tokens.js';
+import { OBJECT_STORAGE, type ObjectStorage } from '../storage/object-storage.js';
+
+/** SKL-02: URL tải file yêu cầu cho runner (tải ngay khi mở run). */
+const INPUT_URL_TTL_S = 15 * 60;
 
 /** Một dòng gửi qua SSE (`id` = seq để trình duyệt nối lại bằng Last-Event-ID). */
 export interface SseFrame {
@@ -75,6 +81,7 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly reviews: ReviewsService,
     @Inject(SKILLS_SOURCE) private readonly skills: SkillsSource | null,
+    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage | null = null,
   ) {
     this.channels = runChannels(config.queue?.prefix ?? 'apm');
   }
@@ -127,7 +134,7 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
     const task = await db.task.findUnique({
       where: { id: taskId },
       include: {
-        phase: { select: { code: true, project: { select: { name: true } } } },
+        phase: { select: { code: true, project: { select: { id: true, name: true } } } },
         reviews: { where: { decision: 'changes' }, select: { id: true }, take: 1 },
       },
     });
@@ -138,6 +145,7 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
     const rework = task.reviews.length > 0;
     const feedback = rework ? (await this.reviews.feedback(taskId)).markdown : '';
     const { pin, notes } = await this.pinSkill(task.skill);
+    const inputs = await this.loadInputs(task.phase.project.id, notes);
 
     const run = await db.$transaction(async (tx) => {
       const d = AGENT_PROFILE_DEFAULTS.find((p) => p.role === task.agentRole);
@@ -189,6 +197,10 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
         attempt: task.attempt,
         model: profile.model,
         ...(pin ? { skill: pin } : {}),
+        inputs: {
+          requirementFiles: inputs.requirementFiles.length,
+          questions: inputs.questions.length,
+        },
       });
       return { created, profile };
     });
@@ -218,6 +230,51 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
       feedback,
       skill: pin,
       notes,
+      inputs,
+    };
+  }
+
+  /**
+   * SKL-02: file yêu cầu đã upload (URL GET ký sẵn, tên file an toàn) + mọi câu hỏi của dự án.
+   * Chưa cấu hình kho file thì bỏ file, ghi chú vào log run.
+   */
+  private async loadInputs(projectId: string, notes: string[]): Promise<RunInputs> {
+    const db = this.db();
+    const [files, questions] = await Promise.all([
+      db.requirementFile.findMany({
+        where: { projectId, status: 'uploaded', sha256: { not: null } },
+        orderBy: { createdAt: 'asc' },
+      }),
+      db.question.findMany({ where: { projectId }, orderBy: { createdAt: 'asc' } }),
+    ]);
+    const requirementFiles: RunInputs['requirementFiles'] = [];
+    if (files.length > 0 && !this.storage) {
+      notes.push(
+        `Chưa cấu hình kho file (S3): agent không nhận được ${files.length} file yêu cầu của dự án`,
+      );
+    } else if (this.storage) {
+      const names = requirementLocalNames(files);
+      for (const f of files) {
+        requirementFiles.push({
+          id: f.id,
+          filename: f.filename,
+          path: names.get(f.id) ?? f.id,
+          contentType: f.contentType,
+          size: f.size,
+          sha256: f.sha256 ?? '',
+          url: await this.storage.presignGet(f.objectKey, f.filename, INPUT_URL_TTL_S),
+        });
+      }
+    }
+    return {
+      requirementFiles,
+      questions: questions.map((q) => ({
+        id: q.id,
+        text: q.text,
+        blocking: q.blocking,
+        status: q.status,
+        answer: q.answer,
+      })),
     };
   }
 
