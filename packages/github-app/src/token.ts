@@ -49,6 +49,14 @@ export interface RepoTokenProvider {
   ): Promise<RepoToken>;
 }
 
+/** GH-03: token cấp installation (không thu hẹp repo), chỉ Orchestrator, cho bước repo đích chưa tồn tại. */
+export interface OrgTokenProvider {
+  getOrgToken(
+    permissions: RepoPermissions,
+    opts: { privileged: true },
+  ): Promise<{ token: string; expiresAt: Date }>;
+}
+
 export interface ProviderOptions {
   appId: string;
   privateKeyPem: string;
@@ -82,7 +90,7 @@ export function createAppJwt(o: { appId: string; privateKeyPem: string; nowMs: n
 const InstallationSchema = z.object({ id: z.number() });
 const AccessTokenSchema = z.object({ token: z.string(), expires_at: z.string() });
 
-export function createRepoTokenProvider(o: ProviderOptions): RepoTokenProvider {
+export function createRepoTokenProvider(o: ProviderOptions): RepoTokenProvider & OrgTokenProvider {
   const fetchFn: FetchLike = o.fetch ?? ((url, init) => fetch(url, init));
   const now = o.nowMs ?? Date.now;
   const cache = new Map<string, RepoToken>();
@@ -120,6 +128,20 @@ export function createRepoTokenProvider(o: ProviderOptions): RepoTokenProvider {
   }
 
   return {
+    async getOrgToken(permissions, opts) {
+      if (opts?.privileged !== true) {
+        throw new Error('Token cấp installation chỉ cấp khi privileged = true (Orchestrator)');
+      }
+      const perms = RepoPermissionsSchema.parse(permissions);
+      const id = await getInstallationId();
+      // Không cache: chỉ dùng cho thao tác hiếm (tạo repo), xin xong dùng ngay.
+      const data = AccessTokenSchema.parse(
+        await call('POST', `/app/installations/${id}/access_tokens`, {
+          permissions: { ...perms, metadata: 'read' },
+        }),
+      );
+      return { token: data.token, expiresAt: new Date(data.expires_at) };
+    },
     async getRepoToken(repo, permissions, opts) {
       const name = RepoNameSchema.parse(repo);
       const perms = RepoPermissionsSchema.parse(permissions);

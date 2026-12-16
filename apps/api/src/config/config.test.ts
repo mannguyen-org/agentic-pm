@@ -221,7 +221,25 @@ describe('loadConfig: GitHub App (RUN-02)', () => {
       org: 'mannguyen-org',
       app: null,
       skillsRepo: null,
+      templateRepo: null,
+      pmLogin: null,
     });
+  });
+
+  it('GH-03: GITHUB_TEMPLATE_REPO (tên repo) + GITHUB_PM_LOGIN (login GitHub); sai → lỗi', () => {
+    const g = loadConfig({
+      ...S,
+      GITHUB_ORG: 'o',
+      GITHUB_TEMPLATE_REPO: 'project-template',
+      GITHUB_PM_LOGIN: 'pm-login',
+    }).github;
+    expect(g).toMatchObject({ templateRepo: 'project-template', pmLogin: 'pm-login' });
+    expect(() => loadConfig({ ...S, GITHUB_ORG: 'o', GITHUB_TEMPLATE_REPO: 'o/t' })).toThrow(
+      /GITHUB_TEMPLATE_REPO/,
+    );
+    expect(() => loadConfig({ ...S, GITHUB_ORG: 'o', GITHUB_PM_LOGIN: '@pm' })).toThrow(
+      /GITHUB_PM_LOGIN/,
+    );
   });
 
   it('SKL-01: SKILLS_REPO là tên repo trong org; sai cú pháp → lỗi; không có org thì bỏ qua', () => {
@@ -236,7 +254,13 @@ describe('loadConfig: GitHub App (RUN-02)', () => {
     expect(
       loadConfig({ ...S, GITHUB_ORG: 'o', GITHUB_APP_ID: '123', GITHUB_APP_PRIVATE_KEY_B64: B64 })
         .github,
-    ).toEqual({ org: 'o', app: { appId: '123', privateKeyPem: PEM }, skillsRepo: null });
+    ).toEqual({
+      org: 'o',
+      app: { appId: '123', privateKeyPem: PEM },
+      skillsRepo: null,
+      templateRepo: null,
+      pmLogin: null,
+    });
   });
 
   it('thiếu một nửa hoặc key không phải PEM → lỗi nêu tên biến, không in key', () => {

@@ -1,5 +1,16 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBadGatewayResponse,
   ApiBearerAuth,
   ApiBody,
   ApiConflictResponse,
@@ -9,6 +20,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiQuery,
+  ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentPrincipal, Roles } from '../auth/decorators.js';
@@ -20,9 +32,11 @@ import {
   listProjectsQuery,
   ProjectDetailDto,
   ProjectSummaryDto,
+  ProjectWithRepoDto,
   UpdateProjectDto,
   updateProjectSchema,
 } from './dto.js';
+import { ProjectRepoService } from './project-repo.service.js';
 import { ProjectsService } from './projects.service.js';
 
 const READ_ROLES = ['pm', 'scheduler', 'runner', 'reporter'] as const;
@@ -31,17 +45,55 @@ const READ_ROLES = ['pm', 'scheduler', 'runner', 'reporter'] as const;
 @ApiBearerAuth()
 @Controller('projects')
 export class ProjectsController {
-  constructor(private readonly projects: ProjectsService) {}
+  constructor(
+    private readonly projects: ProjectsService,
+    private readonly repos: ProjectRepoService,
+  ) {}
 
   @Post()
-  @ApiOperation({ summary: 'PM tạo dự án: sinh 8 phase P0–P7 + 7 gate G1–G7, P0 bắt đầu ngay' })
+  @ApiOperation({
+    summary:
+      'PM tạo dự án: sinh 8 phase P0–P7 + 7 gate G1–G7, P0 bắt đầu ngay; tạo repo GitHub từ template (GH-03)',
+  })
   @ApiBody({ type: CreateProjectDto })
-  @ApiCreatedResponse({ type: ProjectDetailDto })
+  @ApiCreatedResponse({
+    type: ProjectWithRepoDto,
+    description: 'GitHub lỗi không làm hỏng việc tạo dự án: xem repoBootstrap',
+  })
   @ApiConflictResponse({ description: 'Trùng code' })
   @ApiNotFoundResponse({ description: 'customerId không tồn tại' })
   @ApiForbiddenResponse({ description: 'Chỉ PM' })
-  create(@Body() body: unknown, @CurrentPrincipal() p: Principal): Promise<ProjectDetailDto> {
-    return this.projects.create(parseBody(createProjectSchema, body), p);
+  async create(
+    @Body() body: unknown,
+    @CurrentPrincipal() p: Principal,
+  ): Promise<ProjectWithRepoDto> {
+    const input = parseBody(createProjectSchema, body);
+    const project = await this.projects.create(input, p);
+    if (!input.bootstrapRepo) {
+      return { ...project, repoBootstrap: { status: 'skipped', warnings: [], error: null } };
+    }
+    const repoBootstrap = await this.repos.bootstrap(project.id, p, { soft: true });
+    return { ...(await this.projects.get(project.id)), repoBootstrap };
+  }
+
+  @Post(':id/repo')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Tạo (hoặc tạo lại sau lỗi) repo GitHub của dự án từ template: labels, CODEOWNERS, branch protection. Gọi lại an toàn',
+  })
+  @ApiOkResponse({ type: ProjectWithRepoDto })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse({ description: 'Chỉ PM' })
+  @ApiConflictResponse({ description: 'Repo cùng tên đã có và không sinh từ template' })
+  @ApiBadGatewayResponse({ description: 'GitHub lỗi, gọi lại sau' })
+  @ApiServiceUnavailableResponse({ description: 'Chưa cấu hình GITHUB_TEMPLATE_REPO / GitHub App' })
+  async bootstrapRepo(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentPrincipal() p: Principal,
+  ): Promise<ProjectWithRepoDto> {
+    const repoBootstrap = await this.repos.bootstrap(id, p, { soft: false });
+    return { ...(await this.projects.get(id)), repoBootstrap };
   }
 
   @Get()

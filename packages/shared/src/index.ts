@@ -10,3 +10,4 @@ export * from './prompt.js';
 export * from './run-events.js';
 export * from './run-result.js';
 export * from './skill.js';
+export * from './repo-bootstrap.js';

@@ -18,6 +18,8 @@ export const createProjectSchema = z
       .optional(),
     tokenBudget: z.number().int().positive().nullable().optional(),
     techStack: jsonObject.optional(),
+    /** GH-03: tạo repo GitHub từ template ngay khi tạo dự án. */
+    bootstrapRepo: z.boolean().default(true),
   })
   .refine((v) => !(v.customerId && v.customer), {
     message: 'chỉ dùng customerId hoặc customer, không dùng cả hai',
@@ -56,6 +58,11 @@ export class CreateProjectDto {
   tokenBudget?: number | null;
   @ApiPropertyOptional({ type: 'object', additionalProperties: true, example: { web: 'nextjs' } })
   techStack?: Record<string, unknown>;
+  @ApiPropertyOptional({
+    default: true,
+    description: 'Tạo repo GitHub từ template ngay khi tạo dự án (GH-03)',
+  })
+  bootstrapRepo?: boolean;
 }
 
 export class UpdateProjectDto {
@@ -113,4 +120,24 @@ export class ProjectDetailDto extends ProjectSummaryDto {
   @ApiProperty({ type: String, nullable: true }) repoUrl!: string | null;
   @ApiProperty() updatedAt!: Date;
   @ApiProperty({ type: PhaseDto, isArray: true }) phases!: PhaseDto[];
+}
+
+export class RepoBootstrapDto {
+  @ApiProperty({
+    enum: ['created', 'adopted', 'exists', 'failed', 'skipped'],
+    description:
+      'created: vừa tạo; adopted: nhận lại repo đã sinh từ template; exists: dự án đã có repo; failed: GitHub lỗi, gọi lại POST /projects/:id/repo; skipped: không tạo',
+  })
+  status!: string;
+  @ApiProperty({
+    type: String,
+    isArray: true,
+    description: 'Vd. gói Free không đặt được branch protection',
+  })
+  warnings!: string[];
+  @ApiProperty({ type: String, nullable: true }) error!: string | null;
+}
+
+export class ProjectWithRepoDto extends ProjectDetailDto {
+  @ApiProperty({ type: RepoBootstrapDto }) repoBootstrap!: RepoBootstrapDto;
 }

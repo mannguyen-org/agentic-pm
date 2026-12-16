@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GITHUB_LOGIN_RE } from '@agentic-pm/shared';
 
 /** Cấu hình API (API-01). Đọc một lần lúc khởi động, sai thì dừng app. */
 export interface AppConfig {
@@ -33,6 +34,10 @@ export interface GithubConfig {
   app: { appId: string; privateKeyPem: string } | null;
   /** SKL-01: tên repo skills trong org (vd. agentic-pm-skills); null = không nạp skill. */
   skillsRepo: string | null;
+  /** GH-03: repo template trong org (vd. project-template); null = không tự tạo repo dự án. */
+  templateRepo: string | null;
+  /** GH-03: login GitHub của PM, ghi vào CODEOWNERS; null = không có CODEOWNERS. */
+  pmLogin: string | null;
 }
 
 export interface QueueConfig {
@@ -127,6 +132,17 @@ const schema = z
           'phải là PEM mã hoá base64',
         )
         .optional(),
+    ),
+    GITHUB_TEMPLATE_REPO: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[A-Za-z0-9._-]{1,100}$/, 'chỉ tên repo trong org, không kèm owner')
+        .optional(),
+    ),
+    GITHUB_PM_LOGIN: z.preprocess(
+      emptyToUndefined,
+      z.string().regex(GITHUB_LOGIN_RE, 'login GitHub, không kèm @').optional(),
     ),
     SKILLS_REPO: z.preprocess(
       emptyToUndefined,
@@ -226,6 +242,8 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
                 }
               : null,
           skillsRepo: e.SKILLS_REPO ?? null,
+          templateRepo: e.GITHUB_TEMPLATE_REPO ?? null,
+          pmLogin: e.GITHUB_PM_LOGIN ?? null,
         }
       : null,
     queue: e.REDIS_URL
