@@ -33,7 +33,7 @@ describe('parseRunResult', () => {
       summary: 'x',
       tests_added: 3,
       coverage: 87.5,
-      open_questions: ['Dùng SSO?'],
+      open_questions: [{ text: 'Dùng SSO?', blocking: false }],
       artifacts: [{ path: 'docs/prd.md', type: 'doc' }],
     });
   });
@@ -212,18 +212,44 @@ describe('pullRequestText', () => {
         summary: 's',
         tests_added: 2,
         coverage: 90,
-        open_questions: ['Q1?'],
+        open_questions: [
+          { text: 'Q1?', blocking: false },
+          { text: 'Q2?', blocking: true },
+        ],
         artifacts: [{ path: 'd.mmd', type: 'diagram' }],
       },
     });
     expect(t.body).toContain('Test thêm: 2');
     expect(t.body).toContain('Coverage: 90%');
     expect(t.body).toContain('- Q1?');
+    expect(t.body).toContain('- **[blocking]** Q2?');
     expect(t.body).toContain('`d.mmd` (diagram)');
   });
 
   it('cắt tiêu đề dài', () => {
     const t = pullRequestText({ ...base, taskTitle: 'x'.repeat(300) });
     expect(t.title.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe('open_questions (SKL-02): chuỗi hoặc { text, blocking }', () => {
+  it('chuẩn hoá về { text, blocking }, blocking mặc định false', () => {
+    const r = parseRunResult(
+      JSON.stringify({
+        summary: 's',
+        open_questions: ['A?', { text: 'B?', blocking: true }, { text: 'C?' }],
+      }),
+    );
+    expect(r.ok && r.result.open_questions).toEqual([
+      { text: 'A?', blocking: false },
+      { text: 'B?', blocking: true },
+      { text: 'C?', blocking: false },
+    ]);
+  });
+
+  it('object thiếu text hoặc blocking sai kiểu → lỗi', () => {
+    for (const q of [{ blocking: true }, { text: 'x', blocking: 'yes' }, { text: '' }]) {
+      expect(parseRunResult(JSON.stringify({ summary: 's', open_questions: [q] })).ok).toBe(false);
+    }
   });
 });

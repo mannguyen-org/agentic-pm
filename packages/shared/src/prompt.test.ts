@@ -33,6 +33,7 @@ const CTX: RunContext = {
   feedback: '',
   skill: null,
   notes: [],
+  inputs: { requirementFiles: [], questions: [] },
 };
 
 describe('runContextSchema (RUN-03)', () => {
@@ -54,6 +55,48 @@ describe('runContextSchema (RUN-03)', () => {
     expect(() =>
       runContextSchema.parse({ ...CTX, profile: { ...CTX.profile, maxTurns: 0 } }),
     ).toThrow();
+  });
+});
+
+describe('SKL-02: inputs (file yêu cầu + Q&A)', () => {
+  it('API cũ không gửi → mặc định rỗng', () => {
+    const old: Record<string, unknown> = { ...CTX };
+    delete old['inputs'];
+    expect(runContextSchema.parse(old).inputs).toEqual({ requirementFiles: [], questions: [] });
+  });
+
+  it('có file/câu hỏi → prompt chỉ chỗ runner đã đặt chúng; không có → không nhắc', () => {
+    const ctx: RunContext = {
+      ...CTX,
+      inputs: {
+        requirementFiles: [
+          {
+            id: '01900000-0000-7000-8000-0000000000f1',
+            filename: 'Brief.pdf',
+            path: 'brief.pdf',
+            contentType: 'application/pdf',
+            size: 10,
+            sha256: 'a'.repeat(64),
+            url: 'https://s3.example/x',
+          },
+        ],
+        questions: [
+          {
+            id: '01900000-0000-7000-8000-0000000000f2',
+            text: 'SSO?',
+            blocking: true,
+            status: 'sent',
+            answer: null,
+          },
+        ],
+      },
+    };
+    const { prompt } = buildPrompt(ctx, null);
+    expect(prompt).toContain('## Yêu cầu & Q&A');
+    expect(prompt).toContain('docs/requirements/original/brief.pdf');
+    expect(prompt).toContain('docs/requirements/qa.md (1 câu hỏi, 1 blocking chưa trả lời)');
+    expect(prompt).not.toContain('https://s3.example');
+    expect(buildPrompt(CTX, null).prompt).not.toContain('## Yêu cầu & Q&A');
   });
 });
 
