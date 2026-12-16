@@ -136,3 +136,38 @@ describe('createRepoTokenProvider', () => {
     expect(String((err as Error).message)).not.toMatch(/ey[A-Za-z0-9_-]{10,}/);
   });
 });
+
+describe('getOrgToken (GH-03): token cấp installation, chỉ cho Orchestrator', () => {
+  it('không thu hẹp repo (repo đích chưa tồn tại), chỉ quyền xin + metadata', async () => {
+    const gh = fakeGitHub();
+    const p = createRepoTokenProvider({
+      appId: '123',
+      privateKeyPem: PEM,
+      org: 'acme',
+      fetch: gh.fetch,
+      nowMs: () => NOW,
+    });
+    const t = await p.getOrgToken(
+      { administration: 'write', contents: 'read' },
+      { privileged: true },
+    );
+    expect(t.token).toBe('ghs_fake_1');
+    expect(gh.calls[1]?.body).toEqual({
+      permissions: { administration: 'write', contents: 'read', metadata: 'read' },
+    });
+  });
+
+  it('thiếu privileged → từ chối, không gọi GitHub', async () => {
+    const gh = fakeGitHub();
+    const p = createRepoTokenProvider({
+      appId: '1',
+      privateKeyPem: PEM,
+      org: 'acme',
+      fetch: gh.fetch,
+    });
+    await expect(
+      p.getOrgToken({ contents: 'read' }, { privileged: false as unknown as true }),
+    ).rejects.toThrow(/privileged/);
+    expect(gh.calls).toHaveLength(0);
+  });
+});
