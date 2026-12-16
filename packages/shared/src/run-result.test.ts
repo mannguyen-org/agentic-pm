@@ -67,6 +67,30 @@ describe('parseRunResult', () => {
     expect(ok({ summary: 'x', artifacts: [{ path, type: 'doc' }] }).ok).toBe(false);
   });
 
+  it.each([
+    ['.agent/artifacts/report.md', 'report.md'],
+    ['./.agent/artifacts/sub/b.md', 'sub/b.md'],
+    ['/workspaces/job-1/.agent/artifacts/c.md', 'c.md'],
+    ['./d.md', 'd.md'],
+  ])('RUN-05: artifact path %s chuẩn hoá thành %s (agent hay ghi kèm thư mục)', (path, want) => {
+    const r = ok({ summary: 'x', artifacts: [{ path, type: 'report' }] });
+    expect(r.ok && r.result.artifacts[0]?.path).toBe(want);
+  });
+
+  it.each([
+    '.agent/artifacts/../secret.md',
+    '/workspaces/job-1/.agent/result.json',
+    '/etc/passwd.md',
+  ])('RUN-05: chuẩn hoá không mở đường thoát thư mục: %s vẫn bị từ chối', (path) => {
+    expect(ok({ summary: 'x', artifacts: [{ path, type: 'doc' }] }).ok).toBe(false);
+  });
+
+  it('RUN-05: chỉ bỏ tiền tố .agent/artifacts/ khi đứng đầu một đoạn; path không phải chuỗi bị từ chối', () => {
+    const r = ok({ summary: 'x', artifacts: [{ path: 'my.agent/artifacts/a.md', type: 'doc' }] });
+    expect(r.ok && r.result.artifacts[0]?.path).toBe('my.agent/artifacts/a.md');
+    expect(ok({ summary: 'x', artifacts: [{ path: 42, type: 'doc' }] }).ok).toBe(false);
+  });
+
   it('artifact type lạ bị từ chối', () => {
     expect(ok({ summary: 'x', artifacts: [{ path: 'a.md', type: 'code' }] }).ok).toBe(false);
   });

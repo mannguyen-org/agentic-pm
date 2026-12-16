@@ -5,6 +5,8 @@ import type { ClaudeAuth } from './config.js';
 const PASS_ENV = [
   'PATH',
   'HOME',
+  // Bash tool của Claude Code cần SHELL (image đặt /bin/bash, RUN-05).
+  'SHELL',
   'LANG',
   'LC_ALL',
   'TZ',

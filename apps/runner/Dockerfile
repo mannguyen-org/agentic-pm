@@ -16,9 +16,10 @@ FROM ${NODE_IMAGE} AS runtime
 # RUN-03: ghim phiên bản Claude Code, nâng có chủ đích (runner không tự cập nhật).
 # `claude --version` lúc build: image hỏng (thiếu thư viện trên alpine) thì CI đỏ ngay.
 ARG CLAUDE_CODE_VERSION=2.1.347
-ENV NODE_ENV=production WORKSPACES_DIR=/workspaces DISABLE_AUTOUPDATER=1
-# git cho clone/push (RUN-02), Claude Code headless (RUN-03). Không cài docker, không mount docker.sock.
-RUN apk add --no-cache git \
+ENV NODE_ENV=production WORKSPACES_DIR=/workspaces DISABLE_AUTOUPDATER=1 SHELL=/bin/bash
+# git cho clone/push (RUN-02), Claude Code headless (RUN-03), bash cho Bash tool của Claude Code
+# (RUN-05: alpine chỉ có busybox sh). Không cài docker, không mount docker.sock.
+RUN apk add --no-cache git bash \
   && npm install -g --omit=dev "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
   && claude --version \
   && npm cache clean --force \

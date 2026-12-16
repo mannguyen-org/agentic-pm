@@ -60,7 +60,23 @@ export const artifactPathSchema = z
 const uniquePaths = (items: Array<{ path: string }>) =>
   new Set(items.map((i) => i.path)).size === items.length;
 
-const artifactRefSchema = z.object({ path: artifactPathSchema, type: z.enum(ARTIFACT_TYPES) });
+/**
+ * Agent hay ghi path kèm thư mục (`.agent/artifacts/x.md`, `./x.md`, đường dẫn tuyệt đối trong
+ * workspace). Chỉ bỏ phần tiền tố đó; phần còn lại vẫn qua artifactPathSchema (không thoát được ra ngoài).
+ */
+export function normalizeArtifactPath(p: unknown): unknown {
+  if (typeof p !== 'string') return p;
+  const marker = `${ARTIFACTS_DIR}/`;
+  const i = p.lastIndexOf(marker);
+  let s = i === 0 || (i > 0 && p[i - 1] === '/') ? p.slice(i + marker.length) : p;
+  while (s.startsWith('./')) s = s.slice(2);
+  return s;
+}
+
+const artifactRefSchema = z.object({
+  path: z.preprocess(normalizeArtifactPath, artifactPathSchema),
+  type: z.enum(ARTIFACT_TYPES),
+});
 
 export const runResultSchema = z.object({
   summary: z.string().trim().min(1).max(4000),

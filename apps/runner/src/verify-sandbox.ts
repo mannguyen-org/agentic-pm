@@ -10,6 +10,7 @@
  *   VERIFY_FORBIDDEN  host:port runner KHÔNG được nối thẳng tới, cách nhau bởi dấu phẩy
  *                     (ví dụ tên container pm-api, Postgres production, Coolify).
  */
+import { constants } from 'node:fs';
 import { access, rm, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { connect } from 'node:net';
@@ -119,6 +120,16 @@ async function main(): Promise<void> {
   );
   if (sock) fail('có /var/run/docker.sock trong container');
   else pass('không có docker.sock');
+  // Bash tool của Claude Code cần shell POSIX đầy đủ qua SHELL (alpine mặc định chỉ có busybox sh).
+  const shell = process.env['SHELL'];
+  const shellOk = shell
+    ? await access(shell, constants.X_OK).then(
+        () => true,
+        () => false,
+      )
+    : false;
+  if (shellOk) pass(`có shell cho Claude Code (${shell})`);
+  else fail(`thiếu shell cho Claude Code (SHELL=${shell ?? 'trống'})`);
 
   // 2. Không có đường ra Internet trực tiếp
   for (const [host, port] of [
