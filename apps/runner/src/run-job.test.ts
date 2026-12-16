@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -63,6 +64,7 @@ const CTX: RunContext = {
   feedback: '',
   skill: null,
   notes: [],
+  inputs: { requirementFiles: [], questions: [] },
 };
 
 const RESULT = {
@@ -110,6 +112,8 @@ function harness(
     putFails?: boolean;
     /** SKL-01: repo skills giả + ngữ cảnh ghim skill; noSkillsToken: API không cấp token skills. */
     skills?: { noSkillsToken?: boolean };
+    /** SKL-02: ngữ cảnh có 1 file yêu cầu + 1 câu hỏi; corrupt: nội dung tải về sai sha256. */
+    inputs?: { corrupt?: boolean };
   } = {},
 ) {
   const remote = createRemote();
@@ -125,6 +129,40 @@ function harness(
       notes: ['Skill req-clarify 1.0.0: nội dung đổi nhưng không tăng version'],
     };
   }
+  const downloads: string[] = [];
+  if (opts.inputs) {
+    const pdf = Buffer.from('%PDF yêu cầu');
+    ctx = {
+      ...ctx,
+      inputs: {
+        requirementFiles: [
+          {
+            id: '01900000-0000-7000-8000-0000000000f1',
+            filename: 'Brief.pdf',
+            path: 'brief.pdf',
+            contentType: 'application/pdf',
+            size: pdf.length,
+            sha256: createHash('sha256').update(pdf).digest('hex'),
+            url: 'https://s3.test/req/brief.pdf?sig=x',
+          },
+        ],
+        questions: [
+          {
+            id: '01900000-0000-7000-8000-0000000000f2',
+            text: 'SSO?',
+            blocking: true,
+            status: 'sent',
+            answer: null,
+          },
+        ],
+      },
+    };
+  }
+  const corrupt = opts.inputs?.corrupt ?? false;
+  const fetchFn = (url: string) => {
+    downloads.push(url);
+    return Promise.resolve(new Response(corrupt ? 'khác' : Buffer.from('%PDF yêu cầu')));
+  };
   const root = mkdtempSync(join(tmpdir(), 'apm-runs-'));
   cleanups.push(remote.cleanup, () => rmSync(root, { recursive: true, force: true }));
   const transitions: Array<Record<string, unknown>> = [];
@@ -210,8 +248,10 @@ function harness(
       },
     },
     flushMs: 20,
+    fetch: fetchFn,
   };
   return {
+    downloads,
     remote,
     root,
     transitions,
@@ -239,7 +279,7 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
         runId: RUN_ID,
         result: {
           summary: 'Đã phân tích',
-          open_questions: ['Q?'],
+          open_questions: [{ text: 'Q?', blocking: false }],
           artifacts: [{ path: 'docs/a.md', type: 'doc' }],
         },
       },
@@ -501,5 +541,50 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
     expect(ran).toBe(false);
     expect(h.finishes[0]?.exitStatus).toBe('failed');
     expect(texts(h.events)).toMatch(/token repo skills/);
+  });
+
+  it('SKL-02: đồng bộ file yêu cầu + Q&A vào repo (runner tự commit) trước khi Claude chạy', async () => {
+    const h = harness({ inputs: {} });
+    let seen: string[] = [];
+    const base = h.deps.executor;
+    h.deps.executor = (c) => {
+      seen = [
+        readFileSync(join(c.dir, 'docs/requirements/original/brief.pdf'), 'utf8'),
+        readFileSync(join(c.dir, 'docs/requirements/qa.md'), 'utf8'),
+      ];
+      return base(c);
+    };
+    await runJob(JOB, 'job-inputs', h.deps);
+    expect(seen[0]).toBe('%PDF yêu cầu');
+    expect(seen[1]).toContain('**SSO?**');
+    expect(h.downloads).toEqual(['https://s3.test/req/brief.pdf?sig=x']);
+    expect(texts(h.events)).toContain(
+      'đã đồng bộ 1 file yêu cầu, 1 câu hỏi vào docs/requirements/',
+    );
+    expect(texts(h.events)).not.toContain('sig=x');
+    expect(h.remote.files(`agent/${TASK}`).sort()).toEqual([
+      'README.md',
+      'docs/requirements/original/brief.pdf',
+      'docs/requirements/qa.md',
+      'out.md',
+    ]);
+    expect(h.completes).toHaveLength(1);
+  });
+
+  it('SKL-02: file tải về sai sha256 → run failed, không chạy Claude', async () => {
+    const h = harness({ inputs: { corrupt: true } });
+    let ran = false;
+    h.deps.executor = () => {
+      ran = true;
+      return Promise.resolve({
+        status: 'success',
+        usage: { tokensIn: 0, tokensOut: 0 },
+        costUsd: 0,
+      });
+    };
+    await runJob(JOB, 'job-inputs-bad', h.deps);
+    expect(ran).toBe(false);
+    expect(texts(h.events)).toMatch(/Brief\.pdf.*sha256/);
+    expect(h.finishes[0]?.exitStatus).toBe('failed');
   });
 });

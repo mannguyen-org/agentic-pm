@@ -49,6 +49,7 @@ describe.skipIf(!url)('runner + BullMQ + Claude giả (RUN-02, RUN-03, RUN-04)',
     feedback: '',
     skill: null,
     notes: [],
+    inputs: { requirementFiles: [], questions: [] },
   });
 
   it('DoD: job → Claude chạy task mẫu → log về API theo thời gian thực → push → complete; cancel qua Redis', async () => {

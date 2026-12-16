@@ -182,9 +182,13 @@ export class RunResultsService {
         });
       }
       const questionIds: string[] = [];
-      for (const text of result.open_questions) {
+      for (const oq of result.open_questions) {
         const q = await tx.question.create({
-          data: { projectId, text: `${text}\n\n(Agent ${task.agentRole}, task "${task.title}")` },
+          data: {
+            projectId,
+            text: `${oq.text}\n\n(Agent ${task.agentRole}, task "${task.title}")`,
+            blocking: oq.blocking,
+          },
         });
         questionIds.push(q.id);
       }

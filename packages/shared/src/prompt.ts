@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { AGENT_ROLES, PHASE_CODES } from './lifecycle.js';
+import { ORIGINAL_DIR, QA_FILE, runInputsSchema } from './run-inputs.js';
 import { skillPinSchema } from './skill.js';
 
 /**
@@ -61,6 +62,8 @@ export const runContextSchema = z
     skill: skillPinSchema.nullable().default(null),
     /** SKL-01: ghi chú của API cho log run (vd. skill đổi nội dung mà không tăng version). */
     notes: z.array(z.string()).default([]),
+    /** SKL-02: file yêu cầu + Q&A, runner đặt vào docs/requirements/ trước khi Claude chạy. */
+    inputs: runInputsSchema.default({ requirementFiles: [], questions: [] }),
   })
   .strict();
 export type RunContext = z.infer<typeof runContextSchema>;
@@ -71,6 +74,7 @@ const RUNNER_RULES = `# Luật của Agentic PM Studio
 - Không đọc, in ra hay ghi secret (.env, private key, token). Không gọi API triển khai (Coolify).
 - Commit công việc bằng git theo Conventional Commits. Không push: runner tự push sau khi bạn xong.
 - Cuối cùng ghi .agent/result.json: { "summary", "open_questions": [], "artifacts": [] } (thêm "tests_added", "coverage" 0–100 nếu có code). Không mở PR: Orchestrator tự mở.
+- "open_questions" chỉ gồm câu hỏi MỚI cho PM/khách (không lặp câu đã có trong docs/requirements/qa.md); mỗi câu là chuỗi hoặc { "text", "blocking": true|false } (blocking = chặn tiến độ).
 - File không thuộc code (báo cáo, sơ đồ, mock) đặt trong .agent/artifacts/ và khai trong "artifacts": [{ "path": "<đường dẫn tính từ .agent/artifacts, vd. bao-cao.md>", "type": "doc|diagram|mock|report|test" }]. Thư mục .agent/ không được commit.`;
 
 /** Lớp 1 → system prompt; lớp 2–5 → prompt (đưa qua stdin). */
@@ -101,6 +105,17 @@ export function buildPrompt(
       '## Input',
       t.inputRefs.map((r) => `- ${typeof r === 'string' ? r : JSON.stringify(r)}`).join('\n'),
     );
+  }
+  const { requirementFiles: files, questions } = ctx.inputs;
+  if (files.length > 0 || questions.length > 0) {
+    const blockingOpen = questions.filter((q) => q.blocking && q.status !== 'answered').length;
+    const lines = files.map((f) => `- ${ORIGINAL_DIR}/${f.path} (${f.filename})`);
+    if (questions.length > 0) {
+      lines.push(
+        `- ${QA_FILE} (${questions.length} câu hỏi, ${blockingOpen} blocking chưa trả lời)`,
+      );
+    }
+    parts.push('## Yêu cầu & Q&A', 'Runner đã đặt sẵn trong repo (đã commit):', lines.join('\n'));
   }
   if (t.dueDate) parts.push(`Deadline: ${t.dueDate}`);
   if (ctx.rework) {

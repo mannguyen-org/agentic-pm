@@ -11,6 +11,7 @@
 #   bash /opt/agentic-pm-runner/infra/runner/runnerctl.sh update     # lấy main mới nhất rồi deploy
 #   bash .../runnerctl.sh update <tag|commit>                        # deploy một phiên bản cụ thể
 #   bash .../runnerctl.sh deploy | verify | status | logs | stop | uninstall | check-env
+#   bash .../runnerctl.sh eval <thư mục repo skills> --skill <tên> [tuỳ chọn eval.mjs]   # SKL-02
 #
 # Mỗi lần deploy đều chạy verify. Verify FAIL thì stack bị dừng (runner không nhận job).
 #
@@ -188,6 +189,18 @@ do_install() {
   log "xong. Xem: runnerctl.sh status | logs"
 }
 
+# SKL-02: chấm skill bằng Claude trong image runner (cùng tài khoản Claude, egress, non-root).
+# Thư mục skills mount chỉ đọc; workspace eval nằm trong /tmp của container, xoá khi xong.
+run_eval() {
+  local dir="${1:-}"
+  [[ -n "$dir" && -f "$dir/scripts/eval.mjs" ]] || die "cần thư mục repo agentic-pm-skills có scripts/eval.mjs"
+  dir="$(cd "$dir" && pwd)"
+  shift
+  check_env
+  compose run --rm --no-deps -v "$dir:/skills:ro" -w /tmp runner \
+    node /skills/scripts/eval.mjs --root /skills "$@"
+}
+
 case "${1:-}" in
   install)   do_install ;;
   update)    need_root; update "${2:-}" ;;
@@ -197,6 +210,7 @@ case "${1:-}" in
   status)    compose ps; systemctl is-enabled "$UNIT_NAME" 2>/dev/null || true ;;
   logs)      compose logs --no-color --timestamps --tail "${2:-200}" ${3:+"$3"} ;;
   stop)      compose stop ;;
+  eval)      shift; run_eval "$@" ;;
   uninstall)
     need_root
     systemctl disable --now --quiet "$UNIT_NAME" 2>/dev/null || true

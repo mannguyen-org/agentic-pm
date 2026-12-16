@@ -162,7 +162,7 @@ describe.skipIf(!dbUrl)('RUN-04 · kết quả run: artifact, PR, hoàn tất', 
       summary: 'Đã viết PRD',
       tests_added: 0,
       coverage: 80,
-      open_questions: ['Dùng SSO của công ty?'],
+      open_questions: ['Dùng SSO của công ty?', { text: 'Cổng thanh toán nào?', blocking: true }],
       artifacts: [
         { path: 'docs/prd.md', type: 'doc' },
         { path: 'flow.mmd', type: 'diagram' },
@@ -212,11 +212,14 @@ describe.skipIf(!dbUrl)('RUN-04 · kết quả run: artifact, PR, hoàn tất', 
     const task = await db.task.findUniqueOrThrow({ where: { id: taskId } });
     expect(task.status).toBe('awaiting_review');
 
-    const qs = await db.question.findMany({ where: { projectId } });
-    expect(qs).toHaveLength(1);
+    // SKL-02: câu hỏi chuỗi → non-blocking; { text, blocking } → giữ cờ blocking.
+    const qs = await db.question.findMany({ where: { projectId }, orderBy: { createdAt: 'asc' } });
+    expect(qs).toHaveLength(2);
     expect(qs[0]).toMatchObject({ status: 'open', blocking: false });
     expect(qs[0]?.text).toContain('Dùng SSO của công ty?');
-    expect(body.questionIds).toEqual([qs[0]?.id]);
+    expect(qs[1]).toMatchObject({ status: 'open', blocking: true });
+    expect(qs[1]?.text).toContain('Cổng thanh toán nào?');
+    expect(body.questionIds).toEqual(qs.map((q) => q.id));
 
     const arts = await db.artifact.findMany({ where: { runId }, orderBy: { pathOrUri: 'asc' } });
     expect(arts.map((a) => [a.pathOrUri, a.projectId, a.approved])).toEqual([
@@ -229,7 +232,7 @@ describe.skipIf(!dbUrl)('RUN-04 · kết quả run: artifact, PR, hoàn tất', 
     });
     expect(audit.projectId).toBe(projectId);
     expect(audit.actor).toMatch(/^runner:/);
-    expect(audit.payload).toMatchObject({ prUrl: body.prUrl, questions: 1, coverage: 80 });
+    expect(audit.payload).toMatchObject({ prUrl: body.prUrl, questions: 2, coverage: 80 });
     const up = await db.auditLog.findFirstOrThrow({
       where: { action: 'run.artifact_upload', entityId: runId },
     });

@@ -6,6 +6,7 @@ import { createEventSink } from './event-sink.js';
 import { type DiskLimits, type DiskUsage, diskVerdict } from './disk.js';
 import type { Executor, RunOutcome } from './executor.js';
 import { commitLeftovers, mountSkill, prepareRepo, pushBranch } from './git.js';
+import { syncInputs } from './inputs.js';
 import { collectResult } from './result.js';
 import { createWorkspace, removeWorkspace } from './workspace.js';
 
@@ -23,6 +24,8 @@ export interface RunDeps {
   /** RUN-05 (4a): đo đĩa /workspaces trước mỗi job; không có thì bỏ qua. */
   disk?: (() => Promise<DiskUsage>) | undefined;
   diskLimits?: DiskLimits | undefined;
+  /** SKL-02: tải file yêu cầu (URL ký sẵn); mặc định fetch toàn cục. */
+  fetch?: ((url: string) => Promise<Response>) | undefined;
 }
 
 const errText = (e: unknown) => String(e instanceof Error ? e.message : e);
@@ -127,6 +130,14 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
         how === 'mounted'
           ? `đã nạp skill ${at}`
           : `repo dự án có sẵn skill ${run.skill.name}, dùng bản đó`,
+      );
+    }
+    // SKL-02: file yêu cầu + Q&A vào docs/requirements/ (runner tự commit) trước khi Claude chạy.
+    const synced = await syncInputs({ dir, inputs: run.inputs, fetch: deps.fetch });
+    if (synced.files > 0 || synced.questions > 0) {
+      sink.push(
+        'info',
+        `đã đồng bộ ${synced.files} file yêu cầu, ${synced.questions} câu hỏi vào docs/requirements/${synced.committed ? '' : ' (không đổi)'}`,
       );
     }
     outcome = await deps.executor({ job, run, dir, sink, onCancel: (cb) => cancel.on(cb) });

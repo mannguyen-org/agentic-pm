@@ -78,11 +78,22 @@ const artifactRefSchema = z.object({
   type: z.enum(ARTIFACT_TYPES),
 });
 
+/** SKL-02: câu hỏi là chuỗi (non-blocking) hoặc { text, blocking }. */
+const openQuestionSchema = z.preprocess(
+  (q) => (typeof q === 'string' ? { text: q } : q),
+  z
+    .object({
+      text: z.string().trim().min(1).max(2000),
+      blocking: z.boolean().default(false),
+    })
+    .strict(),
+);
+
 export const runResultSchema = z.object({
   summary: z.string().trim().min(1).max(4000),
   tests_added: z.number().int().min(0).optional(),
   coverage: z.number().min(0).max(100).optional(),
-  open_questions: z.array(z.string().trim().min(1).max(2000)).max(20).default([]),
+  open_questions: z.array(openQuestionSchema).max(20).default([]),
   artifacts: z
     .array(artifactRefSchema)
     .max(ARTIFACT_LIMITS.maxFiles)
@@ -160,7 +171,12 @@ export function pullRequestText(o: {
   if (r.coverage !== undefined) facts.push(`- Coverage: ${r.coverage}%`);
   if (facts.length) lines.push('## Kiểm thử', '', ...facts, '');
   if (r.open_questions.length) {
-    lines.push('## Câu hỏi mở', '', ...r.open_questions.map((q) => `- ${q}`), '');
+    lines.push(
+      '## Câu hỏi mở',
+      '',
+      ...r.open_questions.map((q) => `- ${q.blocking ? '**[blocking]** ' : ''}${q.text}`),
+      '',
+    );
   }
   if (r.artifacts.length) {
     lines.push('## Artifact', '', ...r.artifacts.map((a) => `- \`${a.path}\` (${a.type})`), '');

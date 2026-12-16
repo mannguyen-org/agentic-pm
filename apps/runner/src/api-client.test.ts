@@ -126,7 +126,12 @@ describe('api-client', () => {
     const open = fakeFetch(201, ctx);
     await expect(
       createApiClient({ apiUrl: 'http://api', token: 'tok', fetch: open.fn }).openRun(TASK),
-    ).resolves.toEqual({ ...ctx, skill: null, notes: [] });
+    ).resolves.toEqual({
+      ...ctx,
+      skill: null,
+      notes: [],
+      inputs: { requirementFiles: [], questions: [] },
+    });
     expect(open.calls[0]?.url).toBe(`http://api/tasks/${TASK}/runs`);
 
     const bad = fakeFetch(409, { error: { message: 'Task chưa chạy' } });
