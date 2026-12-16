@@ -138,7 +138,7 @@ describe('claudeArgs: lệnh headless (design 10.2)', () => {
       return (args[args.indexOf('--allowedTools') + 1] ?? '').split(',');
     };
     expect(tools(['Read'])).toEqual(['Read', ...GIT_LOCAL_TOOLS]);
-    expect(tools(['Read', 'Bash(git add:*)'])).toEqual(['Read', ...GIT_LOCAL_TOOLS]);
+    expect(tools(['Read', 'Bash(git add:*)']).sort()).toEqual(['Read', ...GIT_LOCAL_TOOLS].sort());
     expect(DEFAULT_ALLOWED_TOOLS).toEqual(expect.arrayContaining([...GIT_LOCAL_TOOLS]));
   });
 });

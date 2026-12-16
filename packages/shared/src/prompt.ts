@@ -5,6 +5,18 @@
 import { z } from 'zod';
 import { AGENT_ROLES, PHASE_CODES } from './lifecycle.js';
 
+/**
+ * Git cục bộ, luôn cấp cho mọi profile (RUN-05): luật runner bắt agent tự commit,
+ * nên profile chỉ có Read/Write (Analyst, BA…) cũng cần. Không có push, không mạng.
+ */
+export const GIT_LOCAL_TOOLS: readonly string[] = [
+  'Bash(git status:*)',
+  'Bash(git diff:*)',
+  'Bash(git add:*)',
+  'Bash(git commit:*)',
+  'Bash(git log:*)',
+];
+
 /** Khi profile không khai báo tool: chỉ đọc/ghi file và git cục bộ (không push, không mạng). */
 export const DEFAULT_ALLOWED_TOOLS: readonly string[] = [
   'Read',
@@ -12,11 +24,7 @@ export const DEFAULT_ALLOWED_TOOLS: readonly string[] = [
   'Edit',
   'Glob',
   'Grep',
-  'Bash(git status:*)',
-  'Bash(git diff:*)',
-  'Bash(git add:*)',
-  'Bash(git commit:*)',
-  'Bash(git log:*)',
+  ...GIT_LOCAL_TOOLS,
 ];
 
 /** API trả về khi runner mở run (POST /tasks/:id/runs). */
@@ -101,8 +109,9 @@ export function buildPrompt(
 
 /** Tham số dòng lệnh cho `claude` headless. Prompt đưa qua stdin (không vướng giới hạn argv). */
 export function claudeArgs(ctx: RunContext, systemPrompt: string): string[] {
-  const tools =
+  const base =
     ctx.profile.allowedTools.length > 0 ? ctx.profile.allowedTools : DEFAULT_ALLOWED_TOOLS;
+  const tools = [...new Set([...base, ...GIT_LOCAL_TOOLS])];
   return [
     '-p',
     '--output-format',

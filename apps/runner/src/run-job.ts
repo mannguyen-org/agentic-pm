@@ -5,7 +5,7 @@ import type { CancelWatcher } from './cancel.js';
 import { createEventSink } from './event-sink.js';
 import { type DiskLimits, type DiskUsage, diskVerdict } from './disk.js';
 import type { Executor, RunOutcome } from './executor.js';
-import { prepareRepo, pushBranch } from './git.js';
+import { commitLeftovers, prepareRepo, pushBranch } from './git.js';
 import { collectResult } from './result.js';
 import { createWorkspace, removeWorkspace } from './workspace.js';
 
@@ -127,6 +127,9 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
           }
           sink.push('info', `đã upload ${uploads.length} artifact`);
         }
+        if (await commitLeftovers({ dir, message: leftoverMessage(run.task.title) })) {
+          sink.push('info', 'agent chưa commit hết, runner tự commit phần còn lại');
+        }
         await pushBranch({ dir, branch: access.branch, token: access.token });
         sink.push('info', `đã push ${access.branch}`);
         result = collected.result;
@@ -164,4 +167,10 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
   const reason = outcome.status === 'success' ? 'failed' : outcome.status;
   const end = await deps.api.transition(job.taskId, { event: 'fail', reason });
   deps.log(`task ${job.taskId}: fail(${reason}) → ${end.status}`);
+}
+
+/** Message cho commit runner tự tạo: dòng đầu của tiêu đề task, gọn trong header ≤ 100 ký tự. */
+function leftoverMessage(title: string): string {
+  const first = title.split('\n')[0]?.trim() || 'thay đổi còn lại';
+  return `chore(agent): ${first.slice(0, 80)}`;
 }
