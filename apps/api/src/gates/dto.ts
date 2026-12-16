@@ -17,6 +17,8 @@ export const metricsSchema = z
     openCriticalHighBugs: count.optional(),
     openCriticalHighVulns: count.optional(),
     smokePassed: z.boolean().optional(),
+    storiesTotal: count.optional(),
+    storiesWithoutAc: count.optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'không có số liệu nào' });
@@ -50,6 +52,9 @@ export class MetricsDto {
   @ApiPropertyOptional({ description: 'Đã trừ các exception được ký' })
   openCriticalHighVulns?: number;
   @ApiPropertyOptional() smokePassed?: boolean;
+  @ApiPropertyOptional({ description: 'SKL-03: số story (.feature)' }) storiesTotal?: number;
+  @ApiPropertyOptional({ description: 'SKL-03: số story thiếu Given/When/Then' })
+  storiesWithoutAc?: number;
 }
 export class ChecklistPatchDto {
   @ApiProperty({ example: 'scope_clear' }) key!: string;

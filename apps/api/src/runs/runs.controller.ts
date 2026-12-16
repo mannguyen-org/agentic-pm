@@ -154,9 +154,27 @@ class RunResultDto {
   artifacts?: ArtifactRefDto[];
 }
 
+class StoryNoteDto {
+  @ApiProperty() path!: string;
+  @ApiProperty() message!: string;
+}
+
+class StoryCheckDto {
+  @ApiProperty({ description: 'Số file .feature' }) total!: number;
+  @ApiProperty({ description: 'Số story có đủ Given/When/Then' }) withAc!: number;
+  @ApiProperty({ type: StoryNoteDto, isArray: true, maxItems: 200 }) problems!: StoryNoteDto[];
+  @ApiProperty({ type: StoryNoteDto, isArray: true, maxItems: 200 }) warnings!: StoryNoteDto[];
+}
+
 export class RunCompleteRequestDto {
   @ApiProperty({ type: RunResultDto, description: 'Nội dung .agent/result.json đã kiểm tra' })
   result!: RunResultDto;
+  @ApiPropertyOptional({
+    type: StoryCheckDto,
+    description:
+      'SKL-03: kết quả kiểm story Gherkin (run kickoff-docs); tự tick G2 stories_gherkin',
+  })
+  storyCheck?: StoryCheckDto;
 }
 
 class ArtifactResponseDto implements ArtifactDto {

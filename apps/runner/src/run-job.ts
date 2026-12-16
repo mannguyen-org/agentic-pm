@@ -1,5 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import type { AgentJob, RunContext, RunResult } from '@agentic-pm/shared';
+import {
+  type AgentJob,
+  type RunContext,
+  type RunResult,
+  STORY_CHECK_SKILLS,
+  type StoryCheck,
+} from '@agentic-pm/shared';
 import type { ApiClient } from './api-client.js';
 import type { CancelWatcher } from './cancel.js';
 import { createEventSink } from './event-sink.js';
@@ -8,6 +14,7 @@ import type { Executor, RunOutcome } from './executor.js';
 import { commitLeftovers, mountSkill, prepareRepo, pushBranch } from './git.js';
 import { syncInputs } from './inputs.js';
 import { collectResult } from './result.js';
+import { checkStories } from './stories.js';
 import { createWorkspace, removeWorkspace } from './workspace.js';
 
 export interface RunDeps {
@@ -81,6 +88,7 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
 
   let dir: string | null = null;
   let result: RunResult | null = null;
+  let storyCheck: StoryCheck | undefined;
   let outcome: RunOutcome = {
     status: 'failed',
     usage: { tokensIn: 0, tokensOut: 0 },
@@ -164,6 +172,13 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
         await pushBranch({ dir, branch: access.branch, token: access.token });
         sink.push('info', `đã push ${access.branch}`);
         result = collected.result;
+        if (STORY_CHECK_SKILLS.includes(run.task.skill)) {
+          storyCheck = await checkStories(dir);
+          sink.push(
+            'info',
+            `kiểm story: ${storyCheck.withAc}/${storyCheck.total} story có Given/When/Then`,
+          );
+        }
       }
     }
   } catch (e) {
@@ -188,7 +203,7 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
   deps.heartbeat.setRun(null);
   if (outcome.status === 'success' && result) {
     try {
-      const c = await deps.api.completeRun(run.runId, result);
+      const c = await deps.api.completeRun(run.runId, result, storyCheck);
       deps.log(`task ${job.taskId}: hoàn tất → ${c.taskStatus}, PR ${c.prUrl ?? '(không có)'}`);
       return;
     } catch (e) {
