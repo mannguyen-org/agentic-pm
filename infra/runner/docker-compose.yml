@@ -7,9 +7,10 @@
 # Runner không thấy Coolify, Postgres production hay app của khách. Không mount docker.sock;
 # integration test của agent dùng postgres-test / redis-test trong chính stack này.
 #
-# Deploy: resource "Docker Compose" trên Coolify (lựa chọn 1a), xem docs/runbook/RUN-05-sandbox.md.
+# Deploy: docker compose + systemd qua infra/runner/runnerctl.sh, KHÔNG qua Coolify (ADR-004:
+# Coolify gắn thêm mạng có Internet và env_file vào mọi service). Xem docs/runbook/RUN-05-sandbox.md.
 # Biến bắt buộc: RUNNER_TOKEN, RUNNER_REDIS_URL, API_UPSTREAM, REDIS_UPSTREAM, và đúng một trong
-# CLAUDE_CODE_OAUTH_TOKEN / ANTHROPIC_API_KEY. Sau deploy chạy verify-sandbox (runbook bước 4).
+# CLAUDE_CODE_OAUTH_TOKEN / ANTHROPIC_API_KEY (mẫu: runner.env.example). runnerctl verify sau mỗi deploy.
 
 x-hardening: &hardening
   read_only: true
@@ -26,7 +27,7 @@ services:
     user: node
     environment:
       API_URL: http://gateway:3001
-      # redis://default:<mật khẩu>@gateway:6379 (secret, đặt trong Coolify)
+      # redis://default:<mật khẩu>@gateway:6379 (secret, trong /etc/agentic-pm/runner.env)
       REDIS_URL: ${RUNNER_REDIS_URL:?cần RUNNER_REDIS_URL}
       RUNNER_TOKEN: ${RUNNER_TOKEN:?cần RUNNER_TOKEN}
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}

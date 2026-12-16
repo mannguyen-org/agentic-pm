@@ -50,6 +50,7 @@ docker compose -f docker-compose.dev.yml up -d   # postgres, redis, minio local
 - **Không bao giờ** đọc, in ra hay commit `.env`, private key, token. Dùng `.env.example`.
 - Secrets thật nằm trong Coolify (Shared Variables) và GitHub Secrets.
 - Runner: không mount `docker.sock`, chạy non-root, có egress allowlist (xem RUN-05).
+- Ngoại lệ (ADR-004): secret của sandbox runner nằm trong `/etc/agentic-pm/runner.env` trên VPS (root, 600), không ở Coolify.
 - Agent không có quyền deploy production. Chỉ Orchestrator gọi Coolify API, và chỉ sau khi G6 đã được approve.
 
 ## Việc hạ tầng làm tay
