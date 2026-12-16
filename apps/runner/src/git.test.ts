@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { GitError, gitAuthEnv, prepareRepo, pushBranch, runGit } from './git.js';
+import { commitLeftovers, GitError, gitAuthEnv, prepareRepo, pushBranch, runGit } from './git.js';
 import { createRemote, type RemoteFixture } from './test/git-fixture.js';
 
 const cleanups: Array<() => void> = [];
@@ -40,11 +40,12 @@ describe('git (execFile, không qua shell)', () => {
     const res = await prepareRepo({ cloneUrl: r.url, token: 'ghs_t', dir, branch: BRANCH });
     expect(res).toEqual({ existed: false });
     expect(existsSync(join(dir, 'README.md'))).toBe(true);
+    // RUN-05: thư mục artifact có sẵn, agent không phải mkdir (Bash mkdir bị chặn)
+    expect(existsSync(join(dir, '.agent', 'artifacts'))).toBe(true);
     expect((await runGit(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: dir })).trim()).toBe(BRANCH);
     // Token không được ghi vào .git/config
     expect(readFileSync(join(dir, '.git', 'config'), 'utf8')).not.toContain('ghs_t');
     // RUN-04: .agent/ không bao giờ hiện trong git status (không bị commit)
-    mkdirSync(join(dir, '.agent'));
     writeFileSync(join(dir, '.agent', 'result.json'), '{}');
     expect(await runGit(['status', '--porcelain'], { cwd: dir })).toBe('');
 
@@ -78,5 +79,32 @@ describe('git (execFile, không qua shell)', () => {
     await expect(runGit(['khong-co-lenh-nay'], { cwd: workdir() })).rejects.toBeInstanceOf(
       GitError,
     );
+  });
+
+  it('RUN-05: agent quên commit → commitLeftovers commit phần còn lại (trừ .agent/), báo true', async () => {
+    const r = remote();
+    const dir = workdir();
+    await prepareRepo({ cloneUrl: r.url, token: 'ghs_t', dir, branch: BRANCH });
+    mkdirSync(join(dir, 'docs', 'notes'), { recursive: true });
+    writeFileSync(join(dir, 'docs', 'notes', 'n.md'), '# n');
+    writeFileSync(join(dir, 'README.md'), '# đã sửa\n');
+    writeFileSync(join(dir, '.agent', 'result.json'), '{}');
+    expect(await commitLeftovers({ dir, message: 'chore(agent): t' })).toBe(true);
+    expect(await runGit(['status', '--porcelain'], { cwd: dir })).toBe('');
+    expect((await runGit(['log', '-1', '--format=%s|%an'], { cwd: dir })).trim()).toBe(
+      'chore(agent): t|agentic-pm-bot',
+    );
+    await pushBranch({ dir, branch: BRANCH, token: 'ghs_t' });
+    expect(r.files(BRANCH).sort()).toEqual(['README.md', 'docs/notes/n.md']);
+  });
+
+  it('RUN-05: không còn gì để commit → commitLeftovers không tạo commit, báo false', async () => {
+    const r = remote();
+    const dir = workdir();
+    await prepareRepo({ cloneUrl: r.url, token: 'ghs_t', dir, branch: BRANCH });
+    writeFileSync(join(dir, '.agent', 'result.json'), '{}');
+    const before = await runGit(['rev-parse', 'HEAD'], { cwd: dir });
+    expect(await commitLeftovers({ dir, message: 'chore(agent): t' })).toBe(false);
+    expect(await runGit(['rev-parse', 'HEAD'], { cwd: dir })).toBe(before);
   });
 });

@@ -410,4 +410,29 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
     expect(readdirSync(h.root)).toEqual([]);
     expect(h.logs.join('\n')).toMatch(/đĩa/i);
   });
+
+  it('RUN-05: agent viết file nhưng không commit được → runner tự commit trước khi push, ghi info', async () => {
+    const h = harness();
+    h.deps.executor = (ctx) => {
+      writeFileSync(join(ctx.dir, 'note.md'), '# ghi chú');
+      mkdirSync(join(ctx.dir, '.agent', 'artifacts', 'docs'), { recursive: true });
+      writeFileSync(join(ctx.dir, '.agent', 'artifacts', 'docs', 'a.md'), '# A');
+      writeFileSync(join(ctx.dir, '.agent', 'result.json'), JSON.stringify(RESULT));
+      return Promise.resolve({
+        status: 'success',
+        usage: { tokensIn: 1, tokensOut: 1 },
+        costUsd: 0,
+      });
+    };
+    await runJob(JOB, 'job-auto', h.deps);
+    expect(h.remote.files(`agent/${TASK}`).sort()).toEqual(['README.md', 'note.md']);
+    expect(texts(h.events)).toMatch(/runner tự commit/);
+    expect(h.completes).toHaveLength(1);
+  });
+
+  it('RUN-05: agent đã commit hết → runner không tự commit', async () => {
+    const h = harness();
+    await runJob(JOB, 'job-clean', h.deps);
+    expect(texts(h.events)).not.toMatch(/runner tự commit/);
+  });
 });

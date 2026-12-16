@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { AGENT_DIR } from '@agentic-pm/shared';
+import { AGENT_DIR, ARTIFACTS_DIR } from '@agentic-pm/shared';
 
 const exec = promisify(execFile);
 
@@ -88,9 +88,23 @@ export async function prepareRepo(o: {
   // RUN-04: .agent/ (prompt, result.json, artifact) không bao giờ vào commit.
   await mkdir(join(o.dir, '.git', 'info'), { recursive: true });
   await appendFile(join(o.dir, '.git', 'info', 'exclude'), `\n/${AGENT_DIR}/\n`);
+  // RUN-05: tạo sẵn chỗ để artifact, agent không cần (và không được) chạy mkdir.
+  await mkdir(join(o.dir, ARTIFACTS_DIR), { recursive: true });
   return { existed };
 }
 
 export async function pushBranch(o: { dir: string; branch: string; token: string }): Promise<void> {
   await runGit(['push', '-u', 'origin', o.branch], { cwd: o.dir, token: o.token });
+}
+
+/**
+ * RUN-05: lưới an toàn khi agent không commit được (thiếu quyền, quên). Commit mọi thay đổi
+ * còn lại trong working tree (.agent/ đã exclude). Trả true nếu đã tạo commit.
+ */
+export async function commitLeftovers(o: { dir: string; message: string }): Promise<boolean> {
+  const status = await runGit(['status', '--porcelain'], { cwd: o.dir });
+  if (status.trim() === '') return false;
+  await runGit(['add', '-A'], { cwd: o.dir });
+  await runGit(['commit', '-q', '-m', o.message], { cwd: o.dir });
+  return true;
 }
