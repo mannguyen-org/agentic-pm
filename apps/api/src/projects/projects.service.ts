@@ -88,7 +88,12 @@ export class ProjectsService {
       const first = await tx.phase.findUniqueOrThrow({
         where: { projectId_code: { projectId: project.id, code: 'P0' } },
       });
-      await generatePhaseTasks(tx, actor, { id: first.id, code: 'P0', projectId: project.id });
+      await generatePhaseTasks(
+        tx,
+        actor,
+        { id: first.id, code: 'P0', projectId: project.id },
+        { queue: input.startFirstPhase },
+      );
       return project.id;
     });
     return this.get(id);

@@ -37,6 +37,7 @@ export async function insertTasks(
   actor: Principal,
   phase: PhaseRef,
   tasks: readonly NewTask[],
+  opts: { queue?: boolean } = {},
 ): Promise<string[]> {
   const ids: string[] = [];
   for (const t of tasks) {
@@ -64,6 +65,7 @@ export async function insertTasks(
     });
   }
 
+  if (opts.queue === false) return ids;
   const budget = await projectBudget(tx, phase.projectId);
   for (const [i, t] of tasks.entries()) {
     const d = decideTransition('draft', 'queue', 'pm', {
@@ -94,6 +96,7 @@ export async function generatePhaseTasks(
   tx: Tx,
   actor: Principal,
   phase: PhaseRef,
+  opts: { queue?: boolean } = {},
 ): Promise<string[]> {
   const specs = buildPhaseTasks(phase.code);
   const keys = specs.map((s) => s.key);
@@ -108,5 +111,6 @@ export async function generatePhaseTasks(
       inputRefs: s.inputRefs,
       dependsOn: s.dependsOnKeys.map((k) => keys.indexOf(k)),
     })),
+    opts,
   );
 }

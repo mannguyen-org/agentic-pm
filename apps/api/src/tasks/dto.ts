@@ -147,3 +147,16 @@ export class ReviewDecisionDto {
   feedback?: string;
   @ApiPropertyOptional({ type: ReviewCommentDto, isArray: true }) comments?: ReviewCommentDto[];
 }
+
+export class StartPhaseDto {
+  @ApiProperty() projectId!: string;
+  @ApiProperty({ example: 'P0', description: 'Phase hiện tại của dự án' }) phase!: string;
+  @ApiProperty({ type: String, isArray: true, description: 'Task vừa vào hàng đợi' })
+  queued!: string[];
+  @ApiProperty({
+    type: String,
+    isArray: true,
+    description: 'Task còn draft: chờ phụ thuộc hoặc hết ngân sách',
+  })
+  waiting!: string[];
+}

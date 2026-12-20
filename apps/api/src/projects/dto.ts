@@ -20,6 +20,8 @@ export const createProjectSchema = z
     techStack: jsonObject.optional(),
     /** GH-03: tạo repo GitHub từ template ngay khi tạo dự án. */
     bootstrapRepo: z.boolean().default(true),
+    /** UI-03: false = task P0 giữ draft tới khi gọi POST /projects/:id/start (đợi tải file). */
+    startFirstPhase: z.boolean().default(true),
   })
   .refine((v) => !(v.customerId && v.customer), {
     message: 'chỉ dùng customerId hoặc customer, không dùng cả hai',
@@ -63,6 +65,12 @@ export class CreateProjectDto {
     description: 'Tạo repo GitHub từ template ngay khi tạo dự án (GH-03)',
   })
   bootstrapRepo?: boolean;
+  @ApiPropertyOptional({
+    default: true,
+    description:
+      'false: task P0 giữ draft tới khi gọi POST /projects/:id/start (Wizard tải file yêu cầu trước)',
+  })
+  startFirstPhase?: boolean;
 }
 
 export class UpdateProjectDto {
