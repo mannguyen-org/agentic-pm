@@ -7,3 +7,7 @@ docs/**/*.pdf
 *.md
 apps/api/src/generated
 apps/api/prisma/migrations/**/*.sql
+apps/console/src/api/generated
+apps/console/openapi.json
+apps/console/playwright-report
+apps/console/test-results
