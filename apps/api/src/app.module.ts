@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { AllExceptionsFilter } from './common/http-exception.filter.js';
 import type { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { GatesModule } from './gates/gates.module.js';
 import { HealthModule } from './health/health.module.js';
 import { loggerModule } from './logger/logger.module.js';
@@ -60,6 +61,7 @@ export class AppModule {
         TasksModule,
         GatesModule,
         ReviewsModule,
+        DashboardModule,
         AuditModule,
         QueueModule,
         RunsModule,
