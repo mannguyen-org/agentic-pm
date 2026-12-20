@@ -3,15 +3,16 @@
  * Wizard tạo dự án với startFirstPhase=false (task P0 giữ draft), tải file yêu cầu,
  * rồi mới POST /projects/:id/start: agent P0 không chạy trước khi có file.
  */
-import type { INestApplication } from '@nestjs/common';
+import { ConflictException, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { loadConfig } from '../config/config.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaClient } from '../db/prisma.js';
 import { resetDatabase } from '../db/reset.js';
 import { pmBearer, serviceBearer } from '../test/helpers.js';
+import { TasksService } from './tasks.service.js';
 
 const url = process.env['DATABASE_URL'];
 const JWT = 'start-phase-e2e-secret-'.repeat(3);
@@ -126,5 +127,41 @@ describe.skipIf(!url)('UI-03 · tạo dự án chưa chạy P0, rồi start', ()
       .expect(404);
     const q = await create({ startFirstPhase: false });
     await http().post(`/projects/${q.id}/start`).set(auth(scheduler)).expect(403);
+  });
+
+  it('task chờ phụ thuộc chưa duyệt giữ draft, trả trong waiting', async () => {
+    const p = await create({ startFirstPhase: false });
+    const [first] = await db.task.findMany({ where: { phase: { projectId: p.id, code: 'P0' } } });
+    if (!first) throw new Error('thiếu task P0');
+    const dependent = await db.task.create({
+      data: {
+        phaseId: first.phaseId,
+        title: 'Việc chờ phân tích xong',
+        agentRole: 'ba',
+        skill: 'req-clarify',
+        dependsOn: { create: { dependsOnId: first.id } },
+      },
+    });
+    const body = (await http().post(`/projects/${p.id}/start`).set(auth(pm)).expect(200))
+      .body as StartBody;
+    expect(body.queued).toContain(first.id);
+    expect(body.waiting).toEqual([dependent.id]);
+    expect((await db.task.findUniqueOrThrow({ where: { id: dependent.id } })).status).toBe('draft');
+  });
+
+  it('task bị request khác giành trước (409) → waiting; lỗi khác vẫn ném ra', async () => {
+    const svc = app.get(TasksService);
+    const p = await create({ startFirstPhase: false });
+    const spy = vi
+      .spyOn(svc, 'transition')
+      .mockRejectedValueOnce(new ConflictException('đã đổi trạng thái'));
+    const body = (await http().post(`/projects/${p.id}/start`).set(auth(pm)).expect(200))
+      .body as StartBody;
+    expect(body.waiting.length).toBeGreaterThan(0);
+
+    const q = await create({ startFirstPhase: false });
+    spy.mockRejectedValueOnce(new Error('db down'));
+    await http().post(`/projects/${q.id}/start`).set(auth(pm)).expect(500);
+    spy.mockRestore();
   });
 });
