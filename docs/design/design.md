@@ -361,6 +361,7 @@ Hình 8.1 – Sitemap
 - Nội dung cần đọc lâu (bảng, artifact, form) nằm trên lớp kính đặc hơn.
 - Bo góc lớn và đồng tâm; nút dạng capsule; một màu nhấn xanh hệ thống; font hệ thống (SF Pro, Inter dự phòng).
 - Chữ trên kính luôn đạt tương phản ≥ 4.5:1.
+- Ba cỡ màn hình: desktop (sidebar kính nổi), tablet (thanh icon dọc, màn duyệt chia đôi), phone (thanh tab capsule nổi ở đáy, thanh hành động Duyệt ở đáy).
 
 **Quy trình:** với mọi việc giao diện (UI-xx), Claude làm mock UI trước. PM duyệt mock rồi mới code.
 
