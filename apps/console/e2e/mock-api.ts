@@ -88,14 +88,22 @@ export async function mockApi(page: Page) {
     dashboardCalls: 0,
     dispatchCalls: 0,
     dispatchStatus: 200,
+    /** UI-03: thứ tự gọi của Wizard, vd. `create:BOOKING-SPA`, `put:mo-ta-du-an.md`, `start`. */
+    wizardCalls: [] as string[],
+    takenCodes: new Set<string>(['CRM-ACME']),
+    /** Tên file mà lần PUT kế tiếp lên lưu trữ sẽ lỗi (một lần). */
+    failPutOnce: new Set<string>(),
+    lastCreate: null as Record<string, unknown> | null,
+    uploads: {} as Record<string, string>,
   };
+  const fileNames = new Map<string, string>();
 
   async function reply(route: Route, status: number, body?: unknown) {
     const cors = {
       'access-control-allow-origin': 'http://localhost:3100',
       'access-control-allow-credentials': 'true',
       'access-control-allow-headers': 'authorization, content-type',
-      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
     };
     await route.fulfill({
       status,
@@ -146,6 +154,69 @@ export async function mockApi(page: Page) {
       return state.dispatchStatus === 200
         ? reply(route, 200, { dispatched: ['t7', 't8'] })
         : reply(route, state.dispatchStatus, { message: 'Service Unavailable' });
+    }
+    if (path === '/projects' && req.method() === 'POST') {
+      if (!authed) return reply(route, 401, { message: 'Unauthorized' });
+      const b = req.postDataJSON() as Record<string, unknown>;
+      const code = String(b['code']);
+      state.wizardCalls.push(`create:${code}`);
+      if (state.takenCodes.has(code)) {
+        return reply(route, 409, { message: `Mã dự án ${code} đã tồn tại` });
+      }
+      state.takenCodes.add(code);
+      state.lastCreate = b;
+      return reply(route, 201, {
+        id: 'np1',
+        code,
+        name: b['name'],
+        status: 'active',
+        currentPhase: 'P0',
+        repoBootstrap: {
+          status: 'created',
+          warnings: ['Gói Free: chưa đặt được branch protection'],
+          error: null,
+        },
+      });
+    }
+    let m = /^\/projects\/([^/]+)\/requirements$/.exec(path);
+    if (m && req.method() === 'POST') {
+      if (!authed) return reply(route, 401, { message: 'Unauthorized' });
+      const b = req.postDataJSON() as { filename: string; contentType: string };
+      const fid = `rf${fileNames.size + 1}`;
+      fileNames.set(fid, b.filename);
+      state.wizardCalls.push(`presign:${b.filename}`);
+      return reply(route, 201, {
+        file: { id: fid, filename: b.filename, status: 'pending' },
+        upload: {
+          url: `${MOCK_API}/s3/${fid}`,
+          method: 'PUT',
+          headers: { 'Content-Type': b.contentType },
+          expiresAt: '2027-01-10T08:00:00.000Z',
+        },
+      });
+    }
+    m = /^\/s3\/([^/]+)$/.exec(path);
+    if (m && req.method() === 'PUT') {
+      const name = fileNames.get(m[1] ?? '') ?? '?';
+      if (state.failPutOnce.delete(name)) {
+        state.wizardCalls.push(`put-failed:${name}`);
+        return reply(route, 500);
+      }
+      state.wizardCalls.push(`put:${name}`);
+      state.uploads[name] = req.postData() ?? '';
+      return reply(route, 200);
+    }
+    m = /^\/projects\/([^/]+)\/requirements\/([^/]+)\/complete$/.exec(path);
+    if (m && req.method() === 'POST') {
+      if (!authed) return reply(route, 401, { message: 'Unauthorized' });
+      state.wizardCalls.push(`complete:${fileNames.get(m[2] ?? '') ?? '?'}`);
+      return reply(route, 200, { id: m[2], status: 'uploaded' });
+    }
+    m = /^\/projects\/([^/]+)\/start$/.exec(path);
+    if (m && req.method() === 'POST') {
+      if (!authed) return reply(route, 401, { message: 'Unauthorized' });
+      state.wizardCalls.push('start');
+      return reply(route, 200, { projectId: m[1], phase: 'P0', queued: ['t-p0'], waiting: [] });
     }
     return reply(route, 404, { message: 'not mocked' });
   });

@@ -1157,6 +1157,51 @@
         ]
       }
     },
+    "/projects/{projectId}/start": {
+      "post": {
+        "operationId": "TasksController_start",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartPhaseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Chỉ PM"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Dự án không ở trạng thái active"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
     "/tasks/{id}/transitions": {
       "post": {
         "operationId": "TasksController_transition",
@@ -2736,6 +2781,11 @@
             "type": "boolean",
             "default": true,
             "description": "Tạo repo GitHub từ template ngay khi tạo dự án (GH-03)"
+          },
+          "startFirstPhase": {
+            "type": "boolean",
+            "default": true,
+            "description": "false: task P0 giữ draft tới khi gọi POST /projects/:id/start (Wizard tải file yêu cầu trước)"
           }
         },
         "required": [
@@ -3691,6 +3741,39 @@
             }
           }
         }
+      },
+      "StartPhaseDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string",
+            "example": "P0",
+            "description": "Phase hiện tại của dự án"
+          },
+          "queued": {
+            "description": "Task vừa vào hàng đợi",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "waiting": {
+            "description": "Task còn draft: chờ phụ thuộc hoặc hết ngân sách",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "projectId",
+          "phase",
+          "queued",
+          "waiting"
+        ]
       },
       "ReviewAnchorDto": {
         "type": "object",

@@ -20,6 +20,10 @@ export const ICONS = {
   wifi: 'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01',
   back: 'M15 5l-7 7 7 7',
   logo: 'M12 3l8 9-8 9-8-9z',
+  upload: 'M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  close: 'M6 6l12 12M18 6L6 18',
+  retry: 'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4',
 } as const;
 
 export type IconName = keyof typeof ICONS;

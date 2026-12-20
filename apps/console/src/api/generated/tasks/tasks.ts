@@ -27,6 +27,7 @@ import type {
 import type {
   CreateTaskDto,
   ReviewDecisionDto,
+  StartPhaseDto,
   TaskDto,
   TransitionDto,
   UpdateTaskDto
@@ -419,6 +420,77 @@ export const useTasksControllerUpdate = <TError = void,
         TContext
       > => {
       return useMutation(getTasksControllerUpdateMutationOptions(options), queryClient);
+    }
+    export const getTasksControllerStartUrl = (projectId: string,) => {
+
+
+
+
+  return `/projects/${projectId}/start`
+}
+
+/**
+ * @summary Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn
+ */
+export const tasksControllerStart = async (projectId: string, options?: Parameters<typeof apiFetch>[1]): Promise<StartPhaseDto> => {
+
+  return apiFetch<StartPhaseDto>(getTasksControllerStartUrl(projectId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTasksControllerStartMutationKey = () => ['tasksControllerStart'] as const;
+
+export const getTasksControllerStartMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerStart>>, TError,TasksControllerStartMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tasksControllerStart>>, TError,TasksControllerStartMutationVariables, TContext> => {
+
+const mutationKey = getTasksControllerStartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tasksControllerStart>>, TasksControllerStartMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  tasksControllerStart(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TasksControllerStartMutationResult = NonNullable<Awaited<ReturnType<typeof tasksControllerStart>>>
+
+    export type TasksControllerStartMutationError = void
+    export type TasksControllerStartMutationVariables = {projectId: string}
+
+    /** @summary Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn */
+export const useTasksControllerStart = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerStart>>, TError,TasksControllerStartMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tasksControllerStart>>,
+        TError,
+        TasksControllerStartMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTasksControllerStartMutationOptions(options), queryClient);
     }
     export const getTasksControllerTransitionUrl = (id: string,) => {
 
