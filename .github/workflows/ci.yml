@@ -88,6 +88,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Build package workspace mà API cần (shared, github-app)
+        run: pnpm turbo run build --filter=@agentic-pm/api^...
       - name: openapi.json + client orval khớp code API
         run: |
           pnpm --filter @agentic-pm/api openapi:export
