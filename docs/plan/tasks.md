@@ -261,9 +261,9 @@
 - **Thành phần:** UI (PM Console (giao diện)) · **Ước lượng:** 6h · **Lịch:** 10/01/2027 → 11/01/2027
 - **Phụ thuộc:** UI-01
 - **Các bước:**
-  - [ ] 4 KPI, bảng dự án (phase, %, chờ duyệt)
-  - [ ] Widget Review Inbox, lịch hôm nay
-  - [ ] Nút Run now
+  - [x] 4 KPI, bảng dự án (phase, %, chờ duyệt)
+  - [x] Widget Review Inbox, lịch hôm nay
+  - [x] Nút Run now
 - **DoD:** Số liệu khớp DB
 
 ### UI-03 · Wizard tạo dự án
