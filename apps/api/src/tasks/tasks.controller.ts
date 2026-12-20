@@ -15,6 +15,7 @@ import { CurrentPrincipal, Roles } from '../auth/decorators.js';
 import { parseBody } from '../auth/dto.js';
 import type { Principal } from '../auth/policy.js';
 import {
+  StartPhaseDto,
   CreateTaskDto,
   createTaskSchema,
   ReviewDecisionDto,
@@ -81,6 +82,23 @@ export class TasksController {
     @CurrentPrincipal() p: Principal,
   ): Promise<TaskDto> {
     return this.tasks.update(id, parseBody(updateTaskSchema, body), p);
+  }
+
+  @Post('projects/:projectId/start')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn',
+  })
+  @ApiOkResponse({ type: StartPhaseDto })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse({ description: 'Chỉ PM' })
+  @ApiConflictResponse({ description: 'Dự án không ở trạng thái active' })
+  start(
+    @Param('projectId', uuid()) projectId: string,
+    @CurrentPrincipal() p: Principal,
+  ): Promise<StartPhaseDto> {
+    return this.tasks.startCurrentPhase(projectId, p);
   }
 
   @Post('tasks/:id/transitions')

@@ -170,6 +170,48 @@ export class TasksService {
   }
 
   /**
+   * UI-03: đưa các task draft của phase hiện tại vào hàng đợi (dự án tạo với
+   * startFirstPhase=false). Task còn chờ phụ thuộc giữ draft. Gọi lại an toàn.
+   */
+  async startCurrentPhase(projectId: string, actor: Principal) {
+    await this.projects.assertExists(projectId);
+    const project = await this.db().project.findUniqueOrThrow({
+      where: { id: projectId },
+      select: { status: true, currentPhase: true },
+    });
+    if (project.status !== 'active') {
+      throw new ConflictException(`Dự án đang ${project.status}, không start được`);
+    }
+    const drafts = await this.db().task.findMany({
+      where: { status: 'draft', phase: { projectId, code: project.currentPhase } },
+      include: TASK_INCLUDE,
+      orderBy: { createdAt: 'asc' },
+    });
+    const queued: string[] = [];
+    const waiting: string[] = [];
+    for (const t of drafts) {
+      const ready = t.dependsOn.every((d) => d.dependsOn.status === 'approved');
+      if (!ready) {
+        waiting.push(t.id);
+        continue;
+      }
+      try {
+        await this.transition(t.id, { event: 'queue' }, actor);
+        queued.push(t.id);
+      } catch (err) {
+        if (!(err instanceof ConflictException)) throw err;
+        waiting.push(t.id);
+      }
+    }
+    await writeAudit(this.db(), actor, 'project.start', 'project', projectId, {
+      phase: project.currentPhase,
+      queued,
+      waiting,
+    });
+    return { projectId, phase: project.currentPhase, queued, waiting };
+  }
+
+  /**
    * Bắn sự kiện lên task: quyết định bằng state machine dùng chung, ghi bằng
    * updateMany có điều kiện (status + attempt) để hai request đồng thời chỉ một cái thắng.
    */

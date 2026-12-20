@@ -24,4 +24,6 @@ export interface CreateProjectDto {
   techStack?: CreateProjectDtoTechStack;
   /** Tạo repo GitHub từ template ngay khi tạo dự án (GH-03) */
   bootstrapRepo?: boolean;
+  /** false: task P0 giữ draft tới khi gọi POST /projects/:id/start (Wizard tải file yêu cầu trước) */
+  startFirstPhase?: boolean;
 }

@@ -270,9 +270,9 @@
 - **Thành phần:** UI (PM Console (giao diện)) · **Ước lượng:** 6h · **Lịch:** 11/01/2027 → 13/01/2027
 - **Phụ thuộc:** UI-01, API-03
 - **Các bước:**
-  - [ ] 5 bước: Thông tin → Yêu cầu → Stack & Coolify → Agent & Budget → Xác nhận
-  - [ ] Upload kéo thả lên MinIO
-  - [ ] Tạo & chạy ngay (Run now P0)
+  - [x] 5 bước: Thông tin → Yêu cầu → Stack & Coolify → Agent & Budget → Xác nhận
+  - [x] Upload kéo thả lên MinIO (thực tế: Garage S3, ADR-002)
+  - [x] Tạo & chạy ngay (Run now P0)
 - **DoD:** Tạo dự án end-to-end từ UI
 
 ### UI-04 · Chi tiết dự án

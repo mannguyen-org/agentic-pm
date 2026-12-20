@@ -133,6 +133,7 @@ export * from './scheduleItemDtoJob';
 export * from './scheduleItemDtoState';
 export * from './serviceTokenDto';
 export * from './serviceTokenDtoRole';
+export * from './startPhaseDto';
 export * from './storyCheckDto';
 export * from './storyNoteDto';
 export * from './taskDto';
