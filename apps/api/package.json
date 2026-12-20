@@ -16,7 +16,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx src/db/seed-cli.ts",
     "db:reset": "tsx src/db/reset-cli.ts",
-    "pm:setup": "tsx src/auth/pm-setup-cli.ts"
+    "pm:setup": "tsx src/auth/pm-setup-cli.ts",
+    "openapi:export": "pnpm build && node dist/openapi-cli.js"
   },
   "dependencies": {
     "@agentic-pm/github-app": "workspace:*",

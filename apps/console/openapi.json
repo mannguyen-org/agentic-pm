@@ -1,0 +1,4801 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/tasks/{id}/repo-access": {
+      "post": {
+        "operationId": "RepoAccessController_grant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepoAccessDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Task không running, dự án chưa có repo, repo ngoài org"
+          },
+          "503": {
+            "description": "Chưa cấu hình GitHub App"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Runner xin token truy cập repo dự án cho task đang chạy (RUN-02)",
+        "tags": [
+          "runner"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sai thông tin hoặc tài khoản đang bị khoá"
+          },
+          "429": {
+            "description": "Quá 5 lần / 15 phút từ một IP"
+          }
+        },
+        "summary": "PM đăng nhập: email + mật khẩu + TOTP. Refresh token đặt trong cookie",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cookie không hợp lệ, hết hạn hoặc đã dùng"
+          }
+        },
+        "summary": "Đổi refresh cookie lấy access token mới (refresh token xoay vòng)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Đăng xuất: thu hồi phiên của refresh cookie",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Thông tin người/dịch vụ đang gọi",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/service-tokens": {
+      "post": {
+        "operationId": "AuthController_createToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateServiceTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedServiceTokenDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Chỉ PM"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PM tạo service token (scheduler/runner/reporter). Token hiện một lần",
+        "tags": [
+          "auth"
+        ]
+      },
+      "get": {
+        "operationId": "AuthController_listTokens",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceTokenDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Danh sách service token (không có giá trị token)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/service-tokens/{id}": {
+      "delete": {
+        "operationId": "AuthController_revokeToken",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Thu hồi service token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness cho Coolify: tiến trình còn sống, không kiểm DB",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Chưa cấu hình DB hoặc DB không trả lời"
+          }
+        },
+        "summary": "Readiness: DB trả lời SELECT 1",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/projects": {
+      "post": {
+        "operationId": "ProjectsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "GitHub lỗi không làm hỏng việc tạo dự án: xem repoBootstrap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectWithRepoDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Chỉ PM"
+          },
+          "404": {
+            "description": "customerId không tồn tại"
+          },
+          "409": {
+            "description": "Trùng code"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PM tạo dự án: sinh 8 phase P0–P7 + 7 gate G1–G7, P0 bắt đầu ngay; tạo repo GitHub từ template (GH-03)",
+        "tags": [
+          "projects"
+        ]
+      },
+      "get": {
+        "operationId": "ProjectsController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "active",
+                "paused",
+                "done"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Danh sách dự án (mới nhất trước)",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{id}/repo": {
+      "post": {
+        "operationId": "ProjectsController_bootstrapRepo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectWithRepoDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Chỉ PM"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Repo cùng tên đã có và không sinh từ template"
+          },
+          "502": {
+            "description": "GitHub lỗi, gọi lại sau"
+          },
+          "503": {
+            "description": "Chưa cấu hình GITHUB_TEMPLATE_REPO / GitHub App"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tạo (hoặc tạo lại sau lỗi) repo GitHub của dự án từ template: labels, CODEOWNERS, branch protection. Gọi lại an toàn",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{id}": {
+      "get": {
+        "operationId": "ProjectsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chi tiết dự án: phase, gate, số câu hỏi blocking còn mở",
+        "tags": [
+          "projects"
+        ]
+      },
+      "patch": {
+        "operationId": "ProjectsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sửa tên, trạng thái (active/paused/done), ngân sách, stack. Không có xoá",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{projectId}/questions": {
+      "get": {
+        "operationId": "QuestionsController_list",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "blocking",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "open",
+                "sent",
+                "answered"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuestionDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Câu hỏi làm rõ yêu cầu của dự án",
+        "tags": [
+          "questions"
+        ]
+      },
+      "post": {
+        "operationId": "QuestionsController_create",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tạo câu hỏi (PM hoặc Analyst agent qua runner)",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/projects/{projectId}/questions/{qid}": {
+      "patch": {
+        "operationId": "QuestionsController_update",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đã trả lời"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sửa nội dung / cờ blocking (khi chưa trả lời)",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/projects/{projectId}/questions/{qid}/send": {
+      "post": {
+        "operationId": "QuestionsController_send",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không ở trạng thái open"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Đánh dấu đã gửi khách (open → sent)",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/projects/{projectId}/questions/{qid}/answer": {
+      "post": {
+        "operationId": "QuestionsController_answer",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Nhập câu trả lời của khách (trả lời lại = cập nhật)",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/projects/{projectId}/requirements": {
+      "post": {
+        "description": "Trình duyệt PUT file lên `upload.url` với đúng header, rồi gọi `…/complete`.",
+        "operationId": "RequirementsController_create",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedUploadDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Chưa cấu hình kho S3 (preview)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xin presigned URL để upload tài liệu yêu cầu (PDF, DOCX, MD, TXT, PNG, JPG, WEBP; ≤ 50 MB)",
+        "tags": [
+          "requirements"
+        ]
+      },
+      "get": {
+        "operationId": "RequirementsController_list",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequirementFileDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Danh sách tài liệu yêu cầu của dự án",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/projects/{projectId}/requirements/{fid}/complete": {
+      "post": {
+        "operationId": "RequirementsController_complete",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequirementFileDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa thấy file trên kho"
+          },
+          "422": {
+            "description": "File khác khai báo, đã xoá"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xác nhận đã upload: API kiểm file trên kho, lưu sha256",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/projects/{projectId}/requirements/{fid}/download": {
+      "get": {
+        "operationId": "RequirementsController_download",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "File chưa upload xong"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Presigned URL tải file (5 phút)",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/projects/{projectId}/tasks": {
+      "post": {
+        "operationId": "TasksController_create",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Phase chưa active"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tạo task (draft) trong phase đang active",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "get": {
+        "operationId": "TasksController_list",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Task của dự án (kèm allowedEvents theo vai trò người gọi)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{id}": {
+      "get": {
+        "operationId": "TasksController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chi tiết task",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "patch": {
+        "operationId": "TasksController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không còn draft hoặc phụ thuộc tạo vòng"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sửa task khi còn draft (dependsOn kiểm tra vòng)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{id}/transitions": {
+      "post": {
+        "operationId": "TasksController_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sự kiện lạ hoặc fail thiếu reason"
+          },
+          "403": {
+            "description": "Vai trò không được bắn sự kiện này"
+          },
+          "409": {
+            "description": "Transition không hợp lệ, guard không qua (details = [tên guard]) hoặc xung đột đồng thời"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bắn sự kiện state machine (queue, start, complete, fail, …)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{id}/approve": {
+      "post": {
+        "operationId": "TasksController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Task không ở awaiting_review"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PM duyệt task (feedback, comment tuỳ chọn)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{id}/request-changes": {
+      "post": {
+        "operationId": "TasksController_requestChanges",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu feedback/comment, artifact khác dự án, anchor sai"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trả về kèm feedback và comment gắn artifact (agent làm lại)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{id}/reject": {
+      "post": {
+        "operationId": "TasksController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Huỷ task (bắt buộc lý do)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/gates/{id}": {
+      "get": {
+        "operationId": "GatesController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gate: checklist (mục auto tính theo số liệu), readiness",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
+    "/gates/{id}/checklist": {
+      "patch": {
+        "operationId": "GatesController_setChecklistItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistPatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mục auto hoặc key lạ"
+          },
+          "409": {
+            "description": "Gate không còn open"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PM tick / bỏ tick mục không đo được",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
+    "/gates/{id}/metrics": {
+      "post": {
+        "operationId": "GatesController_recordMetrics",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetricsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDetailDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Gate không còn open"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gửi số liệu đo được (CI, coverage, bug, lỗ hổng…), tự tick mục auto",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
+    "/gates/{id}/approve": {
+      "post": {
+        "operationId": "GatesController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveGateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDetailDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chưa đủ điều kiện: error.details = blockers"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve gate: mở phase sau, sinh task theo template",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
+    "/gates/{id}/request-changes": {
+      "post": {
+        "operationId": "GatesController_requestChanges",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestChangesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Yêu cầu làm lại: tạo task rework, phase quay lại active",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
+    "/gates/{id}/reject": {
+      "post": {
+        "operationId": "GatesController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectGateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "No-Go: gate rejected, dự án paused",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
+    "/gates/{id}/reopen": {
+      "post": {
+        "operationId": "GatesController_reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mở lại gate đã reject, dự án active lại",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
+    "/reviews": {
+      "get": {
+        "operationId": "ReviewsController_inbox",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pending"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Review Inbox: task awaiting_review và gate chờ duyệt (PM)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/tasks/{id}/reviews": {
+      "get": {
+        "operationId": "ReviewsController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lịch sử review của task, mới nhất trước",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/tasks/{id}/feedback": {
+      "get": {
+        "operationId": "ReviewsController_feedback",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Feedback của PM đóng gói markdown cho lần chạy lại (runner)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/projects/{id}/audit": {
+      "get": {
+        "operationId": "AuditController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1–100, mặc định 50",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "ISO 8601",
+            "schema": {}
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "ISO 8601",
+            "schema": {}
+          },
+          {
+            "name": "entity",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "actor",
+            "required": false,
+            "in": "query",
+            "description": "pm:<email> hoặc <role>:<tên token>",
+            "schema": {}
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Tiền tố, ví dụ gate.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPageDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tra cứu audit log của dự án (PM, reporter), mới nhất trước",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/queue/dispatch": {
+      "post": {
+        "operationId": "QueueController_dispatch",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "503": {
+            "description": "Chưa cấu hình REDIS_URL"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Giao task queued vào chỗ trống (daily-run, watchdog); tự chạy sau mỗi transition",
+        "tags": [
+          "queue"
+        ]
+      }
+    },
+    "/tasks/{id}/runs": {
+      "post": {
+        "operationId": "RunsController_open",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunContextDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Task không ở trạng thái running"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Runner mở run cho task đang chạy, nhận ngữ cảnh dựng prompt (RUN-03)",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{id}/events": {
+      "post": {
+        "operationId": "RunsController_append",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunEventBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppendResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Run đã kết thúc"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Runner đẩy log theo lô (idempotent theo seq)",
+        "tags": [
+          "runs"
+        ]
+      },
+      "get": {
+        "operationId": "RunsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunEventDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Log của run (tối đa 5000 dòng sau `after`)",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{id}/stream": {
+      "get": {
+        "operationId": "RunsController_stream",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "description": "seq cuối đã nhận",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/event-stream"
+          },
+          "404": {
+            "description": ""
+          },
+          "503": {
+            "description": "Chưa cấu hình REDIS_URL"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Log realtime (SSE): phát lại log cũ, rồi log mới; event `end` khi run đóng",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{id}": {
+      "get": {
+        "operationId": "RunsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chi tiết run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{id}/cancel": {
+      "post": {
+        "operationId": "RunsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Run đã kết thúc"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PM huỷ run đang chạy; task sẽ fail(cancelled) rồi bị block",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{id}/finish": {
+      "post": {
+        "operationId": "RunsController_finish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunFinishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Run đã kết thúc"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Runner đóng run: kết quả, token, chi phí",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{id}/artifacts": {
+      "post": {
+        "operationId": "RunsController_requestUploads",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArtifactUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactUploadsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Run đã kết thúc hoặc task không chạy"
+          },
+          "503": {
+            "description": "Chưa cấu hình kho file"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Runner xin URL upload artifact lên kho (RUN-04, 2a)",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{id}/complete": {
+      "post": {
+        "operationId": "RunsController_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunCompleteRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunCompleteResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Run chưa đóng với success, đã hoàn tất, hoặc task không chạy"
+          },
+          "422": {
+            "description": "Artifact chưa có trên kho"
+          },
+          "502": {
+            "description": "GitHub lỗi khi mở PR"
+          },
+          "503": {
+            "description": "Chưa cấu hình GitHub App hoặc kho file"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Runner báo run thành công: mở PR, ghi artifact, câu hỏi; task → awaiting_review",
+        "tags": [
+          "runs"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Agentic PM Studio · Orchestrator API",
+    "description": "API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.",
+    "version": "console",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "RepoAccessDto": {
+        "type": "object",
+        "properties": {
+          "cloneUrl": {
+            "type": "string",
+            "example": "https://github.com/<org>/<repo>.git"
+          },
+          "token": {
+            "type": "string",
+            "description": "Installation token 1 repo (contents, pull_requests), ~60 phút"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string",
+            "example": "agent/<taskId>"
+          }
+        },
+        "required": [
+          "cloneUrl",
+          "token",
+          "expiresAt",
+          "branch"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "pm@example.com"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          },
+          "totp": {
+            "type": "string",
+            "example": "123456",
+            "description": "Mã TOTP 6 số"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "totp"
+        ]
+      },
+      "AccessTokenDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "type": "number",
+            "example": 900,
+            "description": "Giây"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn"
+        ]
+      },
+      "MeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "service"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "pm",
+              "scheduler",
+              "runner",
+              "reporter"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "role",
+          "name"
+        ]
+      },
+      "CreateServiceTokenDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "hermes"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "scheduler",
+              "runner",
+              "reporter"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "role"
+        ]
+      },
+      "CreatedServiceTokenDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "scheduler",
+              "runner",
+              "reporter"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "Chỉ hiện một lần, lưu ngay vào nơi an toàn"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "createdAt",
+          "token"
+        ]
+      },
+      "ServiceTokenDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "scheduler",
+              "runner",
+              "reporter"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "revokedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "createdAt"
+        ]
+      },
+      "HealthDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "example": "0.0.0"
+          },
+          "commit": {
+            "type": "string",
+            "nullable": true,
+            "example": "e5a7e9e"
+          },
+          "uptimeS": {
+            "type": "number",
+            "example": 120
+          },
+          "db": {
+            "type": "string",
+            "enum": [
+              "configured",
+              "not_configured"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "commit",
+          "uptimeS",
+          "db"
+        ]
+      },
+      "ReadyDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "db": {
+            "type": "string",
+            "enum": [
+              "up"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "db"
+        ]
+      },
+      "CustomerInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "ACME"
+          },
+          "contactEmail": {
+            "type": "string",
+            "example": "contact@acme.io"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CreateProjectDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ACME-CRM",
+            "pattern": "^[A-Z][A-Z0-9-]{1,31}$"
+          },
+          "name": {
+            "type": "string",
+            "example": "CRM cho ACME"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Khách có sẵn"
+          },
+          "customer": {
+            "description": "Tạo khách mới kèm dự án",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerInputDto"
+              }
+            ]
+          },
+          "tokenBudget": {
+            "type": "number",
+            "nullable": true,
+            "description": "null = không giới hạn"
+          },
+          "techStack": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "web": "nextjs"
+            }
+          },
+          "bootstrapRepo": {
+            "type": "boolean",
+            "default": true,
+            "description": "Tạo repo GitHub từ template ngay khi tạo dự án (GH-03)"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "CustomerRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ChecklistItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "no_blocking_questions"
+          },
+          "item": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "true = hệ thống tự tick theo số liệu đo được"
+          }
+        },
+        "required": [
+          "key",
+          "item",
+          "checked",
+          "auto"
+        ]
+      },
+      "GateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "G1",
+              "G2",
+              "G3",
+              "G4",
+              "G5",
+              "G6",
+              "G7"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Yêu cầu"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "approved",
+              "rejected"
+            ]
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemDto"
+            }
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "checklist",
+          "decidedAt"
+        ]
+      },
+      "PhaseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "awaiting_gate",
+              "approved"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "approvedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "gate": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GateDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "startedAt",
+          "approvedAt",
+          "gate"
+        ]
+      },
+      "RepoBootstrapDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "adopted",
+              "exists",
+              "failed",
+              "skipped"
+            ],
+            "description": "created: vừa tạo; adopted: nhận lại repo đã sinh từ template; exists: dự án đã có repo; failed: GitHub lỗi, gọi lại POST /projects/:id/repo; skipped: không tạo"
+          },
+          "warnings": {
+            "description": "Vd. gói Free không đặt được branch protection",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "warnings",
+          "error"
+        ]
+      },
+      "ProjectWithRepoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "done"
+            ]
+          },
+          "currentPhase": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ]
+          },
+          "customer": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRefDto"
+              }
+            ]
+          },
+          "openBlockingQuestions": {
+            "type": "number",
+            "description": "Câu hỏi blocking chưa trả lời"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "tokenBudget": {
+            "type": "number",
+            "nullable": true
+          },
+          "techStack": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "repoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "phases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhaseDto"
+            }
+          },
+          "repoBootstrap": {
+            "$ref": "#/components/schemas/RepoBootstrapDto"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "currentPhase",
+          "customer",
+          "openBlockingQuestions",
+          "createdAt",
+          "tokenBudget",
+          "techStack",
+          "repoUrl",
+          "updatedAt",
+          "phases",
+          "repoBootstrap"
+        ]
+      },
+      "ProjectSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "done"
+            ]
+          },
+          "currentPhase": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ]
+          },
+          "customer": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRefDto"
+              }
+            ]
+          },
+          "openBlockingQuestions": {
+            "type": "number",
+            "description": "Câu hỏi blocking chưa trả lời"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "currentPhase",
+          "customer",
+          "openBlockingQuestions",
+          "createdAt"
+        ]
+      },
+      "ProjectDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "done"
+            ]
+          },
+          "currentPhase": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ]
+          },
+          "customer": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRefDto"
+              }
+            ]
+          },
+          "openBlockingQuestions": {
+            "type": "number",
+            "description": "Câu hỏi blocking chưa trả lời"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "tokenBudget": {
+            "type": "number",
+            "nullable": true
+          },
+          "techStack": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "repoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "phases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhaseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "currentPhase",
+          "customer",
+          "openBlockingQuestions",
+          "createdAt",
+          "tokenBudget",
+          "techStack",
+          "repoUrl",
+          "updatedAt",
+          "phases"
+        ]
+      },
+      "UpdateProjectDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "done"
+            ]
+          },
+          "tokenBudget": {
+            "type": "number",
+            "nullable": true
+          },
+          "techStack": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "QuestionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "sent",
+              "answered"
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "nullable": true
+          },
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "text",
+          "blocking",
+          "status",
+          "answer",
+          "answeredAt",
+          "createdAt"
+        ]
+      },
+      "CreateQuestionDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "Có cần đăng nhập SSO không?"
+          },
+          "blocking": {
+            "type": "boolean",
+            "default": false,
+            "description": "Chặn G1 cho tới khi trả lời"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "UpdateQuestionDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnswerQuestionDto": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "example": "Có, dùng Google Workspace"
+          }
+        },
+        "required": [
+          "answer"
+        ]
+      },
+      "CreateUploadDto": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "example": "Yêu cầu đợt 1.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "text/markdown",
+              "text/plain",
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ]
+          },
+          "size": {
+            "type": "number",
+            "maximum": 52428800,
+            "description": "Byte"
+          }
+        },
+        "required": [
+          "filename",
+          "contentType",
+          "size"
+        ]
+      },
+      "RequirementFileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "uploaded"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "uploadedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "filename",
+          "contentType",
+          "size",
+          "sha256",
+          "status",
+          "createdAt",
+          "uploadedAt"
+        ]
+      },
+      "UploadInstructionDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Presigned URL, hết hạn sau 15 phút"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "PUT"
+            ]
+          },
+          "headers": {
+            "type": "object",
+            "example": {
+              "Content-Type": "application/pdf"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "method",
+          "headers",
+          "expiresAt"
+        ]
+      },
+      "CreatedUploadDto": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/RequirementFileDto"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadInstructionDto"
+          }
+        },
+        "required": [
+          "file",
+          "upload"
+        ]
+      },
+      "DownloadDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ]
+      },
+      "CreateTaskDto": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ],
+            "example": "P0"
+          },
+          "title": {
+            "type": "string",
+            "example": "Phỏng vấn khách hàng"
+          },
+          "description": {
+            "type": "string"
+          },
+          "agentRole": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "ba",
+              "architect",
+              "designer",
+              "developer",
+              "reviewer",
+              "tester",
+              "security",
+              "sre",
+              "release",
+              "reporter"
+            ]
+          },
+          "skill": {
+            "type": "string",
+            "example": "discovery"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "default": "medium"
+          },
+          "dueDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "inputRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependsOn": {
+            "description": "ID task cùng dự án",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "phase",
+          "title",
+          "agentRole",
+          "skill"
+        ]
+      },
+      "TaskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "agentRole": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "ba",
+              "architect",
+              "designer",
+              "developer",
+              "reviewer",
+              "tester",
+              "security",
+              "sre",
+              "release",
+              "reporter"
+            ]
+          },
+          "skill": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "queued",
+              "running",
+              "awaiting_review",
+              "changes_requested",
+              "approved",
+              "rejected",
+              "failed",
+              "blocked"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "inputRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dueDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "attempt": {
+            "type": "number"
+          },
+          "lastFailure": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "timeout",
+              "budget_exceeded",
+              "cancelled"
+            ],
+            "nullable": true
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowedEvents": {
+            "type": "array",
+            "description": "Sự kiện người gọi bắn được ngay",
+            "items": {
+              "type": "string",
+              "enum": [
+                "queue",
+                "start",
+                "complete",
+                "fail",
+                "retry",
+                "block",
+                "unblock",
+                "approve",
+                "request_changes",
+                "reject",
+                "requeue"
+              ]
+            }
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "phase",
+          "title",
+          "description",
+          "agentRole",
+          "skill",
+          "status",
+          "priority",
+          "inputRefs",
+          "dueDate",
+          "attempt",
+          "lastFailure",
+          "dependsOn",
+          "allowedEvents",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateTaskDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "skill": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "dueDate": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "inputRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReviewAnchorDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "number",
+            "description": "Một dòng (từ 1)"
+          },
+          "from": {
+            "type": "number",
+            "description": "Khoảng dòng: from ≤ to"
+          },
+          "to": {
+            "type": "number"
+          },
+          "region": {
+            "type": "object",
+            "description": "Vùng trên mock, đơn vị %: { x, y, w, h }"
+          },
+          "quote": {
+            "type": "string",
+            "description": "Đoạn trích (≤ 500 ký tự)"
+          }
+        }
+      },
+      "ReviewCommentDto": {
+        "type": "object",
+        "properties": {
+          "artifactId": {
+            "type": "string",
+            "description": "Artifact cùng dự án"
+          },
+          "anchor": {
+            "$ref": "#/components/schemas/ReviewAnchorDto"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "TransitionDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "queue",
+              "start",
+              "complete",
+              "fail",
+              "retry",
+              "block",
+              "unblock",
+              "approve",
+              "request_changes",
+              "reject",
+              "requeue"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "timeout",
+              "budget_exceeded",
+              "cancelled"
+            ],
+            "description": "Bắt buộc với fail"
+          },
+          "feedback": {
+            "type": "string",
+            "description": "Chỉ với approve / request_changes / reject (API-06)"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCommentDto"
+            }
+          }
+        },
+        "required": [
+          "event"
+        ]
+      },
+      "ReviewDecisionDto": {
+        "type": "object",
+        "properties": {
+          "feedback": {
+            "type": "string",
+            "description": "Bắt buộc với reject; request-changes cần feedback hoặc comment"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCommentDto"
+            }
+          }
+        }
+      },
+      "MetricsDto": {
+        "type": "object",
+        "properties": {
+          "ciPassed": {
+            "type": "boolean"
+          },
+          "coverage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "reviewBlockers": {
+            "type": "number",
+            "description": "Số comment mức blocker của Reviewer"
+          },
+          "previewHealthy": {
+            "type": "boolean"
+          },
+          "e2ePassRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "openCriticalHighBugs": {
+            "type": "number"
+          },
+          "openCriticalHighVulns": {
+            "type": "number",
+            "description": "Đã trừ các exception được ký"
+          },
+          "smokePassed": {
+            "type": "boolean"
+          },
+          "storiesTotal": {
+            "type": "number",
+            "description": "SKL-03: số story (.feature)"
+          },
+          "storiesWithoutAc": {
+            "type": "number",
+            "description": "SKL-03: số story thiếu Given/When/Then"
+          }
+        }
+      },
+      "ReadinessDto": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "blockers": {
+            "example": [
+              "phase_not_awaiting_gate",
+              "checklist:scope_clear"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ready",
+          "blockers"
+        ]
+      },
+      "GateDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "G1",
+              "G2",
+              "G3",
+              "G4",
+              "G5",
+              "G6",
+              "G7"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Yêu cầu"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ]
+          },
+          "phaseStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "awaiting_gate",
+              "approved"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "approved",
+              "rejected"
+            ]
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemDto"
+            }
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/MetricsDto"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ReadinessDto"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "projectId",
+          "phase",
+          "phaseStatus",
+          "status",
+          "checklist",
+          "metrics",
+          "decidedAt",
+          "readiness"
+        ]
+      },
+      "ChecklistPatchDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "scope_clear"
+          },
+          "checked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "checked"
+        ]
+      },
+      "ApproveGateDto": {
+        "type": "object",
+        "properties": {
+          "feedback": {
+            "type": "string"
+          }
+        }
+      },
+      "RequestChangesDto": {
+        "type": "object",
+        "properties": {
+          "feedback": {
+            "type": "string"
+          },
+          "taskIds": {
+            "description": "Task của phase cần làm lại",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "feedback",
+          "taskIds"
+        ]
+      },
+      "RejectGateDto": {
+        "type": "object",
+        "properties": {
+          "feedback": {
+            "type": "string",
+            "description": "Lý do No-Go"
+          }
+        },
+        "required": [
+          "feedback"
+        ]
+      },
+      "InboxTaskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectCode": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "agentRole": {
+            "type": "string"
+          },
+          "skill": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "attempt": {
+            "type": "number"
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "projectId",
+          "projectCode",
+          "phase",
+          "agentRole",
+          "skill",
+          "priority",
+          "attempt",
+          "waitingSince"
+        ]
+      },
+      "InboxGateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectCode": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "projectId",
+          "projectCode",
+          "phase"
+        ]
+      },
+      "InboxDto": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxTaskDto"
+            }
+          },
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxGateDto"
+            }
+          }
+        },
+        "required": [
+          "tasks",
+          "gates"
+        ]
+      },
+      "ReviewCommentViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "artifactId": {
+            "type": "string",
+            "nullable": true
+          },
+          "artifact": {
+            "type": "object",
+            "nullable": true,
+            "description": "{ path, version }"
+          },
+          "anchor": {
+            "type": "object",
+            "nullable": true,
+            "description": "{line} | {from,to} | {region}"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "artifactId",
+          "body"
+        ]
+      },
+      "ReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "changes",
+              "reject"
+            ]
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCommentViewDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "decision",
+          "reviewer",
+          "feedback",
+          "decidedAt",
+          "comments"
+        ]
+      },
+      "FeedbackDto": {
+        "type": "object",
+        "properties": {
+          "markdown": {
+            "type": "string",
+            "description": "Markdown cho lớp 5 của prompt; rỗng nếu chưa có vòng nào"
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewDto"
+            }
+          }
+        },
+        "required": [
+          "markdown",
+          "reviews"
+        ]
+      },
+      "AuditEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string",
+            "example": "pm:pm@example.com"
+          },
+          "action": {
+            "type": "string",
+            "example": "gate.approve"
+          },
+          "entity": {
+            "type": "string",
+            "example": "gate"
+          },
+          "entityId": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "ip": {
+            "type": "string",
+            "nullable": true,
+            "description": "CF-Connecting-IP (ADR-003)"
+          },
+          "requestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "actor",
+          "action",
+          "entity",
+          "entityId",
+          "projectId",
+          "ip",
+          "requestId",
+          "payload",
+          "createdAt"
+        ]
+      },
+      "AuditPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Truyền vào cursor để lấy trang sau"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "DispatchResultDto": {
+        "type": "object",
+        "properties": {
+          "dispatched": {
+            "description": "Task vừa được giao cho runner",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "dispatched"
+        ]
+      },
+      "RunProfileDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "systemPrompt": {
+            "type": "string"
+          },
+          "allowedTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxTurns": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "role",
+          "name",
+          "model",
+          "systemPrompt",
+          "allowedTools",
+          "maxTurns"
+        ]
+      },
+      "RunTaskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "skill": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "inputRefs": {
+            "type": "array",
+            "items": {}
+          },
+          "dueDate": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "skill",
+          "phase",
+          "projectName",
+          "inputRefs"
+        ]
+      },
+      "RunContextDto": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/RunProfileDto"
+          },
+          "task": {
+            "$ref": "#/components/schemas/RunTaskDto"
+          },
+          "rework": {
+            "type": "boolean"
+          },
+          "attempt": {
+            "type": "number"
+          },
+          "feedback": {
+            "type": "string",
+            "description": "Markdown feedback của PM khi rework"
+          }
+        },
+        "required": [
+          "runId",
+          "profile",
+          "task",
+          "rework",
+          "attempt",
+          "feedback"
+        ]
+      },
+      "RunEventDto": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "number",
+            "minimum": 0
+          },
+          "at": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "init",
+              "text",
+              "tool_use",
+              "tool_result",
+              "result",
+              "error",
+              "info"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8100
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "kind",
+          "text"
+        ]
+      },
+      "RunEventBatchDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunEventDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "AppendResultDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "number"
+          },
+          "cancelRequested": {
+            "type": "boolean",
+            "description": "PM đã bấm huỷ: runner dừng Claude"
+          }
+        },
+        "required": [
+          "accepted",
+          "cancelRequested"
+        ]
+      },
+      "RunResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "gitBranch": {
+            "type": "string",
+            "nullable": true
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "exitStatus": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failed",
+              "timeout",
+              "cancelled",
+              "budget_exceeded"
+            ],
+            "nullable": true
+          },
+          "tokensIn": {
+            "type": "number"
+          },
+          "tokensOut": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": "string",
+            "example": "0.0123"
+          },
+          "cancelRequested": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "model",
+          "gitBranch",
+          "startedAt",
+          "endedAt",
+          "exitStatus",
+          "tokensIn",
+          "tokensOut",
+          "costUsd",
+          "cancelRequested"
+        ]
+      },
+      "RunFinishDto": {
+        "type": "object",
+        "properties": {
+          "exitStatus": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failed",
+              "timeout",
+              "cancelled",
+              "budget_exceeded"
+            ]
+          },
+          "tokensIn": {
+            "type": "number"
+          },
+          "tokensOut": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "exitStatus",
+          "tokensIn",
+          "tokensOut",
+          "costUsd"
+        ]
+      },
+      "ArtifactFileDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Đường dẫn trong .agent/artifacts/"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "doc",
+              "diagram",
+              "mock",
+              "report",
+              "test"
+            ]
+          },
+          "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20971520
+          }
+        },
+        "required": [
+          "path",
+          "type",
+          "size"
+        ]
+      },
+      "ArtifactUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactFileDto"
+            }
+          }
+        },
+        "required": [
+          "files"
+        ]
+      },
+      "ArtifactUploadDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "URL PUT ký sẵn, hết hạn sau 15 phút"
+          },
+          "contentType": {
+            "type": "string",
+            "description": "Gửi đúng header Content-Type này"
+          }
+        },
+        "required": [
+          "path",
+          "url",
+          "contentType"
+        ]
+      },
+      "ArtifactUploadsDto": {
+        "type": "object",
+        "properties": {
+          "uploads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactUploadDto"
+            }
+          }
+        },
+        "required": [
+          "uploads"
+        ]
+      },
+      "ArtifactRefDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "doc",
+              "diagram",
+              "mock",
+              "report",
+              "test"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "type"
+        ]
+      },
+      "RunResultDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "tests_added": {
+            "type": "number"
+          },
+          "coverage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "open_questions": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "artifacts": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactRefDto"
+            }
+          }
+        },
+        "required": [
+          "summary"
+        ]
+      },
+      "StoryNoteDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "message"
+        ]
+      },
+      "StoryCheckDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Số file .feature"
+          },
+          "withAc": {
+            "type": "number",
+            "description": "Số story có đủ Given/When/Then"
+          },
+          "problems": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoryNoteDto"
+            }
+          },
+          "warnings": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoryNoteDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "withAc",
+          "problems",
+          "warnings"
+        ]
+      },
+      "RunCompleteRequestDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "description": "Nội dung .agent/result.json đã kiểm tra",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RunResultDto"
+              }
+            ]
+          },
+          "storyCheck": {
+            "description": "SKL-03: kết quả kiểm story Gherkin (run kickoff-docs); tự tick G2 stories_gherkin",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoryCheckDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "ArtifactResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "doc",
+              "diagram",
+              "mock",
+              "report",
+              "test"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "checksum": {
+            "type": "string",
+            "description": "sha256"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "type",
+          "version",
+          "checksum"
+        ]
+      },
+      "RunCompleteResponseDto": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "taskStatus": {
+            "type": "string"
+          },
+          "prUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "null khi branch không có commit"
+          },
+          "prCreated": {
+            "type": "boolean",
+            "description": "false: PR đã có từ lần chạy trước (rework)"
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactResponseDto"
+            }
+          },
+          "questionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "runId",
+          "taskStatus",
+          "prUrl",
+          "prCreated",
+          "artifacts",
+          "questionIds"
+        ]
+      }
+    }
+  }
+}
