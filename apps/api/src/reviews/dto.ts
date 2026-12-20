@@ -25,7 +25,7 @@ export class FeedbackDto {
   markdown!: string;
   @ApiProperty({ type: ReviewDto, isArray: true }) reviews!: ReviewDto[];
 }
-class InboxTaskDto {
+export class InboxTaskDto {
   @ApiProperty() id!: string;
   @ApiProperty() title!: string;
   @ApiProperty() projectId!: string;
@@ -37,7 +37,7 @@ class InboxTaskDto {
   @ApiProperty() attempt!: number;
   @ApiProperty() waitingSince!: Date;
 }
-class InboxGateDto {
+export class InboxGateDto {
   @ApiProperty() id!: string;
   @ApiProperty() code!: string;
   @ApiProperty() projectId!: string;

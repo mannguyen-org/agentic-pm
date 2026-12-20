@@ -1793,6 +1793,36 @@
         ]
       }
     },
+    "/dashboard": {
+      "get": {
+        "operationId": "DashboardController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dashboard: KPI, bảng dự án, Review Inbox rút gọn, lịch hôm nay (giờ Việt Nam)",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/projects/{id}/audit": {
       "get": {
         "operationId": "AuditController_list",
@@ -4154,6 +4184,254 @@
         "required": [
           "markdown",
           "reviews"
+        ]
+      },
+      "PendingDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "tasks + gates"
+          },
+          "tasks": {
+            "type": "number",
+            "description": "Task awaiting_review"
+          },
+          "gates": {
+            "type": "number",
+            "description": "Gate open của phase awaiting_gate"
+          }
+        },
+        "required": [
+          "total",
+          "tasks",
+          "gates"
+        ]
+      },
+      "RunsTodayDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "succeeded": {
+            "type": "number",
+            "description": "exit success"
+          },
+          "failed": {
+            "type": "number",
+            "description": "failed, timeout, budget_exceeded"
+          },
+          "running": {
+            "type": "number",
+            "description": "Chưa kết thúc (ended_at null)"
+          },
+          "cancelled": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "succeeded",
+          "failed",
+          "running",
+          "cancelled"
+        ]
+      },
+      "CostDto": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "number",
+            "description": "USD, run bắt đầu hôm nay (giờ VN)"
+          },
+          "month": {
+            "type": "number",
+            "description": "USD, từ đầu tháng (giờ VN)"
+          }
+        },
+        "required": [
+          "today",
+          "month"
+        ]
+      },
+      "KpisDto": {
+        "type": "object",
+        "properties": {
+          "activeProjects": {
+            "type": "number",
+            "description": "Dự án status active"
+          },
+          "waitingOnCustomer": {
+            "type": "number",
+            "description": "Dự án chưa xong còn câu hỏi blocking chưa trả lời"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/PendingDto"
+          },
+          "runsToday": {
+            "$ref": "#/components/schemas/RunsTodayDto"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/CostDto"
+          }
+        },
+        "required": [
+          "activeProjects",
+          "waitingOnCustomer",
+          "pending",
+          "runsToday",
+          "cost"
+        ]
+      },
+      "DashboardProjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ]
+          },
+          "currentPhase": {
+            "type": "string",
+            "example": "P3"
+          },
+          "progress": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "pendingTasks": {
+            "type": "number"
+          },
+          "pendingGates": {
+            "type": "number"
+          },
+          "openBlockingQuestions": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "customer",
+          "status",
+          "currentPhase",
+          "progress",
+          "pendingTasks",
+          "pendingGates",
+          "openBlockingQuestions"
+        ]
+      },
+      "ScheduleItemDto": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "job": {
+            "type": "string",
+            "enum": [
+              "daily-run",
+              "rework-run",
+              "daily-report",
+              "nightly-scan"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "nextDay": {
+            "type": "boolean",
+            "description": "Chạy rạng sáng hôm sau"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "running",
+              "done",
+              "passed"
+            ]
+          },
+          "runs": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "time",
+          "job",
+          "label",
+          "state",
+          "runs"
+        ]
+      },
+      "DashboardDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "example": "2027-01-10",
+            "description": "Ngày theo giờ Việt Nam"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Asia/Ho_Chi_Minh"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/KpisDto"
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardProjectDto"
+            }
+          },
+          "inbox": {
+            "description": "Tối đa 5 task + 5 gate, cùng thứ tự Review Inbox",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InboxDto"
+              }
+            ]
+          },
+          "schedule": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleItemDto"
+            }
+          }
+        },
+        "required": [
+          "generatedAt",
+          "date",
+          "timeZone",
+          "kpis",
+          "projects",
+          "inbox",
+          "schedule"
         ]
       },
       "AuditEntryDto": {
