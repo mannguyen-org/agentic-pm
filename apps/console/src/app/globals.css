@@ -1,0 +1,79 @@
+@import 'tailwindcss';
+
+/*
+ * Token Liquid Glass (mock UI đã duyệt 20/12/2026, design.md mục 8).
+ * Chữ tương phản ≥ 4.5:1 trên nền kính; vùng chạm ≥ 44px.
+ */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, Menlo, monospace;
+
+  --color-ink: #1c1c1e;
+  --color-ink-2: #55565e;
+  --color-accent: #0a6cff;
+  --color-accent-strong: #0a5fd8;
+  --color-link: #0a5fd8;
+  --color-wall: #eef1f7;
+
+  --color-tone-blue-bg: rgb(10 132 255 / 0.14);
+  --color-tone-blue-fg: #0a55c2;
+  --color-tone-orange-bg: rgb(255 149 0 / 0.18);
+  --color-tone-orange-fg: #8a4a00;
+  --color-tone-red-bg: rgb(255 59 48 / 0.14);
+  --color-tone-red-fg: #b3221a;
+  --color-tone-green-bg: rgb(52 199 89 / 0.16);
+  --color-tone-green-fg: #1f6b34;
+  --color-tone-gray-bg: rgb(60 60 67 / 0.1);
+  --color-tone-gray-fg: #45464e;
+  --color-tone-purple-bg: rgb(175 82 222 / 0.16);
+  --color-tone-purple-fg: #7a2fa3;
+
+  --radius-card: 24px;
+  --radius-panel: 28px;
+  --breakpoint-desk: 80rem;
+}
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(55% 45% at 10% 5%, #bcd5ff 0%, rgb(188 213 255 / 0) 70%),
+      radial-gradient(45% 40% at 92% 8%, #ffd9e8 0%, rgb(255 217 232 / 0) 70%),
+      radial-gradient(55% 50% at 70% 100%, #c8f1e1 0%, rgb(200 241 225 / 0) 70%), var(--color-wall);
+    background-attachment: fixed;
+  }
+  a {
+    color: var(--color-link);
+    text-decoration: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility glass {
+  background: rgb(255 255 255 / 0.56);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    0 10px 30px rgb(31 45 90 / 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

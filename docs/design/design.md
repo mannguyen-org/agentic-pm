@@ -355,6 +355,16 @@ Hình 7.7 – Hermes lấy dữ liệu từ Orchestrator, định dạng rồi g
 
 Hình 8.1 – Sitemap
 
+**Ngôn ngữ thiết kế (PM yêu cầu 16/12/2026):** Console theo phong cách **Liquid Glass** của macOS mới nhất.
+
+- Lớp điều khiển (sidebar, toolbar, tab, nút) là kính trong mờ (`backdrop-filter: blur + saturate`) nổi trên nền.
+- Nội dung cần đọc lâu (bảng, artifact, form) nằm trên lớp kính đặc hơn.
+- Bo góc lớn và đồng tâm; nút dạng capsule; một màu nhấn xanh hệ thống; font hệ thống (SF Pro, Inter dự phòng).
+- Chữ trên kính luôn đạt tương phản ≥ 4.5:1.
+- Ba cỡ màn hình: desktop (sidebar kính nổi), tablet (thanh icon dọc, màn duyệt chia đôi), phone (thanh tab capsule nổi ở đáy, thanh hành động Duyệt ở đáy).
+
+**Quy trình:** với mọi việc giao diện (UI-xx), Claude làm mock UI trước. PM duyệt mock rồi mới code.
+
 | Màn hình                 | Mục đích & thành phần chính                                                                                                           |
 |--------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
 | **Dashboard**            | KPI (dự án đang chạy, chờ duyệt, run hôm nay, chi phí), bảng dự án kèm phase và tiến độ, khối Review Inbox rút gọn, lịch chạy hôm nay |
