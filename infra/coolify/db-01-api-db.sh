@@ -46,7 +46,6 @@ DB_URL=$(api GET "/databases/$DB_UUID" | jq -r '.internal_db_url // empty')
 # 1. DATABASE_URL (production, không preview)
 ENVS=$(api GET "/applications/$APP_UUID/envs")
 HAS_PROD=$(jq -r '[.[]|select(.key=="DATABASE_URL" and (.is_preview|not))]|length' <<<"$ENVS")
-HAS_PREVIEW=$(jq -r '[.[]|select(.key=="DATABASE_URL" and .is_preview)]|length' <<<"$ENVS")
 BODY=$(jq -nc --arg v "$DB_URL" '{key:"DATABASE_URL",value:$v,is_preview:false,is_literal:true}')
 if [[ "$HAS_PROD" == 0 ]]; then
   act "TẠO" "biến DATABASE_URL cho $APP_NAME (production) = URL nội bộ $DB_NAME"
@@ -56,14 +55,16 @@ else
   if [[ "$MODE" == apply ]]; then api PATCH "/applications/$APP_UUID/envs" "$BODY" >/dev/null; fi
 fi
 # Coolify tự tạo bản sao cho preview khi thêm biến → xoá, preview không được chạm DB production.
-PREVIEW_UUIDS=$(api GET "/applications/$APP_UUID/envs" | jq -r '.[]|select(.key=="DATABASE_URL" and .is_preview)|.uuid')
-if [[ -n "$PREVIEW_UUIDS" || "$HAS_PREVIEW" != 0 ]]; then
+# Chỉ xoá bản trỏ vào DB production; DB preview riêng (preview-env.sh) được giữ.
+PREVIEW_UUIDS=$(api GET "/applications/$APP_UUID/envs" |
+  jq -r --arg v "$DB_URL" '.[]|select(.key=="DATABASE_URL" and .is_preview and .value==$v)|.uuid')
+if [[ -n "$PREVIEW_UUIDS" ]]; then
   act "XOÁ" "DATABASE_URL ở preview của $APP_NAME"
   if [[ "$MODE" == apply ]]; then
     for u in $PREVIEW_UUIDS; do api DELETE "/applications/$APP_UUID/envs/$u" >/dev/null; done
   fi
 else
-  say "CÓ" "preview của $APP_NAME không có DATABASE_URL"
+  say "CÓ" "preview của $APP_NAME không trỏ vào DB production"
 fi
 
 # 2. Pre-deployment command phải trống (migration chạy trong CMD của image)
