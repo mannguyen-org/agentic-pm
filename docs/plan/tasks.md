@@ -279,9 +279,9 @@
 - **Thành phần:** UI (PM Console (giao diện)) · **Ước lượng:** 8h · **Lịch:** 13/01/2027 → 16/01/2027
 - **Phụ thuộc:** UI-02
 - **Các bước:**
-  - [ ] Stepper P0–P7 + gate
-  - [ ] Tab Board (kanban theo trạng thái), Yêu cầu & Q&A, Artifacts
-  - [ ] Nút Approve Gate, Pause
+  - [x] Stepper P0–P7 + gate
+  - [x] Tab Board (kanban theo trạng thái), Yêu cầu & Q&A, Artifacts
+  - [x] Nút Approve Gate, Pause
 - **DoD:** Trạng thái cập nhật không cần reload (polling/SSE)
 
 ### UI-05 · Màn hình duyệt
