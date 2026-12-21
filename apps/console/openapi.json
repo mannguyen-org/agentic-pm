@@ -1868,6 +1868,51 @@
         ]
       }
     },
+    "/projects/{projectId}/artifacts": {
+      "get": {
+        "operationId": "ArtifactsController_list",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArtifactSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": "Không có dự án"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Artifact của dự án: bản mới nhất mỗi đường dẫn, kèm số version",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
     "/projects/{id}/audit": {
       "get": {
         "operationId": "AuditController_list",
@@ -4515,6 +4560,78 @@
           "projects",
           "inbox",
           "schedule"
+        ]
+      },
+      "ArtifactSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "example": "docs/01-kickoff/prd.md"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "doc",
+              "diagram",
+              "mock",
+              "report",
+              "test"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "description": "Version của bản mới nhất"
+          },
+          "versions": {
+            "type": "number",
+            "description": "Số version đã có của đường dẫn này"
+          },
+          "approved": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ],
+            "nullable": true,
+            "description": "Phase của task sinh ra bản mới nhất; null khi không gắn run"
+          },
+          "taskId": {
+            "type": "string",
+            "nullable": true
+          },
+          "taskTitle": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "type",
+          "version",
+          "versions",
+          "approved",
+          "createdAt",
+          "phase",
+          "taskId",
+          "taskTitle"
         ]
       },
       "AuditEntryDto": {

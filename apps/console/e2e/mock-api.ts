@@ -79,6 +79,133 @@ export const DASHBOARD = {
   ],
 };
 
+/** Dự án CRM-ACME (p1) cho UI-04: P0 xong, P1 đang chạy, G2 có một mục tick tay. */
+export function projectFixture() {
+  const gate = (code: string, name: string, status: string) => ({
+    id: `g-${code}`,
+    code,
+    name,
+    status,
+    checklist: [
+      { key: 'docs', item: 'Đủ tài liệu khởi động', checked: true, auto: true },
+      { key: 'pm-read', item: 'PM đã đọc PRD', checked: false, auto: false },
+    ],
+    decidedAt: null,
+  });
+  const codes = ['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+  const gates = [
+    'Yêu cầu',
+    'Khởi động',
+    'Thiết kế',
+    'Implement',
+    'Kiểm thử',
+    'Bảo mật',
+    'Phát hành',
+  ];
+  const task = (id: string, phase: string, title: string, status: string, extra = {}) => ({
+    id,
+    projectId: 'p1',
+    phase,
+    title,
+    description: '',
+    agentRole: phase === 'P0' ? 'analyst' : 'ba',
+    skill: 'x',
+    status,
+    priority: 'normal',
+    inputRefs: [],
+    dueDate: null,
+    attempt: 1,
+    lastFailure: null,
+    dependsOn: [],
+    allowedEvents: [],
+    createdAt: '2027-01-08T01:00:00.000Z',
+    updatedAt: '2027-01-08T01:00:00.000Z',
+    ...extra,
+  });
+  return {
+    project: {
+      id: 'p1',
+      code: 'CRM-ACME',
+      name: 'Hệ thống CRM cho ACME',
+      status: 'active',
+      currentPhase: 'P1',
+      customer: { id: 'c1', name: 'Khách ACME' },
+      openBlockingQuestions: 1,
+      createdAt: '2027-01-02T01:00:00.000Z',
+      tokenBudget: 8_000_000,
+      techStack: {},
+      repoUrl: 'https://github.com/acme/crm',
+      updatedAt: '2027-01-08T01:00:00.000Z',
+      phases: codes.map((code, i) => ({
+        id: `ph-${code}`,
+        code,
+        status: i === 0 ? 'approved' : i === 1 ? 'active' : 'pending',
+        startedAt: null,
+        approvedAt: null,
+        gate:
+          i < 7 ? { ...gate(`G${i + 1}`, gates[i] ?? '', i === 0 ? 'approved' : 'open') } : null,
+      })),
+    },
+    tasks: [
+      task('t0', 'P0', 'Phân tích yêu cầu', 'approved'),
+      task('t1', 'P1', 'Viết PRD', 'running'),
+      task('t2', 'P1', 'Kế hoạch dự án', 'failed', { lastFailure: 'timeout', priority: 'high' }),
+      task('t3', 'P1', 'User story', 'draft'),
+    ],
+    files: [
+      {
+        id: 'rf-a',
+        projectId: 'p1',
+        filename: 'mo-ta-du-an.md',
+        contentType: 'text/markdown',
+        size: 540,
+        sha256: null,
+        status: 'uploaded',
+        createdAt: '2027-01-02T01:00:00.000Z',
+        uploadedAt: '2027-01-02T01:00:00.000Z',
+      },
+    ],
+    questions: [
+      {
+        id: 'q1',
+        projectId: 'p1',
+        text: 'Có cần đăng nhập bằng Google không?',
+        blocking: true,
+        status: 'open',
+        answer: null as string | null,
+        answeredAt: null,
+        createdAt: '2027-01-03T01:00:00.000Z',
+      },
+    ],
+    artifacts: [
+      {
+        id: 'a1',
+        path: 'docs/00-intake/analysis.md',
+        type: 'doc',
+        version: 2,
+        versions: 2,
+        approved: true,
+        createdAt: '2027-01-03T01:00:00.000Z',
+        phase: 'P0',
+        taskId: 't0',
+        taskTitle: 'Phân tích yêu cầu',
+      },
+      {
+        id: 'a2',
+        path: 'docs/01-kickoff/prd.md',
+        type: 'doc',
+        version: 1,
+        versions: 1,
+        approved: false,
+        createdAt: '2027-01-08T01:00:00.000Z',
+        phase: 'P1',
+        taskId: 't1',
+        taskTitle: 'Viết PRD',
+      },
+    ],
+  };
+}
+
 /** API giả tối thiểu cho luồng đăng nhập; `signedIn` mô phỏng cookie refresh httpOnly. */
 export async function mockApi(page: Page) {
   const state = {
@@ -95,6 +222,9 @@ export async function mockApi(page: Page) {
     failPutOnce: new Set<string>(),
     lastCreate: null as Record<string, unknown> | null,
     uploads: {} as Record<string, string>,
+    /** UI-04: dữ liệu dự án p1 (test sửa trực tiếp để mô phỏng thay đổi từ server). */
+    detail: projectFixture(),
+    detailCalls: [] as string[],
   };
   const fileNames = new Map<string, string>();
 
@@ -103,7 +233,7 @@ export async function mockApi(page: Page) {
       'access-control-allow-origin': 'http://localhost:3100',
       'access-control-allow-credentials': 'true',
       'access-control-allow-headers': 'authorization, content-type',
-      'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
+      'access-control-allow-methods': 'GET, POST, PUT, PATCH, OPTIONS',
     };
     await route.fulfill({
       status,
@@ -209,8 +339,72 @@ export async function mockApi(page: Page) {
     m = /^\/projects\/([^/]+)\/requirements\/([^/]+)\/complete$/.exec(path);
     if (m && req.method() === 'POST') {
       if (!authed) return reply(route, 401, { message: 'Unauthorized' });
-      state.wizardCalls.push(`complete:${fileNames.get(m[2] ?? '') ?? '?'}`);
+      const done = fileNames.get(m[2] ?? '') ?? '?';
+      state.wizardCalls.push(`complete:${done}`);
+      if (m[1] === 'p1') {
+        state.detail.files.push({
+          ...state.detail.files[0]!,
+          id: m[2] ?? 'rf',
+          filename: done,
+          size: (state.uploads[done] ?? '').length,
+        });
+      }
       return reply(route, 200, { id: m[2], status: 'uploaded' });
+    }
+    m = /^\/projects\/(p1)(\/[a-z]+)?$/.exec(path);
+    if (m && req.method() === 'GET') {
+      if (!authed) return reply(route, 401, { message: 'Unauthorized' });
+      const d = state.detail;
+      const sub = m[2] ?? '';
+      if (sub === '') return reply(route, 200, d.project);
+      if (sub === '/tasks') return reply(route, 200, d.tasks);
+      if (sub === '/requirements') return reply(route, 200, d.files);
+      if (sub === '/questions') return reply(route, 200, d.questions);
+      if (sub === '/artifacts') return reply(route, 200, d.artifacts);
+    }
+    if (path === '/projects/p1' && req.method() === 'PATCH') {
+      if (!authed) return reply(route, 401, { message: 'Unauthorized' });
+      const b = req.postDataJSON() as { status: string };
+      state.detailCalls.push(`status:${b.status}`);
+      state.detail.project.status = b.status;
+      return reply(route, 200, state.detail.project);
+    }
+    m = /^\/gates\/([^/]+)\/(checklist|approve)$/.exec(path);
+    if (m && authed) {
+      const phase = state.detail.project.phases.find((p) => p.gate?.id === m?.[1]);
+      const gate = phase?.gate;
+      if (!phase || !gate) return reply(route, 404, { message: 'no gate' });
+      if (m[2] === 'checklist' && req.method() === 'PATCH') {
+        const b = req.postDataJSON() as { key: string; checked: boolean };
+        state.detailCalls.push(`tick:${b.key}:${b.checked}`);
+        gate.checklist = gate.checklist.map((i) =>
+          i.key === b.key ? { ...i, checked: b.checked } : i,
+        );
+        return reply(route, 200, gate);
+      }
+      if (m[2] === 'approve' && req.method() === 'POST') {
+        state.detailCalls.push(`approve:${gate.code}`);
+        gate.status = 'approved';
+        phase.status = 'approved';
+        const next = state.detail.project.phases[state.detail.project.phases.indexOf(phase) + 1];
+        if (next) {
+          next.status = 'active';
+          state.detail.project.currentPhase = next.code;
+        }
+        return reply(route, 200, gate);
+      }
+    }
+    m = /^\/projects\/p1\/questions\/([^/]+)\/(send|answer)$/.exec(path);
+    if (m && req.method() === 'POST' && authed) {
+      const q = state.detail.questions.find((x) => x.id === m?.[1]);
+      if (!q) return reply(route, 404, { message: 'no question' });
+      state.detailCalls.push(`${m[2]}:${q.id}`);
+      if (m[2] === 'send') q.status = 'sent';
+      else {
+        q.status = 'answered';
+        q.answer = (req.postDataJSON() as { answer: string }).answer;
+      }
+      return reply(route, 200, q);
     }
     m = /^\/projects\/([^/]+)\/start$/.exec(path);
     if (m && req.method() === 'POST') {

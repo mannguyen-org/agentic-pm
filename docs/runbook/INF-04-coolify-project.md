@@ -46,6 +46,14 @@ sudo docker exec "$G" /garage bucket list             # có artifacts
 sudo docker exec "$G" /garage key list                # có 1 key
 sudo docker exec "$G" /garage bucket info artifacts   # key đó có quyền RWO
 ```
+- [ ] Tăng thời gian đọc body của Traefik (mặc định Traefik v3 cắt request sau 60s, file lớn tải chậm sẽ lỗi
+  "Mất kết nối khi tải file"; log Garage báo `error reading a body from connection`). Coolify →
+  Servers → Proxy → Configuration, thêm vào `command` rồi **Restart Proxy**:
+  ```
+  - '--entrypoints.http.transport.respondingTimeouts.readTimeout=600s'
+  - '--entrypoints.https.transport.respondingTimeouts.readTimeout=600s'
+  ```
+  Kiểm tra: tải một file vài chục MB trong wizard (UI-03) qua mạng chậm, không lỗi sau 60s.
 - [ ] Không gán domain public cho Garage ở giai đoạn này: app và runner gọi nội bộ qua `S3_ENDPOINT`. Domain `s3-pm.<domain>` chỉ cần khi Console tải file trực tiếp (presigned URL), đã làm ở API-03 (`infra/coolify/api-03-storage.sh`, xem `docs/runbook/API-03-projects.md`)
 
 ## 5. Shared Variables (PM nhập, Claude không đọc giá trị)

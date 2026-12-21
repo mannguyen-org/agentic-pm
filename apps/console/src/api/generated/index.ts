@@ -1,3 +1,4 @@
+export * from './artifacts/artifacts';
 export * from './audit/audit';
 export * from './auth/auth';
 export * from './dashboard/dashboard';

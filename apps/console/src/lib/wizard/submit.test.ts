@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/fetcher';
-import { initialProgress, submitProject, type SubmitDeps, type UploadItem } from './submit';
+import {
+  initialProgress,
+  submitProject,
+  uploadFiles,
+  type SubmitDeps,
+  type UploadItem,
+} from './submit';
 
 const items = (): UploadItem[] => [
   {
@@ -151,5 +157,15 @@ describe('submitProject (1a, 6a)', () => {
     const second = await submitProject(payload, [], first.progress, d);
     expect(second.outcome).toBe('started');
     expect(calls).toEqual(['start']);
+  });
+});
+
+describe('uploadFiles (UI-04: tải thêm file cho dự án đã có)', () => {
+  it('chỉ tải file chưa xong, trả trạng thái từng file', async () => {
+    const { d, calls } = deps();
+    const out = await uploadFiles('p9', items(), { f1: { state: 'done', pct: 100 } }, d);
+    expect(calls).toEqual(['presign:b.md', 'put:b.md', 'complete:rf-b.md']);
+    expect(out).toEqual({ f1: { state: 'done', pct: 100 }, f2: { state: 'done', pct: 100 } });
+    expect(d.createProject).not.toHaveBeenCalled();
   });
 });

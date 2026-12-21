@@ -111,29 +111,10 @@ export async function submitProject(
   }
   const projectId = p.projectId as string;
 
-  for (const item of items) {
-    const cur = p.files[item.id] ?? { state: 'pending', pct: 0 };
-    if (cur.state === 'done' || cur.state === 'skipped') continue;
-    if (cur.state === 'failed' && opts.skipFailed) {
-      setFile(item.id, { state: 'skipped', pct: 0 });
-      continue;
-    }
-    setFile(item.id, { state: 'uploading', pct: 0 });
-    try {
-      const created = await deps.createUpload(projectId, {
-        filename: item.file.name,
-        contentType: item.contentType,
-        size: item.file.size,
-      });
-      await deps.putFile(created.upload.url, created.upload.headers, item.file, (pct) =>
-        setFile(item.id, { state: 'uploading', pct: Math.min(99, Math.round(pct)) }),
-      );
-      await deps.completeUpload(projectId, created.file.id);
-      setFile(item.id, { state: 'done', pct: 100 });
-    } catch (e) {
-      setFile(item.id, { state: 'failed', pct: 0, error: errorText(e) });
-    }
-  }
+  await uploadFiles(projectId, items, p.files, deps, {
+    ...(opts.skipFailed ? { skipFailed: true } : {}),
+    onFile: setFile,
+  });
 
   if (items.some((i) => p.files[i.id]?.state === 'failed')) {
     return { outcome: 'files_failed', progress: p };
@@ -170,4 +151,48 @@ export function xhrPut(
     xhr.onerror = () => reject(new Error('Mất kết nối khi tải file'));
     xhr.send(file);
   });
+}
+
+export type UploadDeps = Pick<SubmitDeps, 'createUpload' | 'putFile' | 'completeUpload'>;
+
+/**
+ * Tải các file chưa xong lên dự án đã có (Wizard và tab Yêu cầu của UI-04):
+ * presign → PUT → complete. File đã xong/bỏ qua thì giữ nguyên; lỗi ghi vào từng file.
+ */
+export async function uploadFiles(
+  projectId: string,
+  items: readonly UploadItem[],
+  files: Readonly<Record<string, FileProgress>>,
+  deps: UploadDeps,
+  opts: { skipFailed?: boolean; onFile?: (id: string, fp: FileProgress) => void } = {},
+): Promise<Record<string, FileProgress>> {
+  const out: Record<string, FileProgress> = { ...files };
+  const setFile = (id: string, fp: FileProgress): void => {
+    out[id] = fp;
+    opts.onFile?.(id, fp);
+  };
+  for (const item of items) {
+    const cur = out[item.id] ?? { state: 'pending', pct: 0 };
+    if (cur.state === 'done' || cur.state === 'skipped') continue;
+    if (cur.state === 'failed' && opts.skipFailed) {
+      setFile(item.id, { state: 'skipped', pct: 0 });
+      continue;
+    }
+    setFile(item.id, { state: 'uploading', pct: 0 });
+    try {
+      const created = await deps.createUpload(projectId, {
+        filename: item.file.name,
+        contentType: item.contentType,
+        size: item.file.size,
+      });
+      await deps.putFile(created.upload.url, created.upload.headers, item.file, (pct) =>
+        setFile(item.id, { state: 'uploading', pct: Math.min(99, Math.round(pct)) }),
+      );
+      await deps.completeUpload(projectId, created.file.id);
+      setFile(item.id, { state: 'done', pct: 100 });
+    } catch (e) {
+      setFile(item.id, { state: 'failed', pct: 0, error: errorText(e) });
+    }
+  }
+  return out;
 }
