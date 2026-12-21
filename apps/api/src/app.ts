@@ -8,6 +8,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule, type AppOverrides } from './app.module.js';
 import { auditContextMiddleware } from './audit/context.js';
 import type { AppConfig } from './config/config.js';
+import { corsOriginMatchers } from './config/cors.js';
 import { API_VERSION } from './version.js';
 
 /** Tài liệu OpenAPI của API: dùng cho /docs và cho Console sinh client (UI-01, orval). */
@@ -43,7 +44,7 @@ export async function createApp(
   app.use(cookieParser());
   app.use(helmet());
   app.enableCors({
-    origin: config.corsOrigins,
+    origin: corsOriginMatchers(config.corsOrigins),
     credentials: true,
     exposedHeaders: ['x-request-id'],
   });

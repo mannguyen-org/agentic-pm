@@ -1,3 +1,4 @@
+import { isCorsOriginEntry } from './cors.js';
 import { z } from 'zod';
 import { GITHUB_LOGIN_RE } from '@agentic-pm/shared';
 
@@ -91,7 +92,11 @@ const schema = z
               .map((s) => s.trim())
               .filter(Boolean)
           : [],
-      z.array(z.url({ protocol: /^https?$/ })),
+      z.array(
+        z
+          .string()
+          .refine(isCorsOriginEntry, 'phải là origin http(s) hoặc mẫu https://pm-pr-*.<domain>'),
+      ),
     ),
     SOURCE_COMMIT: z.preprocess(emptyToUndefined, z.string().max(64).optional()),
     JWT_SECRET: z.string({ error: 'bắt buộc' }).min(32, 'cần ít nhất 32 ký tự'),

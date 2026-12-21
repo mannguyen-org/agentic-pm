@@ -19,7 +19,7 @@ describe('API khung (API-01) · không có DB (như preview)', () => {
     const config = loadConfig({
       ...SECRETS,
       LOG_LEVEL: 'silent',
-      CORS_ORIGINS: ALLOWED,
+      CORS_ORIGINS: `${ALLOWED},https://pm-pr-*.example.com`,
       SOURCE_COMMIT: 'abc1234',
     });
     app = await createApp(config);
@@ -84,6 +84,10 @@ describe('API khung (API-01) · không có DB (như preview)', () => {
     expect(ok.headers['access-control-allow-origin']).toBe(ALLOWED);
     const bad = await http().get('/health').set('Origin', 'https://evil.example.com');
     expect(bad.headers['access-control-allow-origin']).toBeUndefined();
+    const pr = await http().get('/health').set('Origin', 'https://pm-pr-37.example.com');
+    expect(pr.headers['access-control-allow-origin']).toBe('https://pm-pr-37.example.com');
+    const fake = await http().get('/health').set('Origin', 'https://pm-pr-37.example.com.evil.io');
+    expect(fake.headers['access-control-allow-origin']).toBeUndefined();
   });
 });
 

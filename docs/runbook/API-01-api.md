@@ -16,7 +16,7 @@ App Coolify `pm-api` · `https://api-pm.<domain>` · code `apps/api`.
 | `PORT` | không (3001) | Dockerfile |
 | `NODE_ENV` | không | Dockerfile (`production`) |
 | `LOG_LEVEL` | không (`info`) | fatal/error/warn/info/debug/trace/silent |
-| `DATABASE_URL` | production | `infra/coolify/db-01-api-db.sh`, **không** có ở preview |
+| `DATABASE_URL` | production | `infra/coolify/db-01-api-db.sh`. Preview dùng DB riêng `agentic_pm_preview` (`infra/coolify/preview-env.sh`, xem `PREVIEW-login.md`) |
 | `CORS_ORIGINS` | production | `infra/coolify/api-01-env.sh` (`https://pm.<domain>`, nhiều origin cách nhau dấu phẩy) |
 | `SOURCE_COMMIT` | không | Coolify tự đặt; hiện ở `/health` để kiểm đúng bản deploy |
 

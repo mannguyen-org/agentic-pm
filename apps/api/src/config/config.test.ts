@@ -55,7 +55,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       NODE_ENV: 'production',
       LOG_LEVEL: 'warn',
       DATABASE_URL: 'postgres://u:p@db:5432/x',
-      CORS_ORIGINS: 'https://pm.example.com, https://pm-pr-1.example.com',
+      CORS_ORIGINS: 'https://pm.example.com, https://pm-pr-*.example.com',
       SOURCE_COMMIT: 'abc1234',
     });
     expect(cfg).toEqual({
@@ -63,7 +63,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       nodeEnv: 'production',
       logLevel: 'warn',
       databaseUrl: 'postgres://u:p@db:5432/x',
-      corsOrigins: ['https://pm.example.com', 'https://pm-pr-1.example.com'],
+      corsOrigins: ['https://pm.example.com', 'https://pm-pr-*.example.com'],
       commit: 'abc1234',
       jwtSecret: JWT,
       authEncryptionKey: KEY,
@@ -86,6 +86,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
     [{ LOG_LEVEL: 'verbose' }, 'LOG_LEVEL'],
     [{ DATABASE_URL: 'mysql://u:p@db/x' }, 'DATABASE_URL'],
     [{ CORS_ORIGINS: 'pm.example.com' }, 'CORS_ORIGINS'],
+    [{ CORS_ORIGINS: 'https://*' }, 'CORS_ORIGINS'],
   ])('báo lỗi rõ tên biến khi sai: %o', (env, key) => {
     expect(() => loadConfig({ ...S, ...env })).toThrow(ConfigError);
     expect(() => loadConfig({ ...S, ...env })).toThrow(key);
