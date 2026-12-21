@@ -40,13 +40,15 @@ uuid_of() { api GET "$1" | jq -r --arg n "$2" '.[]|select(.name==$n)|.uuid' | he
 set_preview() {
   local app="$1" name="$2" key="$3" val="$4" secret="$5" shown cur
   shown="$val"; [[ "$secret" == 1 ]] && shown="(ẩn)"
-  cur=$(api GET "/applications/$app/envs" |
-    jq -r --arg k "$key" '[.[]|select(.key==$k and .is_preview)][0].value // empty')
+  local envs exists
+  envs=$(api GET "/applications/$app/envs")
+  exists=$(jq -r --arg k "$key" '[.[]|select(.key==$k and .is_preview)]|length' <<<"$envs")
+  cur=$(jq -r --arg k "$key" '[.[]|select(.key==$k and .is_preview)][0].value // empty' <<<"$envs")
   if [[ "$cur" == "$val" ]]; then say "CÓ" "$name (preview) $key=$shown"; return; fi
   local body
   body=$(jq -nc --arg k "$key" --arg v "$val" '{key:$k,value:$v,is_preview:true,is_literal:true}')
   if [[ "$MODE" == apply ]]; then
-    if [[ -z "$cur" ]]; then api POST "/applications/$app/envs" "$body" >/dev/null
+    if [[ "$exists" == 0 ]]; then api POST "/applications/$app/envs" "$body" >/dev/null
     else api PATCH "/applications/$app/envs" "$body" >/dev/null; fi
     say "ĐẶT" "$name (preview) $key=$shown"
   else
