@@ -24,9 +24,9 @@ export interface RunListItemDto {
   model: string;
   agentRole: string;
   /**
-   * skill@version
-   * @nullable
-   */
+     * skill@version
+     * @nullable
+     */
   skillVersion: string | null;
   tokensIn: number;
   tokensOut: number;

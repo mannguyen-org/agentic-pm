@@ -9,7 +9,8 @@
 /**
  * running khi chưa đóng, còn lại = exitStatus
  */
-export type RunListItemDtoStatus = (typeof RunListItemDtoStatus)[keyof typeof RunListItemDtoStatus];
+export type RunListItemDtoStatus = typeof RunListItemDtoStatus[keyof typeof RunListItemDtoStatus];
+
 
 export const RunListItemDtoStatus = {
   running: 'running',

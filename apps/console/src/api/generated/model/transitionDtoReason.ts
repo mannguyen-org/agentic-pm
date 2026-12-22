@@ -9,7 +9,8 @@
 /**
  * Bắt buộc với fail
  */
-export type TransitionDtoReason = (typeof TransitionDtoReason)[keyof typeof TransitionDtoReason];
+export type TransitionDtoReason = typeof TransitionDtoReason[keyof typeof TransitionDtoReason];
+
 
 export const TransitionDtoReason = {
   failed: 'failed',

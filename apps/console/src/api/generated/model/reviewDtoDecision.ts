@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ReviewDtoDecision = (typeof ReviewDtoDecision)[keyof typeof ReviewDtoDecision];
+export type ReviewDtoDecision = typeof ReviewDtoDecision[keyof typeof ReviewDtoDecision];
+
 
 export const ReviewDtoDecision = {
   approve: 'approve',

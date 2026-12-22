@@ -9,8 +9,8 @@
 /**
  * cron: Coolify Scheduled Task; manual: Run now
  */
-export type JobExecutionDtoTrigger =
-  (typeof JobExecutionDtoTrigger)[keyof typeof JobExecutionDtoTrigger];
+export type JobExecutionDtoTrigger = typeof JobExecutionDtoTrigger[keyof typeof JobExecutionDtoTrigger];
+
 
 export const JobExecutionDtoTrigger = {
   cron: 'cron',

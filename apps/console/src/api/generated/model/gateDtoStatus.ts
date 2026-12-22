@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type GateDtoStatus = (typeof GateDtoStatus)[keyof typeof GateDtoStatus];
+export type GateDtoStatus = typeof GateDtoStatus[keyof typeof GateDtoStatus];
+
 
 export const GateDtoStatus = {
   open: 'open',

@@ -17,9 +17,9 @@ export interface CreateProjectDto {
   /** Tạo khách mới kèm dự án */
   customer?: CustomerInputDto;
   /**
-   * null = không giới hạn
-   * @nullable
-   */
+     * null = không giới hạn
+     * @nullable
+     */
   tokenBudget?: number | null;
   techStack?: CreateProjectDtoTechStack;
   /** Tạo repo GitHub từ template ngay khi tạo dự án (GH-03) */

@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ReadyDtoStatus = (typeof ReadyDtoStatus)[keyof typeof ReadyDtoStatus];
+export type ReadyDtoStatus = typeof ReadyDtoStatus[keyof typeof ReadyDtoStatus];
+
 
 export const ReadyDtoStatus = {
   ok: 'ok',

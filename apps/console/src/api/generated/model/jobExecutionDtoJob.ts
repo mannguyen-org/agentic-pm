@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type JobExecutionDtoJob = (typeof JobExecutionDtoJob)[keyof typeof JobExecutionDtoJob];
+export type JobExecutionDtoJob = typeof JobExecutionDtoJob[keyof typeof JobExecutionDtoJob];
+
 
 export const JobExecutionDtoJob = {
   'daily-run': 'daily-run',

@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type PhaseDtoStatus = (typeof PhaseDtoStatus)[keyof typeof PhaseDtoStatus];
+export type PhaseDtoStatus = typeof PhaseDtoStatus[keyof typeof PhaseDtoStatus];
+
 
 export const PhaseDtoStatus = {
   pending: 'pending',

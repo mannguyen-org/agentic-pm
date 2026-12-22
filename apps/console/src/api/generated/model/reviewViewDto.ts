@@ -16,16 +16,16 @@ export interface ReviewViewDto {
   task: ReviewTaskDto;
   project: ReviewProjectDto;
   /**
-   * Run mới nhất
-   * @nullable
-   */
+     * Run mới nhất
+     * @nullable
+     */
   run: ReviewRunDto | null;
   /** Bản mới nhất mỗi path */
   artifacts: ReviewArtifactDto[];
   /**
-   * Gate của phase chứa task
-   * @nullable
-   */
+     * Gate của phase chứa task
+     * @nullable
+     */
   gate: GateDetailDto | null;
   reviews: ReviewDto[];
 }

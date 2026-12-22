@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ReviewTaskDtoStatus = (typeof ReviewTaskDtoStatus)[keyof typeof ReviewTaskDtoStatus];
+export type ReviewTaskDtoStatus = typeof ReviewTaskDtoStatus[keyof typeof ReviewTaskDtoStatus];
+
 
 export const ReviewTaskDtoStatus = {
   draft: 'draft',

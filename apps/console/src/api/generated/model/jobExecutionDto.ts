@@ -22,9 +22,9 @@ export interface JobExecutionDto {
   /** @nullable */
   endedAt: string | null;
   /**
-   * Kết quả: task đã giao, run đã gỡ, ghi chú…
-   * @nullable
-   */
+     * Kết quả: task đã giao, run đã gỡ, ghi chú…
+     * @nullable
+     */
   result: JobExecutionDtoResult;
   /** @nullable */
   error: string | null;

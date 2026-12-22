@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ScheduleItemDtoState = (typeof ScheduleItemDtoState)[keyof typeof ScheduleItemDtoState];
+export type ScheduleItemDtoState = typeof ScheduleItemDtoState[keyof typeof ScheduleItemDtoState];
+
 
 export const ScheduleItemDtoState = {
   upcoming: 'upcoming',

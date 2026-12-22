@@ -21,10 +21,10 @@ export interface ProjectListItemDto {
   openBlockingQuestions: number;
   createdAt: string;
   /**
-   * Tiến độ % (như Dashboard)
-   * @minimum 0
-   * @maximum 100
-   */
+     * Tiến độ % (như Dashboard)
+     * @minimum 0
+     * @maximum 100
+     */
   progress: number;
   /** Gate đang chờ PM duyệt */
   pendingGates: number;

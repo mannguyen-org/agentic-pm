@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type RunFinishDtoExitStatus =
-  (typeof RunFinishDtoExitStatus)[keyof typeof RunFinishDtoExitStatus];
+export type RunFinishDtoExitStatus = typeof RunFinishDtoExitStatus[keyof typeof RunFinishDtoExitStatus];
+
 
 export const RunFinishDtoExitStatus = {
   success: 'success',

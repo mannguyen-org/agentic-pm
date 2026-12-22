@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ScheduleExecutionDtoStatus =
-  (typeof ScheduleExecutionDtoStatus)[keyof typeof ScheduleExecutionDtoStatus];
+export type ScheduleExecutionDtoStatus = typeof ScheduleExecutionDtoStatus[keyof typeof ScheduleExecutionDtoStatus];
+
 
 export const ScheduleExecutionDtoStatus = {
   running: 'running',

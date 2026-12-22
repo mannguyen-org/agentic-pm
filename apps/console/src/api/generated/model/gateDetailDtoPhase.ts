@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type GateDetailDtoPhase = (typeof GateDetailDtoPhase)[keyof typeof GateDetailDtoPhase];
+export type GateDetailDtoPhase = typeof GateDetailDtoPhase[keyof typeof GateDetailDtoPhase];
+
 
 export const GateDetailDtoPhase = {
   P0: 'P0',

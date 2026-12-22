@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ReviewsControllerInboxStatus =
-  (typeof ReviewsControllerInboxStatus)[keyof typeof ReviewsControllerInboxStatus];
+export type ReviewsControllerInboxStatus = typeof ReviewsControllerInboxStatus[keyof typeof ReviewsControllerInboxStatus];
+
 
 export const ReviewsControllerInboxStatus = {
   pending: 'pending',

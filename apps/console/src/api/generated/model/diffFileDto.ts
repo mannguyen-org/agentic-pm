@@ -12,8 +12,8 @@ export interface DiffFileDto {
   additions: number;
   deletions: number;
   /**
-   * null: nhị phân hoặc quá lớn
-   * @nullable
-   */
+     * null: nhị phân hoặc quá lớn
+     * @nullable
+     */
   patch: string | null;
 }

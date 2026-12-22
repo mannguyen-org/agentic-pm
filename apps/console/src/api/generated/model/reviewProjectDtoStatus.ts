@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ReviewProjectDtoStatus =
-  (typeof ReviewProjectDtoStatus)[keyof typeof ReviewProjectDtoStatus];
+export type ReviewProjectDtoStatus = typeof ReviewProjectDtoStatus[keyof typeof ReviewProjectDtoStatus];
+
 
 export const ReviewProjectDtoStatus = {
   active: 'active',

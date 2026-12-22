@@ -10,8 +10,8 @@
  * Phase của task sinh ra bản mới nhất; null khi không gắn run
  * @nullable
  */
-export type ArtifactSummaryDtoPhase =
-  (typeof ArtifactSummaryDtoPhase)[keyof typeof ArtifactSummaryDtoPhase] | null;
+export type ArtifactSummaryDtoPhase = typeof ArtifactSummaryDtoPhase[keyof typeof ArtifactSummaryDtoPhase] | null;
+
 
 export const ArtifactSummaryDtoPhase = {
   P0: 'P0',

@@ -5,7 +5,10 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -18,7 +21,7 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult,
+  UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
@@ -27,47 +30,35 @@ import type {
   GateDetailDto,
   MetricsDto,
   RejectGateDto,
-  RequestChangesDto,
+  RequestChangesDto
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
 
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-const getHeaders = (
-  ...sources: (
-    | RequestInit['headers']
-    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
-  )[]
-) => {
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
     if (!source) continue;
-    const entries =
-      source instanceof Headers
-        ? source.entries()
-        : Symbol.iterator in source
-          ? Array.from(
-              source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string],
-            )
-          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
-              source,
-            );
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, typeof value === 'object' ? value : String(value)]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
   }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<
-    RequestInit['headers'],
-    Record<string, unknown>
-  >;
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -84,656 +75,535 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getGatesControllerGetUrl = (id: string) => {
-  return `/gates/${id}`;
-};
+export const getGatesControllerGetUrl = (id: string,) => {
+
+
+
+
+  return `/gates/${id}`
+}
 
 /**
  * @summary Gate: checklist (mục auto tính theo số liệu), readiness
  */
-export const gatesControllerGet = async (
-  id: string,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<GateDetailDto> => {
-  return apiFetch<GateDetailDto>(getGatesControllerGetUrl(id), {
+export const gatesControllerGet = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<GateDetailDto> => {
+
+  return apiFetch<GateDetailDto>(getGatesControllerGetUrl(id),
+  {
     ...options,
-    method: 'GET',
-  });
-};
+    method: 'GET'
 
-export const getGatesControllerGetQueryKey = (id: string) => {
-  const queryKey = [`/gates/${id}`] as const;
-  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof gatesControllerGet>>, void>;
-};
 
-export const getGatesControllerGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof gatesControllerGet>>,
-  TError = void,
->(
-  id: string,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>>;
-    request?: SecondParameter<typeof apiFetch>;
-  },
+  }
+);}
+
+
+
+
+
+export const getGatesControllerGetQueryKey = (id: string,) => {
+    const queryKey = [
+    `/gates/${id}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof gatesControllerGet>>, void>;
+    }
+
+
+export const getGatesControllerGetQueryOptions = <TData = Awaited<ReturnType<typeof gatesControllerGet>>, TError = void>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGatesControllerGetQueryKey(id);
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof gatesControllerGet>>> = ({ signal }) =>
-    gatesControllerGet(id, { signal, ...requestOptions });
+  const queryKey =  queryOptions?.queryKey ?? getGatesControllerGetQueryKey(id);
 
-  return {
-    queryKey,
-    queryFn,
-    enabled: id !== null && id !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError>;
-  };
-};
 
-export type GatesControllerGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof gatesControllerGet>>
->;
-export type GatesControllerGetQueryError = void;
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof gatesControllerGet>>> = ({ signal }) => gatesControllerGet(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError> }
+}
+
+export type GatesControllerGetQueryResult = NonNullable<Awaited<ReturnType<typeof gatesControllerGet>>>
+export type GatesControllerGetQueryError = void
+
 
 /** @summary Gate: checklist (mục auto tính theo số liệu), readiness */
-export function useGatesControllerGet<
-  TData = Awaited<ReturnType<typeof gatesControllerGet>>,
-  TError = void,
->(
-  id: string,
-  options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>> &
-      Pick<
+export function useGatesControllerGet<TData = Awaited<ReturnType<typeof gatesControllerGet>>, TError = void>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof gatesControllerGet>>,
           TError,
           Awaited<ReturnType<typeof gatesControllerGet>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError> }
 /** @summary Gate: checklist (mục auto tính theo số liệu), readiness */
-export function useGatesControllerGet<
-  TData = Awaited<ReturnType<typeof gatesControllerGet>>,
-  TError = void,
->(
-  id: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>
-    > &
-      Pick<
+export function useGatesControllerGet<TData = Awaited<ReturnType<typeof gatesControllerGet>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof gatesControllerGet>>,
           TError,
           Awaited<ReturnType<typeof gatesControllerGet>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError> }
 /** @summary Gate: checklist (mục auto tính theo số liệu), readiness */
-export function useGatesControllerGet<
-  TData = Awaited<ReturnType<typeof gatesControllerGet>>,
-  TError = void,
->(
-  id: string,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>>;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError>;
-};
+export function useGatesControllerGet<TData = Awaited<ReturnType<typeof gatesControllerGet>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError> }
 /** @summary Gate: checklist (mục auto tính theo số liệu), readiness */
-export function useGatesControllerGet<
-  TData = Awaited<ReturnType<typeof gatesControllerGet>>,
-  TError = void,
->(
-  id: string,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>>;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError>;
-} {
-  const queryOptions = getGatesControllerGetQueryOptions(id, options);
+export function useGatesControllerGet<TData = Awaited<ReturnType<typeof gatesControllerGet>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof gatesControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError>;
-  };
+  const queryOptions = getGatesControllerGetQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof gatesControllerGet>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getGatesControllerSetChecklistItemUrl = (id: string) => {
-  return `/gates/${id}/checklist`;
-};
+
+
+
+
+
+export const getGatesControllerSetChecklistItemUrl = (id: string,) => {
+
+
+
+
+  return `/gates/${id}/checklist`
+}
 
 /**
  * @summary PM tick / bỏ tick mục không đo được
  */
-export const gatesControllerSetChecklistItem = async (
-  id: string,
-  checklistPatchDto: ChecklistPatchDto,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<GateDetailDto> => {
-  return apiFetch<GateDetailDto>(getGatesControllerSetChecklistItemUrl(id), {
+export const gatesControllerSetChecklistItem = async (id: string,
+    checklistPatchDto: ChecklistPatchDto, options?: Parameters<typeof apiFetch>[1]): Promise<GateDetailDto> => {
+
+  return apiFetch<GateDetailDto>(getGatesControllerSetChecklistItemUrl(id),
+  {
     ...options,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(checklistPatchDto),
-  });
-};
+    body: JSON.stringify(checklistPatchDto)
+  }
+);}
 
-export const getGatesControllerSetChecklistItemMutationKey = () =>
-  ['gatesControllerSetChecklistItem'] as const;
 
-export const getGatesControllerSetChecklistItemMutationOptions = <
-  TError = void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>,
-    TError,
-    GatesControllerSetChecklistItemMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>,
-  TError,
-  GatesControllerSetChecklistItemMutationVariables,
-  TContext
-> => {
-  const mutationKey = getGatesControllerSetChecklistItemMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>,
-    GatesControllerSetChecklistItemMutationVariables
-  > = (props) => {
-    const { id, data } = props ?? {};
 
-    return gatesControllerSetChecklistItem(id, data, requestOptions);
-  };
 
-  return { mutationFn, ...mutationOptions };
-};
+export const getGatesControllerSetChecklistItemMutationKey = () => ['gatesControllerSetChecklistItem'] as const;
 
-export type GatesControllerSetChecklistItemMutationResult = NonNullable<
-  Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>
->;
-export type GatesControllerSetChecklistItemMutationBody = ChecklistPatchDto;
-export type GatesControllerSetChecklistItemMutationError = void;
-export type GatesControllerSetChecklistItemMutationVariables = {
-  id: string;
-  data: ChecklistPatchDto;
-};
+export const getGatesControllerSetChecklistItemMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>, TError,GatesControllerSetChecklistItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>, TError,GatesControllerSetChecklistItemMutationVariables, TContext> => {
 
-/** @summary PM tick / bỏ tick mục không đo được */
-export const useGatesControllerSetChecklistItem = <TError = void, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>,
-      TError,
-      GatesControllerSetChecklistItemMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>,
-  TError,
-  GatesControllerSetChecklistItemMutationVariables,
-  TContext
-> => {
-  return useMutation(getGatesControllerSetChecklistItemMutationOptions(options), queryClient);
-};
-export const getGatesControllerRecordMetricsUrl = (id: string) => {
-  return `/gates/${id}/metrics`;
-};
+const mutationKey = getGatesControllerSetChecklistItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>, GatesControllerSetChecklistItemMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  gatesControllerSetChecklistItem(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GatesControllerSetChecklistItemMutationResult = NonNullable<Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>>
+    export type GatesControllerSetChecklistItemMutationBody = ChecklistPatchDto
+    export type GatesControllerSetChecklistItemMutationError = void
+    export type GatesControllerSetChecklistItemMutationVariables = {id: string;data: ChecklistPatchDto}
+
+    /** @summary PM tick / bỏ tick mục không đo được */
+export const useGatesControllerSetChecklistItem = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>, TError,GatesControllerSetChecklistItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof gatesControllerSetChecklistItem>>,
+        TError,
+        GatesControllerSetChecklistItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGatesControllerSetChecklistItemMutationOptions(options), queryClient);
+    }
+    export const getGatesControllerRecordMetricsUrl = (id: string,) => {
+
+
+
+
+  return `/gates/${id}/metrics`
+}
 
 /**
  * @summary Gửi số liệu đo được (CI, coverage, bug, lỗ hổng…), tự tick mục auto
  */
-export const gatesControllerRecordMetrics = async (
-  id: string,
-  metricsDto: MetricsDto,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<GateDetailDto> => {
-  return apiFetch<GateDetailDto>(getGatesControllerRecordMetricsUrl(id), {
+export const gatesControllerRecordMetrics = async (id: string,
+    metricsDto: MetricsDto, options?: Parameters<typeof apiFetch>[1]): Promise<GateDetailDto> => {
+
+  return apiFetch<GateDetailDto>(getGatesControllerRecordMetricsUrl(id),
+  {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(metricsDto),
-  });
-};
+    body: JSON.stringify(metricsDto)
+  }
+);}
 
-export const getGatesControllerRecordMetricsMutationKey = () =>
-  ['gatesControllerRecordMetrics'] as const;
 
-export const getGatesControllerRecordMetricsMutationOptions = <
-  TError = void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof gatesControllerRecordMetrics>>,
-    TError,
-    GatesControllerRecordMetricsMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof gatesControllerRecordMetrics>>,
-  TError,
-  GatesControllerRecordMetricsMutationVariables,
-  TContext
-> => {
-  const mutationKey = getGatesControllerRecordMetricsMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof gatesControllerRecordMetrics>>,
-    GatesControllerRecordMetricsMutationVariables
-  > = (props) => {
-    const { id, data } = props ?? {};
 
-    return gatesControllerRecordMetrics(id, data, requestOptions);
-  };
 
-  return { mutationFn, ...mutationOptions };
-};
+export const getGatesControllerRecordMetricsMutationKey = () => ['gatesControllerRecordMetrics'] as const;
 
-export type GatesControllerRecordMetricsMutationResult = NonNullable<
-  Awaited<ReturnType<typeof gatesControllerRecordMetrics>>
->;
-export type GatesControllerRecordMetricsMutationBody = MetricsDto;
-export type GatesControllerRecordMetricsMutationError = void;
-export type GatesControllerRecordMetricsMutationVariables = { id: string; data: MetricsDto };
+export const getGatesControllerRecordMetricsMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerRecordMetrics>>, TError,GatesControllerRecordMetricsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof gatesControllerRecordMetrics>>, TError,GatesControllerRecordMetricsMutationVariables, TContext> => {
 
-/** @summary Gửi số liệu đo được (CI, coverage, bug, lỗ hổng…), tự tick mục auto */
-export const useGatesControllerRecordMetrics = <TError = void, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof gatesControllerRecordMetrics>>,
-      TError,
-      GatesControllerRecordMetricsMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof gatesControllerRecordMetrics>>,
-  TError,
-  GatesControllerRecordMetricsMutationVariables,
-  TContext
-> => {
-  return useMutation(getGatesControllerRecordMetricsMutationOptions(options), queryClient);
-};
-export const getGatesControllerApproveUrl = (id: string) => {
-  return `/gates/${id}/approve`;
-};
+const mutationKey = getGatesControllerRecordMetricsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof gatesControllerRecordMetrics>>, GatesControllerRecordMetricsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  gatesControllerRecordMetrics(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GatesControllerRecordMetricsMutationResult = NonNullable<Awaited<ReturnType<typeof gatesControllerRecordMetrics>>>
+    export type GatesControllerRecordMetricsMutationBody = MetricsDto
+    export type GatesControllerRecordMetricsMutationError = void
+    export type GatesControllerRecordMetricsMutationVariables = {id: string;data: MetricsDto}
+
+    /** @summary Gửi số liệu đo được (CI, coverage, bug, lỗ hổng…), tự tick mục auto */
+export const useGatesControllerRecordMetrics = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerRecordMetrics>>, TError,GatesControllerRecordMetricsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof gatesControllerRecordMetrics>>,
+        TError,
+        GatesControllerRecordMetricsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGatesControllerRecordMetricsMutationOptions(options), queryClient);
+    }
+    export const getGatesControllerApproveUrl = (id: string,) => {
+
+
+
+
+  return `/gates/${id}/approve`
+}
 
 /**
  * @summary Approve gate: mở phase sau, sinh task theo template
  */
-export const gatesControllerApprove = async (
-  id: string,
-  approveGateDto: ApproveGateDto,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<GateDetailDto> => {
-  return apiFetch<GateDetailDto>(getGatesControllerApproveUrl(id), {
+export const gatesControllerApprove = async (id: string,
+    approveGateDto: ApproveGateDto, options?: Parameters<typeof apiFetch>[1]): Promise<GateDetailDto> => {
+
+  return apiFetch<GateDetailDto>(getGatesControllerApproveUrl(id),
+  {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(approveGateDto),
-  });
-};
+    body: JSON.stringify(approveGateDto)
+  }
+);}
+
+
+
+
 
 export const getGatesControllerApproveMutationKey = () => ['gatesControllerApprove'] as const;
 
-export const getGatesControllerApproveMutationOptions = <
-  TError = void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof gatesControllerApprove>>,
-    TError,
-    GatesControllerApproveMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof gatesControllerApprove>>,
-  TError,
-  GatesControllerApproveMutationVariables,
-  TContext
-> => {
-  const mutationKey = getGatesControllerApproveMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
+export const getGatesControllerApproveMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerApprove>>, TError,GatesControllerApproveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof gatesControllerApprove>>, TError,GatesControllerApproveMutationVariables, TContext> => {
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof gatesControllerApprove>>,
-    GatesControllerApproveMutationVariables
-  > = (props) => {
-    const { id, data } = props ?? {};
+const mutationKey = getGatesControllerApproveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
 
-    return gatesControllerApprove(id, data, requestOptions);
-  };
 
-  return { mutationFn, ...mutationOptions };
-};
 
-export type GatesControllerApproveMutationResult = NonNullable<
-  Awaited<ReturnType<typeof gatesControllerApprove>>
->;
-export type GatesControllerApproveMutationBody = ApproveGateDto;
-export type GatesControllerApproveMutationError = void;
-export type GatesControllerApproveMutationVariables = { id: string; data: ApproveGateDto };
 
-/** @summary Approve gate: mở phase sau, sinh task theo template */
-export const useGatesControllerApprove = <TError = void, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof gatesControllerApprove>>,
-      TError,
-      GatesControllerApproveMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof gatesControllerApprove>>,
-  TError,
-  GatesControllerApproveMutationVariables,
-  TContext
-> => {
-  return useMutation(getGatesControllerApproveMutationOptions(options), queryClient);
-};
-export const getGatesControllerRequestChangesUrl = (id: string) => {
-  return `/gates/${id}/request-changes`;
-};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof gatesControllerApprove>>, GatesControllerApproveMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  gatesControllerApprove(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GatesControllerApproveMutationResult = NonNullable<Awaited<ReturnType<typeof gatesControllerApprove>>>
+    export type GatesControllerApproveMutationBody = ApproveGateDto
+    export type GatesControllerApproveMutationError = void
+    export type GatesControllerApproveMutationVariables = {id: string;data: ApproveGateDto}
+
+    /** @summary Approve gate: mở phase sau, sinh task theo template */
+export const useGatesControllerApprove = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerApprove>>, TError,GatesControllerApproveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof gatesControllerApprove>>,
+        TError,
+        GatesControllerApproveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGatesControllerApproveMutationOptions(options), queryClient);
+    }
+    export const getGatesControllerRequestChangesUrl = (id: string,) => {
+
+
+
+
+  return `/gates/${id}/request-changes`
+}
 
 /**
  * @summary Yêu cầu làm lại: tạo task rework, phase quay lại active
  */
-export const gatesControllerRequestChanges = async (
-  id: string,
-  requestChangesDto: RequestChangesDto,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<GateDetailDto> => {
-  return apiFetch<GateDetailDto>(getGatesControllerRequestChangesUrl(id), {
+export const gatesControllerRequestChanges = async (id: string,
+    requestChangesDto: RequestChangesDto, options?: Parameters<typeof apiFetch>[1]): Promise<GateDetailDto> => {
+
+  return apiFetch<GateDetailDto>(getGatesControllerRequestChangesUrl(id),
+  {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(requestChangesDto),
-  });
-};
+    body: JSON.stringify(requestChangesDto)
+  }
+);}
 
-export const getGatesControllerRequestChangesMutationKey = () =>
-  ['gatesControllerRequestChanges'] as const;
 
-export const getGatesControllerRequestChangesMutationOptions = <
-  TError = unknown,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof gatesControllerRequestChanges>>,
-    TError,
-    GatesControllerRequestChangesMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof gatesControllerRequestChanges>>,
-  TError,
-  GatesControllerRequestChangesMutationVariables,
-  TContext
-> => {
-  const mutationKey = getGatesControllerRequestChangesMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof gatesControllerRequestChanges>>,
-    GatesControllerRequestChangesMutationVariables
-  > = (props) => {
-    const { id, data } = props ?? {};
 
-    return gatesControllerRequestChanges(id, data, requestOptions);
-  };
 
-  return { mutationFn, ...mutationOptions };
-};
+export const getGatesControllerRequestChangesMutationKey = () => ['gatesControllerRequestChanges'] as const;
 
-export type GatesControllerRequestChangesMutationResult = NonNullable<
-  Awaited<ReturnType<typeof gatesControllerRequestChanges>>
->;
-export type GatesControllerRequestChangesMutationBody = RequestChangesDto;
-export type GatesControllerRequestChangesMutationError = unknown;
-export type GatesControllerRequestChangesMutationVariables = {
-  id: string;
-  data: RequestChangesDto;
-};
+export const getGatesControllerRequestChangesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerRequestChanges>>, TError,GatesControllerRequestChangesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof gatesControllerRequestChanges>>, TError,GatesControllerRequestChangesMutationVariables, TContext> => {
 
-/** @summary Yêu cầu làm lại: tạo task rework, phase quay lại active */
-export const useGatesControllerRequestChanges = <TError = unknown, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof gatesControllerRequestChanges>>,
-      TError,
-      GatesControllerRequestChangesMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof gatesControllerRequestChanges>>,
-  TError,
-  GatesControllerRequestChangesMutationVariables,
-  TContext
-> => {
-  return useMutation(getGatesControllerRequestChangesMutationOptions(options), queryClient);
-};
-export const getGatesControllerRejectUrl = (id: string) => {
-  return `/gates/${id}/reject`;
-};
+const mutationKey = getGatesControllerRequestChangesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof gatesControllerRequestChanges>>, GatesControllerRequestChangesMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  gatesControllerRequestChanges(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GatesControllerRequestChangesMutationResult = NonNullable<Awaited<ReturnType<typeof gatesControllerRequestChanges>>>
+    export type GatesControllerRequestChangesMutationBody = RequestChangesDto
+    export type GatesControllerRequestChangesMutationError = unknown
+    export type GatesControllerRequestChangesMutationVariables = {id: string;data: RequestChangesDto}
+
+    /** @summary Yêu cầu làm lại: tạo task rework, phase quay lại active */
+export const useGatesControllerRequestChanges = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerRequestChanges>>, TError,GatesControllerRequestChangesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof gatesControllerRequestChanges>>,
+        TError,
+        GatesControllerRequestChangesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGatesControllerRequestChangesMutationOptions(options), queryClient);
+    }
+    export const getGatesControllerRejectUrl = (id: string,) => {
+
+
+
+
+  return `/gates/${id}/reject`
+}
 
 /**
  * @summary No-Go: gate rejected, dự án paused
  */
-export const gatesControllerReject = async (
-  id: string,
-  rejectGateDto: RejectGateDto,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<GateDetailDto> => {
-  return apiFetch<GateDetailDto>(getGatesControllerRejectUrl(id), {
+export const gatesControllerReject = async (id: string,
+    rejectGateDto: RejectGateDto, options?: Parameters<typeof apiFetch>[1]): Promise<GateDetailDto> => {
+
+  return apiFetch<GateDetailDto>(getGatesControllerRejectUrl(id),
+  {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(rejectGateDto),
-  });
-};
+    body: JSON.stringify(rejectGateDto)
+  }
+);}
+
+
+
+
 
 export const getGatesControllerRejectMutationKey = () => ['gatesControllerReject'] as const;
 
-export const getGatesControllerRejectMutationOptions = <
-  TError = unknown,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof gatesControllerReject>>,
-    TError,
-    GatesControllerRejectMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof gatesControllerReject>>,
-  TError,
-  GatesControllerRejectMutationVariables,
-  TContext
-> => {
-  const mutationKey = getGatesControllerRejectMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
+export const getGatesControllerRejectMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerReject>>, TError,GatesControllerRejectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof gatesControllerReject>>, TError,GatesControllerRejectMutationVariables, TContext> => {
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof gatesControllerReject>>,
-    GatesControllerRejectMutationVariables
-  > = (props) => {
-    const { id, data } = props ?? {};
+const mutationKey = getGatesControllerRejectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
 
-    return gatesControllerReject(id, data, requestOptions);
-  };
 
-  return { mutationFn, ...mutationOptions };
-};
 
-export type GatesControllerRejectMutationResult = NonNullable<
-  Awaited<ReturnType<typeof gatesControllerReject>>
->;
-export type GatesControllerRejectMutationBody = RejectGateDto;
-export type GatesControllerRejectMutationError = unknown;
-export type GatesControllerRejectMutationVariables = { id: string; data: RejectGateDto };
 
-/** @summary No-Go: gate rejected, dự án paused */
-export const useGatesControllerReject = <TError = unknown, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof gatesControllerReject>>,
-      TError,
-      GatesControllerRejectMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof gatesControllerReject>>,
-  TError,
-  GatesControllerRejectMutationVariables,
-  TContext
-> => {
-  return useMutation(getGatesControllerRejectMutationOptions(options), queryClient);
-};
-export const getGatesControllerReopenUrl = (id: string) => {
-  return `/gates/${id}/reopen`;
-};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof gatesControllerReject>>, GatesControllerRejectMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  gatesControllerReject(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GatesControllerRejectMutationResult = NonNullable<Awaited<ReturnType<typeof gatesControllerReject>>>
+    export type GatesControllerRejectMutationBody = RejectGateDto
+    export type GatesControllerRejectMutationError = unknown
+    export type GatesControllerRejectMutationVariables = {id: string;data: RejectGateDto}
+
+    /** @summary No-Go: gate rejected, dự án paused */
+export const useGatesControllerReject = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerReject>>, TError,GatesControllerRejectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof gatesControllerReject>>,
+        TError,
+        GatesControllerRejectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGatesControllerRejectMutationOptions(options), queryClient);
+    }
+    export const getGatesControllerReopenUrl = (id: string,) => {
+
+
+
+
+  return `/gates/${id}/reopen`
+}
 
 /**
  * @summary Mở lại gate đã reject, dự án active lại
  */
-export const gatesControllerReopen = async (
-  id: string,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<GateDetailDto> => {
-  return apiFetch<GateDetailDto>(getGatesControllerReopenUrl(id), {
+export const gatesControllerReopen = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<GateDetailDto> => {
+
+  return apiFetch<GateDetailDto>(getGatesControllerReopenUrl(id),
+  {
     ...options,
-    method: 'POST',
-  });
-};
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
 
 export const getGatesControllerReopenMutationKey = () => ['gatesControllerReopen'] as const;
 
-export const getGatesControllerReopenMutationOptions = <
-  TError = unknown,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof gatesControllerReopen>>,
-    TError,
-    GatesControllerReopenMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof gatesControllerReopen>>,
-  TError,
-  GatesControllerReopenMutationVariables,
-  TContext
-> => {
-  const mutationKey = getGatesControllerReopenMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
+export const getGatesControllerReopenMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerReopen>>, TError,GatesControllerReopenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof gatesControllerReopen>>, TError,GatesControllerReopenMutationVariables, TContext> => {
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof gatesControllerReopen>>,
-    GatesControllerReopenMutationVariables
-  > = (props) => {
-    const { id } = props ?? {};
+const mutationKey = getGatesControllerReopenMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
 
-    return gatesControllerReopen(id, requestOptions);
-  };
 
-  return { mutationFn, ...mutationOptions };
-};
 
-export type GatesControllerReopenMutationResult = NonNullable<
-  Awaited<ReturnType<typeof gatesControllerReopen>>
->;
 
-export type GatesControllerReopenMutationError = unknown;
-export type GatesControllerReopenMutationVariables = { id: string };
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof gatesControllerReopen>>, GatesControllerReopenMutationVariables> = (props) => {
+          const {id} = props ?? {};
 
-/** @summary Mở lại gate đã reject, dự án active lại */
-export const useGatesControllerReopen = <TError = unknown, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof gatesControllerReopen>>,
-      TError,
-      GatesControllerReopenMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof gatesControllerReopen>>,
-  TError,
-  GatesControllerReopenMutationVariables,
-  TContext
-> => {
-  return useMutation(getGatesControllerReopenMutationOptions(options), queryClient);
-};
+          return  gatesControllerReopen(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GatesControllerReopenMutationResult = NonNullable<Awaited<ReturnType<typeof gatesControllerReopen>>>
+
+    export type GatesControllerReopenMutationError = unknown
+    export type GatesControllerReopenMutationVariables = {id: string}
+
+    /** @summary Mở lại gate đã reject, dự án active lại */
+export const useGatesControllerReopen = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof gatesControllerReopen>>, TError,GatesControllerReopenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof gatesControllerReopen>>,
+        TError,
+        GatesControllerReopenMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGatesControllerReopenMutationOptions(options), queryClient);
+    }

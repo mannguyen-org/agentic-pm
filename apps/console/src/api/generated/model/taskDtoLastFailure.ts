@@ -9,8 +9,8 @@
 /**
  * @nullable
  */
-export type TaskDtoLastFailure =
-  (typeof TaskDtoLastFailure)[keyof typeof TaskDtoLastFailure] | null;
+export type TaskDtoLastFailure = typeof TaskDtoLastFailure[keyof typeof TaskDtoLastFailure] | null;
+
 
 export const TaskDtoLastFailure = {
   failed: 'failed',

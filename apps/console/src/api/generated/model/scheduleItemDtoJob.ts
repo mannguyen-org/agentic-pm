@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ScheduleItemDtoJob = (typeof ScheduleItemDtoJob)[keyof typeof ScheduleItemDtoJob];
+export type ScheduleItemDtoJob = typeof ScheduleItemDtoJob[keyof typeof ScheduleItemDtoJob];
+
 
 export const ScheduleItemDtoJob = {
   'daily-run': 'daily-run',

@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ScheduleExecutionDtoTrigger =
-  (typeof ScheduleExecutionDtoTrigger)[keyof typeof ScheduleExecutionDtoTrigger];
+export type ScheduleExecutionDtoTrigger = typeof ScheduleExecutionDtoTrigger[keyof typeof ScheduleExecutionDtoTrigger];
+
 
 export const ScheduleExecutionDtoTrigger = {
   cron: 'cron',

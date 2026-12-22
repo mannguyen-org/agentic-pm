@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type TaskDtoPhase = (typeof TaskDtoPhase)[keyof typeof TaskDtoPhase];
+export type TaskDtoPhase = typeof TaskDtoPhase[keyof typeof TaskDtoPhase];
+
 
 export const TaskDtoPhase = {
   P0: 'P0',

@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ReviewArtifactDtoType =
-  (typeof ReviewArtifactDtoType)[keyof typeof ReviewArtifactDtoType];
+export type ReviewArtifactDtoType = typeof ReviewArtifactDtoType[keyof typeof ReviewArtifactDtoType];
+
 
 export const ReviewArtifactDtoType = {
   doc: 'doc',

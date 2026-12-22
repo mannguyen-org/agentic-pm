@@ -9,8 +9,8 @@
 /**
  * created: vừa tạo; adopted: nhận lại repo đã sinh từ template; exists: dự án đã có repo; failed: GitHub lỗi, gọi lại POST /projects/:id/repo; skipped: không tạo
  */
-export type RepoBootstrapDtoStatus =
-  (typeof RepoBootstrapDtoStatus)[keyof typeof RepoBootstrapDtoStatus];
+export type RepoBootstrapDtoStatus = typeof RepoBootstrapDtoStatus[keyof typeof RepoBootstrapDtoStatus];
+
 
 export const RepoBootstrapDtoStatus = {
   created: 'created',

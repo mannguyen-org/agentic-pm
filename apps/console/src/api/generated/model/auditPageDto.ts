@@ -10,8 +10,8 @@ import type { AuditEntryDto } from './auditEntryDto';
 export interface AuditPageDto {
   items: AuditEntryDto[];
   /**
-   * Truyền vào cursor để lấy trang sau
-   * @nullable
-   */
+     * Truyền vào cursor để lấy trang sau
+     * @nullable
+     */
   nextCursor: string | null;
 }

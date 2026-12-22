@@ -5,7 +5,9 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import { useQuery } from '@tanstack/react-query';
+import {
+  useQuery
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -15,14 +17,19 @@ import type {
   QueryKey,
   UndefinedInitialDataOptions,
   UseQueryOptions,
-  UseQueryResult,
+  UseQueryResult
 } from '@tanstack/react-query';
 
-import type { DashboardDto } from '../model';
+import type {
+  DashboardDto
+} from '../model';
 
 import { apiFetch } from '../../fetcher';
 
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -40,139 +47,103 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 export const getDashboardControllerGetUrl = () => {
-  return `/dashboard`;
-};
+
+
+
+
+  return `/dashboard`
+}
 
 /**
  * @summary Dashboard: KPI, bảng dự án, Review Inbox rút gọn, lịch hôm nay (giờ Việt Nam)
  */
-export const dashboardControllerGet = async (
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<DashboardDto> => {
-  return apiFetch<DashboardDto>(getDashboardControllerGetUrl(), {
+export const dashboardControllerGet = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DashboardDto> => {
+
+  return apiFetch<DashboardDto>(getDashboardControllerGetUrl(),
+  {
     ...options,
-    method: 'GET',
-  });
-};
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
 
 export const getDashboardControllerGetQueryKey = () => {
-  const queryKey = [`/dashboard`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof dashboardControllerGet>>,
-    void
-  >;
-};
+    const queryKey = [
+    `/dashboard`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, void>;
+    }
 
-export const getDashboardControllerGetQueryOptions = <
-  TData = Awaited<ReturnType<typeof dashboardControllerGet>>,
-  TError = void,
->(options?: {
-  query?: Partial<
-    UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getDashboardControllerGetQueryKey();
+export const getDashboardControllerGetQueryOptions = <TData = Awaited<ReturnType<typeof dashboardControllerGet>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof dashboardControllerGet>>> = ({ signal }) =>
-    dashboardControllerGet({ signal, ...requestOptions });
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof dashboardControllerGet>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError> };
-};
+  const queryKey =  queryOptions?.queryKey ?? getDashboardControllerGetQueryKey();
 
-export type DashboardControllerGetQueryResult = NonNullable<
-  Awaited<ReturnType<typeof dashboardControllerGet>>
->;
-export type DashboardControllerGetQueryError = void;
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof dashboardControllerGet>>> = ({ signal }) => dashboardControllerGet({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError> }
+}
+
+export type DashboardControllerGetQueryResult = NonNullable<Awaited<ReturnType<typeof dashboardControllerGet>>>
+export type DashboardControllerGetQueryError = void
+
 
 /** @summary Dashboard: KPI, bảng dự án, Review Inbox rút gọn, lịch hôm nay (giờ Việt Nam) */
-export function useDashboardControllerGet<
-  TData = Awaited<ReturnType<typeof dashboardControllerGet>>,
-  TError = void,
->(
-  options: {
-    query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>
-    > &
-      Pick<
+export function useDashboardControllerGet<TData = Awaited<ReturnType<typeof dashboardControllerGet>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof dashboardControllerGet>>,
           TError,
           Awaited<ReturnType<typeof dashboardControllerGet>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError> }
 /** @summary Dashboard: KPI, bảng dự án, Review Inbox rút gọn, lịch hôm nay (giờ Việt Nam) */
-export function useDashboardControllerGet<
-  TData = Awaited<ReturnType<typeof dashboardControllerGet>>,
-  TError = void,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>
-    > &
-      Pick<
+export function useDashboardControllerGet<TData = Awaited<ReturnType<typeof dashboardControllerGet>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof dashboardControllerGet>>,
           TError,
           Awaited<ReturnType<typeof dashboardControllerGet>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError> }
 /** @summary Dashboard: KPI, bảng dự án, Review Inbox rút gọn, lịch hôm nay (giờ Việt Nam) */
-export function useDashboardControllerGet<
-  TData = Awaited<ReturnType<typeof dashboardControllerGet>>,
-  TError = void,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError>;
-};
+export function useDashboardControllerGet<TData = Awaited<ReturnType<typeof dashboardControllerGet>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError> }
 /** @summary Dashboard: KPI, bảng dự án, Review Inbox rút gọn, lịch hôm nay (giờ Việt Nam) */
-export function useDashboardControllerGet<
-  TData = Awaited<ReturnType<typeof dashboardControllerGet>>,
-  TError = void,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError>;
-} {
-  const queryOptions = getDashboardControllerGetQueryOptions(options);
+export function useDashboardControllerGet<TData = Awaited<ReturnType<typeof dashboardControllerGet>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError>;
-  };
+  const queryOptions = getDashboardControllerGetQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardControllerGet>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+

@@ -19,9 +19,9 @@ export interface ArtifactSummaryDto {
   approved: boolean;
   createdAt: string;
   /**
-   * Phase của task sinh ra bản mới nhất; null khi không gắn run
-   * @nullable
-   */
+     * Phase của task sinh ra bản mới nhất; null khi không gắn run
+     * @nullable
+     */
   phase: ArtifactSummaryDtoPhase;
   /** @nullable */
   taskId: string | null;

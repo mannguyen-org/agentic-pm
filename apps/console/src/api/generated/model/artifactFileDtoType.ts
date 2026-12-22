@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ArtifactFileDtoType = (typeof ArtifactFileDtoType)[keyof typeof ArtifactFileDtoType];
+export type ArtifactFileDtoType = typeof ArtifactFileDtoType[keyof typeof ArtifactFileDtoType];
+
 
 export const ArtifactFileDtoType = {
   doc: 'doc',

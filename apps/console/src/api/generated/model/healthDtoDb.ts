@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type HealthDtoDb = (typeof HealthDtoDb)[keyof typeof HealthDtoDb];
+export type HealthDtoDb = typeof HealthDtoDb[keyof typeof HealthDtoDb];
+
 
 export const HealthDtoDb = {
   configured: 'configured',

@@ -12,8 +12,8 @@ export interface ArtifactFileDto {
   path: string;
   type: ArtifactFileDtoType;
   /**
-   * @minimum 1
-   * @maximum 20971520
-   */
+     * @minimum 1
+     * @maximum 20971520
+     */
   size: number;
 }

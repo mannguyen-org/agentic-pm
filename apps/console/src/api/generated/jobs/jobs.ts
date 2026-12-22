@@ -5,7 +5,10 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -18,14 +21,20 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult,
+  UseQueryResult
 } from '@tanstack/react-query';
 
-import type { JobExecutionDto, SchedulerControllerListParams } from '../model';
+import type {
+  JobExecutionDto,
+  SchedulerControllerListParams
+} from '../model';
 
 import { apiFetch } from '../../fetcher';
 
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -42,247 +51,182 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getSchedulerControllerRunUrl = (
-  job: 'daily-run' | 'rework-run' | 'watchdog' | 'nightly-scan',
-) => {
-  return `/jobs/${job}/run`;
-};
+export const getSchedulerControllerRunUrl = (job: 'daily-run' | 'rework-run' | 'watchdog' | 'nightly-scan',) => {
+
+
+
+
+  return `/jobs/${job}/run`
+}
 
 /**
  * @summary Chạy một job ngay (Run now của PM, hoặc scheduler). Lần trước còn đang chạy → trả skipped
  */
-export const schedulerControllerRun = async (
-  job: 'daily-run' | 'rework-run' | 'watchdog' | 'nightly-scan',
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<JobExecutionDto> => {
-  return apiFetch<JobExecutionDto>(getSchedulerControllerRunUrl(job), {
+export const schedulerControllerRun = async (job: 'daily-run' | 'rework-run' | 'watchdog' | 'nightly-scan', options?: Parameters<typeof apiFetch>[1]): Promise<JobExecutionDto> => {
+
+  return apiFetch<JobExecutionDto>(getSchedulerControllerRunUrl(job),
+  {
     ...options,
-    method: 'POST',
-  });
-};
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
 
 export const getSchedulerControllerRunMutationKey = () => ['schedulerControllerRun'] as const;
 
-export const getSchedulerControllerRunMutationOptions = <
-  TError = void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof schedulerControllerRun>>,
-    TError,
-    SchedulerControllerRunMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof schedulerControllerRun>>,
-  TError,
-  SchedulerControllerRunMutationVariables,
-  TContext
-> => {
-  const mutationKey = getSchedulerControllerRunMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
+export const getSchedulerControllerRunMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerControllerRun>>, TError,SchedulerControllerRunMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof schedulerControllerRun>>, TError,SchedulerControllerRunMutationVariables, TContext> => {
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof schedulerControllerRun>>,
-    SchedulerControllerRunMutationVariables
-  > = (props) => {
-    const { job } = props ?? {};
+const mutationKey = getSchedulerControllerRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
 
-    return schedulerControllerRun(job, requestOptions);
-  };
 
-  return { mutationFn, ...mutationOptions };
-};
 
-export type SchedulerControllerRunMutationResult = NonNullable<
-  Awaited<ReturnType<typeof schedulerControllerRun>>
->;
 
-export type SchedulerControllerRunMutationError = void;
-export type SchedulerControllerRunMutationVariables = {
-  job: 'daily-run' | 'rework-run' | 'watchdog' | 'nightly-scan';
-};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerControllerRun>>, SchedulerControllerRunMutationVariables> = (props) => {
+          const {job} = props ?? {};
 
-/** @summary Chạy một job ngay (Run now của PM, hoặc scheduler). Lần trước còn đang chạy → trả skipped */
-export const useSchedulerControllerRun = <TError = void, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof schedulerControllerRun>>,
-      TError,
-      SchedulerControllerRunMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof schedulerControllerRun>>,
-  TError,
-  SchedulerControllerRunMutationVariables,
-  TContext
-> => {
-  return useMutation(getSchedulerControllerRunMutationOptions(options), queryClient);
-};
-export const getSchedulerControllerListUrl = (params?: SchedulerControllerListParams) => {
+          return  schedulerControllerRun(job,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SchedulerControllerRunMutationResult = NonNullable<Awaited<ReturnType<typeof schedulerControllerRun>>>
+
+    export type SchedulerControllerRunMutationError = void
+    export type SchedulerControllerRunMutationVariables = {job: 'daily-run' | 'rework-run' | 'watchdog' | 'nightly-scan'}
+
+    /** @summary Chạy một job ngay (Run now của PM, hoặc scheduler). Lần trước còn đang chạy → trả skipped */
+export const useSchedulerControllerRun = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerControllerRun>>, TError,SchedulerControllerRunMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof schedulerControllerRun>>,
+        TError,
+        SchedulerControllerRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSchedulerControllerRunMutationOptions(options), queryClient);
+    }
+    export const getSchedulerControllerListUrl = (params?: SchedulerControllerListParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+
     if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value));
+      normalizedParams.append(key, value === null ? 'null' : String(value))
     }
   });
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0
-    ? `/jobs/executions?${stringifiedParams}`
-    : `/jobs/executions`;
-};
+  return stringifiedParams.length > 0 ? `/jobs/executions?${stringifiedParams}` : `/jobs/executions`
+}
 
 /**
  * @summary Lịch sử chạy job (mới nhất trước)
  */
-export const schedulerControllerList = async (
-  params?: SchedulerControllerListParams,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<JobExecutionDto[]> => {
-  return apiFetch<JobExecutionDto[]>(getSchedulerControllerListUrl(params), {
+export const schedulerControllerList = async (params?: SchedulerControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<JobExecutionDto[]> => {
+
+  return apiFetch<JobExecutionDto[]>(getSchedulerControllerListUrl(params),
+  {
     ...options,
-    method: 'GET',
-  });
-};
+    method: 'GET'
 
-export const getSchedulerControllerListQueryKey = (params?: SchedulerControllerListParams) => {
-  const queryKey = [`/jobs/executions`, ...(params ? [params] : [])] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof schedulerControllerList>>,
-    void
-  >;
-};
 
-export const getSchedulerControllerListQueryOptions = <
-  TData = Awaited<ReturnType<typeof schedulerControllerList>>,
-  TError = void,
->(
-  params?: SchedulerControllerListParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
+  }
+);}
+
+
+
+
+
+export const getSchedulerControllerListQueryKey = (params?: SchedulerControllerListParams,) => {
+    const queryKey = [
+    `/jobs/executions`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schedulerControllerList>>, void>;
+    }
+
+
+export const getSchedulerControllerListQueryOptions = <TData = Awaited<ReturnType<typeof schedulerControllerList>>, TError = void>(params?: SchedulerControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getSchedulerControllerListQueryKey(params);
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof schedulerControllerList>>> = ({
-    signal,
-  }) => schedulerControllerList(params, { signal, ...requestOptions });
+  const queryKey =  queryOptions?.queryKey ?? getSchedulerControllerListQueryKey(params);
 
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof schedulerControllerList>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError> };
-};
 
-export type SchedulerControllerListQueryResult = NonNullable<
-  Awaited<ReturnType<typeof schedulerControllerList>>
->;
-export type SchedulerControllerListQueryError = void;
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof schedulerControllerList>>> = ({ signal }) => schedulerControllerList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError> }
+}
+
+export type SchedulerControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof schedulerControllerList>>>
+export type SchedulerControllerListQueryError = void
+
 
 /** @summary Lịch sử chạy job (mới nhất trước) */
-export function useSchedulerControllerList<
-  TData = Awaited<ReturnType<typeof schedulerControllerList>>,
-  TError = void,
->(
-  params: undefined | SchedulerControllerListParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>
-    > &
-      Pick<
+export function useSchedulerControllerList<TData = Awaited<ReturnType<typeof schedulerControllerList>>, TError = void>(
+ params: undefined |  SchedulerControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof schedulerControllerList>>,
           TError,
           Awaited<ReturnType<typeof schedulerControllerList>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError> }
 /** @summary Lịch sử chạy job (mới nhất trước) */
-export function useSchedulerControllerList<
-  TData = Awaited<ReturnType<typeof schedulerControllerList>>,
-  TError = void,
->(
-  params?: SchedulerControllerListParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>
-    > &
-      Pick<
+export function useSchedulerControllerList<TData = Awaited<ReturnType<typeof schedulerControllerList>>, TError = void>(
+ params?: SchedulerControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof schedulerControllerList>>,
           TError,
           Awaited<ReturnType<typeof schedulerControllerList>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError> }
 /** @summary Lịch sử chạy job (mới nhất trước) */
-export function useSchedulerControllerList<
-  TData = Awaited<ReturnType<typeof schedulerControllerList>>,
-  TError = void,
->(
-  params?: SchedulerControllerListParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError>;
-};
+export function useSchedulerControllerList<TData = Awaited<ReturnType<typeof schedulerControllerList>>, TError = void>(
+ params?: SchedulerControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError> }
 /** @summary Lịch sử chạy job (mới nhất trước) */
-export function useSchedulerControllerList<
-  TData = Awaited<ReturnType<typeof schedulerControllerList>>,
-  TError = void,
->(
-  params?: SchedulerControllerListParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError>;
-} {
-  const queryOptions = getSchedulerControllerListQueryOptions(params, options);
+export function useSchedulerControllerList<TData = Awaited<ReturnType<typeof schedulerControllerList>>, TError = void>(
+ params?: SchedulerControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError>;
-  };
+  const queryOptions = getSchedulerControllerListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerControllerList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+

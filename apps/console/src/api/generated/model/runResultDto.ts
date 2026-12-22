@@ -12,9 +12,9 @@ export interface RunResultDto {
   summary: string;
   tests_added?: number;
   /**
-   * @minimum 0
-   * @maximum 100
-   */
+     * @minimum 0
+     * @maximum 100
+     */
   coverage?: number;
   /** @maxItems 20 */
   open_questions?: string[];

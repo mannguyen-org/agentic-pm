@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type TaskDtoAgentRole = (typeof TaskDtoAgentRole)[keyof typeof TaskDtoAgentRole];
+export type TaskDtoAgentRole = typeof TaskDtoAgentRole[keyof typeof TaskDtoAgentRole];
+
 
 export const TaskDtoAgentRole = {
   analyst: 'analyst',

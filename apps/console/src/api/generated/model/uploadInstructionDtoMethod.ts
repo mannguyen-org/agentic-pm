@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type UploadInstructionDtoMethod =
-  (typeof UploadInstructionDtoMethod)[keyof typeof UploadInstructionDtoMethod];
+export type UploadInstructionDtoMethod = typeof UploadInstructionDtoMethod[keyof typeof UploadInstructionDtoMethod];
+
 
 export const UploadInstructionDtoMethod = {
   PUT: 'PUT',

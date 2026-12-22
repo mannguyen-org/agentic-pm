@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type HealthDtoStatus = (typeof HealthDtoStatus)[keyof typeof HealthDtoStatus];
+export type HealthDtoStatus = typeof HealthDtoStatus[keyof typeof HealthDtoStatus];
+
 
 export const HealthDtoStatus = {
   ok: 'ok',

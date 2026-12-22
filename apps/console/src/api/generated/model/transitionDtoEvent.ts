@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type TransitionDtoEvent = (typeof TransitionDtoEvent)[keyof typeof TransitionDtoEvent];
+export type TransitionDtoEvent = typeof TransitionDtoEvent[keyof typeof TransitionDtoEvent];
+
 
 export const TransitionDtoEvent = {
   queue: 'queue',

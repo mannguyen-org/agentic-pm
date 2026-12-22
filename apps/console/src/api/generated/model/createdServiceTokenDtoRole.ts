@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type CreatedServiceTokenDtoRole =
-  (typeof CreatedServiceTokenDtoRole)[keyof typeof CreatedServiceTokenDtoRole];
+export type CreatedServiceTokenDtoRole = typeof CreatedServiceTokenDtoRole[keyof typeof CreatedServiceTokenDtoRole];
+
 
 export const CreatedServiceTokenDtoRole = {
   scheduler: 'scheduler',

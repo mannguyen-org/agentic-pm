@@ -19,8 +19,8 @@ export interface ScheduleItemDto {
   /** @nullable */
   runs: number | null;
   /**
-   * SCH-01: lần chạy gần nhất hôm nay (job_execution); null nếu chưa chạy
-   * @nullable
-   */
+     * SCH-01: lần chạy gần nhất hôm nay (job_execution); null nếu chưa chạy
+     * @nullable
+     */
   execution: ScheduleExecutionDto | null;
 }

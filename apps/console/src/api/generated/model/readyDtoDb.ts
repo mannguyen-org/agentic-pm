@@ -6,7 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ReadyDtoDb = (typeof ReadyDtoDb)[keyof typeof ReadyDtoDb];
+export type ReadyDtoDb = typeof ReadyDtoDb[keyof typeof ReadyDtoDb];
+
 
 export const ReadyDtoDb = {
   up: 'up',

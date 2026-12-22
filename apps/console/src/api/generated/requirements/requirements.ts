@@ -5,7 +5,10 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -18,49 +21,42 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult,
+  UseQueryResult
 } from '@tanstack/react-query';
 
-import type { CreateUploadDto, CreatedUploadDto, DownloadDto, RequirementFileDto } from '../model';
+import type {
+  CreateUploadDto,
+  CreatedUploadDto,
+  DownloadDto,
+  RequirementFileDto
+} from '../model';
 
 import { apiFetch } from '../../fetcher';
 
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-const getHeaders = (
-  ...sources: (
-    | RequestInit['headers']
-    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
-  )[]
-) => {
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
     if (!source) continue;
-    const entries =
-      source instanceof Headers
-        ? source.entries()
-        : Symbol.iterator in source
-          ? Array.from(
-              source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string],
-            )
-          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
-              source,
-            );
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, typeof value === 'object' ? value : String(value)]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
   }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<
-    RequestInit['headers'],
-    Record<string, unknown>
-  >;
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -77,490 +73,362 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getRequirementsControllerCreateUrl = (projectId: string) => {
-  return `/projects/${projectId}/requirements`;
-};
+export const getRequirementsControllerCreateUrl = (projectId: string,) => {
+
+
+
+
+  return `/projects/${projectId}/requirements`
+}
 
 /**
  * Trình duyệt PUT file lên `upload.url` với đúng header, rồi gọi `…/complete`.
  * @summary Xin presigned URL để upload tài liệu yêu cầu (PDF, DOCX, MD, TXT, PNG, JPG, WEBP; ≤ 50 MB)
  */
-export const requirementsControllerCreate = async (
-  projectId: string,
-  createUploadDto: CreateUploadDto,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<CreatedUploadDto> => {
-  return apiFetch<CreatedUploadDto>(getRequirementsControllerCreateUrl(projectId), {
+export const requirementsControllerCreate = async (projectId: string,
+    createUploadDto: CreateUploadDto, options?: Parameters<typeof apiFetch>[1]): Promise<CreatedUploadDto> => {
+
+  return apiFetch<CreatedUploadDto>(getRequirementsControllerCreateUrl(projectId),
+  {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(createUploadDto),
-  });
-};
+    body: JSON.stringify(createUploadDto)
+  }
+);}
 
-export const getRequirementsControllerCreateMutationKey = () =>
-  ['requirementsControllerCreate'] as const;
 
-export const getRequirementsControllerCreateMutationOptions = <
-  TError = void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof requirementsControllerCreate>>,
-    TError,
-    RequirementsControllerCreateMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof requirementsControllerCreate>>,
-  TError,
-  RequirementsControllerCreateMutationVariables,
-  TContext
-> => {
-  const mutationKey = getRequirementsControllerCreateMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof requirementsControllerCreate>>,
-    RequirementsControllerCreateMutationVariables
-  > = (props) => {
-    const { projectId, data } = props ?? {};
 
-    return requirementsControllerCreate(projectId, data, requestOptions);
-  };
 
-  return { mutationFn, ...mutationOptions };
-};
+export const getRequirementsControllerCreateMutationKey = () => ['requirementsControllerCreate'] as const;
 
-export type RequirementsControllerCreateMutationResult = NonNullable<
-  Awaited<ReturnType<typeof requirementsControllerCreate>>
->;
-export type RequirementsControllerCreateMutationBody = CreateUploadDto;
-export type RequirementsControllerCreateMutationError = void;
-export type RequirementsControllerCreateMutationVariables = {
-  projectId: string;
-  data: CreateUploadDto;
-};
+export const getRequirementsControllerCreateMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requirementsControllerCreate>>, TError,RequirementsControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requirementsControllerCreate>>, TError,RequirementsControllerCreateMutationVariables, TContext> => {
 
-/**
+const mutationKey = getRequirementsControllerCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requirementsControllerCreate>>, RequirementsControllerCreateMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  requirementsControllerCreate(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequirementsControllerCreateMutationResult = NonNullable<Awaited<ReturnType<typeof requirementsControllerCreate>>>
+    export type RequirementsControllerCreateMutationBody = CreateUploadDto
+    export type RequirementsControllerCreateMutationError = void
+    export type RequirementsControllerCreateMutationVariables = {projectId: string;data: CreateUploadDto}
+
+    /**
  * Trình duyệt PUT file lên `upload.url` với đúng header, rồi gọi `…/complete`.
  * @summary Xin presigned URL để upload tài liệu yêu cầu (PDF, DOCX, MD, TXT, PNG, JPG, WEBP; ≤ 50 MB)
  */
-export const useRequirementsControllerCreate = <TError = void, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof requirementsControllerCreate>>,
-      TError,
-      RequirementsControllerCreateMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof requirementsControllerCreate>>,
-  TError,
-  RequirementsControllerCreateMutationVariables,
-  TContext
-> => {
-  return useMutation(getRequirementsControllerCreateMutationOptions(options), queryClient);
-};
-export const getRequirementsControllerListUrl = (projectId: string) => {
-  return `/projects/${projectId}/requirements`;
-};
+export const useRequirementsControllerCreate = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requirementsControllerCreate>>, TError,RequirementsControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requirementsControllerCreate>>,
+        TError,
+        RequirementsControllerCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequirementsControllerCreateMutationOptions(options), queryClient);
+    }
+    export const getRequirementsControllerListUrl = (projectId: string,) => {
+
+
+
+
+  return `/projects/${projectId}/requirements`
+}
 
 /**
  * @summary Danh sách tài liệu yêu cầu của dự án
  */
-export const requirementsControllerList = async (
-  projectId: string,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<RequirementFileDto[]> => {
-  return apiFetch<RequirementFileDto[]>(getRequirementsControllerListUrl(projectId), {
+export const requirementsControllerList = async (projectId: string, options?: Parameters<typeof apiFetch>[1]): Promise<RequirementFileDto[]> => {
+
+  return apiFetch<RequirementFileDto[]>(getRequirementsControllerListUrl(projectId),
+  {
     ...options,
-    method: 'GET',
-  });
-};
+    method: 'GET'
 
-export const getRequirementsControllerListQueryKey = (projectId: string) => {
-  const queryKey = [`/projects/${projectId}/requirements`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof requirementsControllerList>>,
-    unknown
-  >;
-};
 
-export const getRequirementsControllerListQueryOptions = <
-  TData = Awaited<ReturnType<typeof requirementsControllerList>>,
-  TError = unknown,
->(
-  projectId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
+  }
+);}
+
+
+
+
+
+export const getRequirementsControllerListQueryKey = (projectId: string,) => {
+    const queryKey = [
+    `/projects/${projectId}/requirements`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof requirementsControllerList>>, unknown>;
+    }
+
+
+export const getRequirementsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof requirementsControllerList>>, TError = unknown>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getRequirementsControllerListQueryKey(projectId);
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof requirementsControllerList>>> = ({
-    signal,
-  }) => requirementsControllerList(projectId, { signal, ...requestOptions });
+  const queryKey =  queryOptions?.queryKey ?? getRequirementsControllerListQueryKey(projectId);
 
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError>;
-  };
-};
 
-export type RequirementsControllerListQueryResult = NonNullable<
-  Awaited<ReturnType<typeof requirementsControllerList>>
->;
-export type RequirementsControllerListQueryError = unknown;
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof requirementsControllerList>>> = ({ signal }) => requirementsControllerList(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError> }
+}
+
+export type RequirementsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof requirementsControllerList>>>
+export type RequirementsControllerListQueryError = unknown
+
 
 /** @summary Danh sách tài liệu yêu cầu của dự án */
-export function useRequirementsControllerList<
-  TData = Awaited<ReturnType<typeof requirementsControllerList>>,
-  TError = unknown,
->(
-  projectId: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>
-    > &
-      Pick<
+export function useRequirementsControllerList<TData = Awaited<ReturnType<typeof requirementsControllerList>>, TError = unknown>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof requirementsControllerList>>,
           TError,
           Awaited<ReturnType<typeof requirementsControllerList>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError> }
 /** @summary Danh sách tài liệu yêu cầu của dự án */
-export function useRequirementsControllerList<
-  TData = Awaited<ReturnType<typeof requirementsControllerList>>,
-  TError = unknown,
->(
-  projectId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>
-    > &
-      Pick<
+export function useRequirementsControllerList<TData = Awaited<ReturnType<typeof requirementsControllerList>>, TError = unknown>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof requirementsControllerList>>,
           TError,
           Awaited<ReturnType<typeof requirementsControllerList>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError> }
 /** @summary Danh sách tài liệu yêu cầu của dự án */
-export function useRequirementsControllerList<
-  TData = Awaited<ReturnType<typeof requirementsControllerList>>,
-  TError = unknown,
->(
-  projectId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError>;
-};
+export function useRequirementsControllerList<TData = Awaited<ReturnType<typeof requirementsControllerList>>, TError = unknown>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError> }
 /** @summary Danh sách tài liệu yêu cầu của dự án */
-export function useRequirementsControllerList<
-  TData = Awaited<ReturnType<typeof requirementsControllerList>>,
-  TError = unknown,
->(
-  projectId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError>;
-} {
-  const queryOptions = getRequirementsControllerListQueryOptions(projectId, options);
+export function useRequirementsControllerList<TData = Awaited<ReturnType<typeof requirementsControllerList>>, TError = unknown>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError>;
-  };
+  const queryOptions = getRequirementsControllerListQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getRequirementsControllerCompleteUrl = (projectId: string, fid: string) => {
-  return `/projects/${projectId}/requirements/${fid}/complete`;
-};
+
+
+
+
+
+export const getRequirementsControllerCompleteUrl = (projectId: string,
+    fid: string,) => {
+
+
+
+
+  return `/projects/${projectId}/requirements/${fid}/complete`
+}
 
 /**
  * @summary Xác nhận đã upload: API kiểm file trên kho, lưu sha256
  */
-export const requirementsControllerComplete = async (
-  projectId: string,
-  fid: string,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<RequirementFileDto> => {
-  return apiFetch<RequirementFileDto>(getRequirementsControllerCompleteUrl(projectId, fid), {
+export const requirementsControllerComplete = async (projectId: string,
+    fid: string, options?: Parameters<typeof apiFetch>[1]): Promise<RequirementFileDto> => {
+
+  return apiFetch<RequirementFileDto>(getRequirementsControllerCompleteUrl(projectId,fid),
+  {
     ...options,
-    method: 'POST',
-  });
-};
+    method: 'POST'
 
-export const getRequirementsControllerCompleteMutationKey = () =>
-  ['requirementsControllerComplete'] as const;
 
-export const getRequirementsControllerCompleteMutationOptions = <
-  TError = void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof requirementsControllerComplete>>,
-    TError,
-    RequirementsControllerCompleteMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof requirementsControllerComplete>>,
-  TError,
-  RequirementsControllerCompleteMutationVariables,
-  TContext
-> => {
-  const mutationKey = getRequirementsControllerCompleteMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
+  }
+);}
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof requirementsControllerComplete>>,
-    RequirementsControllerCompleteMutationVariables
-  > = (props) => {
-    const { projectId, fid } = props ?? {};
 
-    return requirementsControllerComplete(projectId, fid, requestOptions);
-  };
 
-  return { mutationFn, ...mutationOptions };
-};
 
-export type RequirementsControllerCompleteMutationResult = NonNullable<
-  Awaited<ReturnType<typeof requirementsControllerComplete>>
->;
 
-export type RequirementsControllerCompleteMutationError = void;
-export type RequirementsControllerCompleteMutationVariables = { projectId: string; fid: string };
+export const getRequirementsControllerCompleteMutationKey = () => ['requirementsControllerComplete'] as const;
 
-/** @summary Xác nhận đã upload: API kiểm file trên kho, lưu sha256 */
-export const useRequirementsControllerComplete = <TError = void, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof requirementsControllerComplete>>,
-      TError,
-      RequirementsControllerCompleteMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof requirementsControllerComplete>>,
-  TError,
-  RequirementsControllerCompleteMutationVariables,
-  TContext
-> => {
-  return useMutation(getRequirementsControllerCompleteMutationOptions(options), queryClient);
-};
-export const getRequirementsControllerDownloadUrl = (projectId: string, fid: string) => {
-  return `/projects/${projectId}/requirements/${fid}/download`;
-};
+export const getRequirementsControllerCompleteMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requirementsControllerComplete>>, TError,RequirementsControllerCompleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requirementsControllerComplete>>, TError,RequirementsControllerCompleteMutationVariables, TContext> => {
+
+const mutationKey = getRequirementsControllerCompleteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requirementsControllerComplete>>, RequirementsControllerCompleteMutationVariables> = (props) => {
+          const {projectId,fid} = props ?? {};
+
+          return  requirementsControllerComplete(projectId,fid,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequirementsControllerCompleteMutationResult = NonNullable<Awaited<ReturnType<typeof requirementsControllerComplete>>>
+
+    export type RequirementsControllerCompleteMutationError = void
+    export type RequirementsControllerCompleteMutationVariables = {projectId: string;fid: string}
+
+    /** @summary Xác nhận đã upload: API kiểm file trên kho, lưu sha256 */
+export const useRequirementsControllerComplete = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requirementsControllerComplete>>, TError,RequirementsControllerCompleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requirementsControllerComplete>>,
+        TError,
+        RequirementsControllerCompleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequirementsControllerCompleteMutationOptions(options), queryClient);
+    }
+    export const getRequirementsControllerDownloadUrl = (projectId: string,
+    fid: string,) => {
+
+
+
+
+  return `/projects/${projectId}/requirements/${fid}/download`
+}
 
 /**
  * @summary Presigned URL tải file (5 phút)
  */
-export const requirementsControllerDownload = async (
-  projectId: string,
-  fid: string,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<DownloadDto> => {
-  return apiFetch<DownloadDto>(getRequirementsControllerDownloadUrl(projectId, fid), {
+export const requirementsControllerDownload = async (projectId: string,
+    fid: string, options?: Parameters<typeof apiFetch>[1]): Promise<DownloadDto> => {
+
+  return apiFetch<DownloadDto>(getRequirementsControllerDownloadUrl(projectId,fid),
+  {
     ...options,
-    method: 'GET',
-  });
-};
+    method: 'GET'
 
-export const getRequirementsControllerDownloadQueryKey = (projectId: string, fid: string) => {
-  const queryKey = [`/projects/${projectId}/requirements/${fid}/download`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof requirementsControllerDownload>>,
-    void
-  >;
-};
 
-export const getRequirementsControllerDownloadQueryOptions = <
-  TData = Awaited<ReturnType<typeof requirementsControllerDownload>>,
-  TError = void,
->(
-  projectId: string,
-  fid: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
+  }
+);}
+
+
+
+
+
+export const getRequirementsControllerDownloadQueryKey = (projectId: string,
+    fid: string,) => {
+    const queryKey = [
+    `/projects/${projectId}/requirements/${fid}/download`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, void>;
+    }
+
+
+export const getRequirementsControllerDownloadQueryOptions = <TData = Awaited<ReturnType<typeof requirementsControllerDownload>>, TError = void>(projectId: string,
+    fid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey =
-    queryOptions?.queryKey ?? getRequirementsControllerDownloadQueryKey(projectId, fid);
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof requirementsControllerDownload>>> = ({
-    signal,
-  }) => requirementsControllerDownload(projectId, fid, { signal, ...requestOptions });
+  const queryKey =  queryOptions?.queryKey ?? getRequirementsControllerDownloadQueryKey(projectId,fid);
 
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined && fid !== null && fid !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof requirementsControllerDownload>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError>;
-  };
-};
 
-export type RequirementsControllerDownloadQueryResult = NonNullable<
-  Awaited<ReturnType<typeof requirementsControllerDownload>>
->;
-export type RequirementsControllerDownloadQueryError = void;
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof requirementsControllerDownload>>> = ({ signal }) => requirementsControllerDownload(projectId,fid, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined && fid !== null && fid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError> }
+}
+
+export type RequirementsControllerDownloadQueryResult = NonNullable<Awaited<ReturnType<typeof requirementsControllerDownload>>>
+export type RequirementsControllerDownloadQueryError = void
+
 
 /** @summary Presigned URL tải file (5 phút) */
-export function useRequirementsControllerDownload<
-  TData = Awaited<ReturnType<typeof requirementsControllerDownload>>,
-  TError = void,
->(
-  projectId: string,
-  fid: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>
-    > &
-      Pick<
+export function useRequirementsControllerDownload<TData = Awaited<ReturnType<typeof requirementsControllerDownload>>, TError = void>(
+ projectId: string,
+    fid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof requirementsControllerDownload>>,
           TError,
           Awaited<ReturnType<typeof requirementsControllerDownload>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError> }
 /** @summary Presigned URL tải file (5 phút) */
-export function useRequirementsControllerDownload<
-  TData = Awaited<ReturnType<typeof requirementsControllerDownload>>,
-  TError = void,
->(
-  projectId: string,
-  fid: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>
-    > &
-      Pick<
+export function useRequirementsControllerDownload<TData = Awaited<ReturnType<typeof requirementsControllerDownload>>, TError = void>(
+ projectId: string,
+    fid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof requirementsControllerDownload>>,
           TError,
           Awaited<ReturnType<typeof requirementsControllerDownload>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError> }
 /** @summary Presigned URL tải file (5 phút) */
-export function useRequirementsControllerDownload<
-  TData = Awaited<ReturnType<typeof requirementsControllerDownload>>,
-  TError = void,
->(
-  projectId: string,
-  fid: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError>;
-};
+export function useRequirementsControllerDownload<TData = Awaited<ReturnType<typeof requirementsControllerDownload>>, TError = void>(
+ projectId: string,
+    fid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError> }
 /** @summary Presigned URL tải file (5 phút) */
-export function useRequirementsControllerDownload<
-  TData = Awaited<ReturnType<typeof requirementsControllerDownload>>,
-  TError = void,
->(
-  projectId: string,
-  fid: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError>;
-} {
-  const queryOptions = getRequirementsControllerDownloadQueryOptions(projectId, fid, options);
+export function useRequirementsControllerDownload<TData = Awaited<ReturnType<typeof requirementsControllerDownload>>, TError = void>(
+ projectId: string,
+    fid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requirementsControllerDownload>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError>;
-  };
+  const queryOptions = getRequirementsControllerDownloadQueryOptions(projectId,fid,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof requirementsControllerDownload>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+

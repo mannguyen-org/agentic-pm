@@ -5,7 +5,9 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import { useQuery } from '@tanstack/react-query';
+import {
+  useQuery
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -15,14 +17,20 @@ import type {
   QueryKey,
   UndefinedInitialDataOptions,
   UseQueryOptions,
-  UseQueryResult,
+  UseQueryResult
 } from '@tanstack/react-query';
 
-import type { AuditControllerListParams, AuditPageDto } from '../model';
+import type {
+  AuditControllerListParams,
+  AuditPageDto
+} from '../model';
 
 import { apiFetch } from '../../fetcher';
 
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -39,169 +47,119 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getAuditControllerListUrl = (id: string, params?: AuditControllerListParams) => {
+export const getAuditControllerListUrl = (id: string,
+    params?: AuditControllerListParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+
     if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value));
+      normalizedParams.append(key, value === null ? 'null' : String(value))
     }
   });
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0
-    ? `/projects/${id}/audit?${stringifiedParams}`
-    : `/projects/${id}/audit`;
-};
+  return stringifiedParams.length > 0 ? `/projects/${id}/audit?${stringifiedParams}` : `/projects/${id}/audit`
+}
 
 /**
  * @summary Tra cứu audit log của dự án (PM, reporter), mới nhất trước
  */
-export const auditControllerList = async (
-  id: string,
-  params?: AuditControllerListParams,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<AuditPageDto> => {
-  return apiFetch<AuditPageDto>(getAuditControllerListUrl(id, params), {
+export const auditControllerList = async (id: string,
+    params?: AuditControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<AuditPageDto> => {
+
+  return apiFetch<AuditPageDto>(getAuditControllerListUrl(id,params),
+  {
     ...options,
-    method: 'GET',
-  });
-};
+    method: 'GET'
 
-export const getAuditControllerListQueryKey = (id: string, params?: AuditControllerListParams) => {
-  const queryKey = [`/projects/${id}/audit`, ...(params ? [params] : [])] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof auditControllerList>>,
-    void
-  >;
-};
 
-export const getAuditControllerListQueryOptions = <
-  TData = Awaited<ReturnType<typeof auditControllerList>>,
-  TError = void,
->(
-  id: string,
-  params?: AuditControllerListParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
+  }
+);}
+
+
+
+
+
+export const getAuditControllerListQueryKey = (id: string,
+    params?: AuditControllerListParams,) => {
+    const queryKey = [
+    `/projects/${id}/audit`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof auditControllerList>>, void>;
+    }
+
+
+export const getAuditControllerListQueryOptions = <TData = Awaited<ReturnType<typeof auditControllerList>>, TError = void>(id: string,
+    params?: AuditControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getAuditControllerListQueryKey(id, params);
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof auditControllerList>>> = ({ signal }) =>
-    auditControllerList(id, params, { signal, ...requestOptions });
+  const queryKey =  queryOptions?.queryKey ?? getAuditControllerListQueryKey(id,params);
 
-  return {
-    queryKey,
-    queryFn,
-    enabled: id !== null && id !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError>;
-  };
-};
 
-export type AuditControllerListQueryResult = NonNullable<
-  Awaited<ReturnType<typeof auditControllerList>>
->;
-export type AuditControllerListQueryError = void;
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof auditControllerList>>> = ({ signal }) => auditControllerList(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError> }
+}
+
+export type AuditControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof auditControllerList>>>
+export type AuditControllerListQueryError = void
+
 
 /** @summary Tra cứu audit log của dự án (PM, reporter), mới nhất trước */
-export function useAuditControllerList<
-  TData = Awaited<ReturnType<typeof auditControllerList>>,
-  TError = void,
->(
-  id: string,
-  params: undefined | AuditControllerListParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>
-    > &
-      Pick<
+export function useAuditControllerList<TData = Awaited<ReturnType<typeof auditControllerList>>, TError = void>(
+ id: string,
+    params: undefined |  AuditControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof auditControllerList>>,
           TError,
           Awaited<ReturnType<typeof auditControllerList>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError> }
 /** @summary Tra cứu audit log của dự án (PM, reporter), mới nhất trước */
-export function useAuditControllerList<
-  TData = Awaited<ReturnType<typeof auditControllerList>>,
-  TError = void,
->(
-  id: string,
-  params?: AuditControllerListParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>
-    > &
-      Pick<
+export function useAuditControllerList<TData = Awaited<ReturnType<typeof auditControllerList>>, TError = void>(
+ id: string,
+    params?: AuditControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof auditControllerList>>,
           TError,
           Awaited<ReturnType<typeof auditControllerList>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError> }
 /** @summary Tra cứu audit log của dự án (PM, reporter), mới nhất trước */
-export function useAuditControllerList<
-  TData = Awaited<ReturnType<typeof auditControllerList>>,
-  TError = void,
->(
-  id: string,
-  params?: AuditControllerListParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError>;
-};
+export function useAuditControllerList<TData = Awaited<ReturnType<typeof auditControllerList>>, TError = void>(
+ id: string,
+    params?: AuditControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError> }
 /** @summary Tra cứu audit log của dự án (PM, reporter), mới nhất trước */
-export function useAuditControllerList<
-  TData = Awaited<ReturnType<typeof auditControllerList>>,
-  TError = void,
->(
-  id: string,
-  params?: AuditControllerListParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError>;
-} {
-  const queryOptions = getAuditControllerListQueryOptions(id, params, options);
+export function useAuditControllerList<TData = Awaited<ReturnType<typeof auditControllerList>>, TError = void>(
+ id: string,
+    params?: AuditControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError>;
-  };
+  const queryOptions = getAuditControllerListQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof auditControllerList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+

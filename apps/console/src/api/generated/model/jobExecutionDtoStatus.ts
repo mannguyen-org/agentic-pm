@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type JobExecutionDtoStatus =
-  (typeof JobExecutionDtoStatus)[keyof typeof JobExecutionDtoStatus];
+export type JobExecutionDtoStatus = typeof JobExecutionDtoStatus[keyof typeof JobExecutionDtoStatus];
+
 
 export const JobExecutionDtoStatus = {
   running: 'running',

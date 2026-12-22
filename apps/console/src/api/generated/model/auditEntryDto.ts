@@ -17,9 +17,9 @@ export interface AuditEntryDto {
   /** @nullable */
   projectId: string | null;
   /**
-   * CF-Connecting-IP (ADR-003)
-   * @nullable
-   */
+     * CF-Connecting-IP (ADR-003)
+     * @nullable
+     */
   ip: string | null;
   /** @nullable */
   requestId: string | null;

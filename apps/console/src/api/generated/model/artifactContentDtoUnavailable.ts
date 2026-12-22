@@ -10,8 +10,8 @@
  * Lý do không có content
  * @nullable
  */
-export type ArtifactContentDtoUnavailable =
-  (typeof ArtifactContentDtoUnavailable)[keyof typeof ArtifactContentDtoUnavailable] | null;
+export type ArtifactContentDtoUnavailable = typeof ArtifactContentDtoUnavailable[keyof typeof ArtifactContentDtoUnavailable] | null;
+
 
 export const ArtifactContentDtoUnavailable = {
   missing: 'missing',

@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type SchedulerControllerListJob =
-  (typeof SchedulerControllerListJob)[keyof typeof SchedulerControllerListJob];
+export type SchedulerControllerListJob = typeof SchedulerControllerListJob[keyof typeof SchedulerControllerListJob];
+
 
 export const SchedulerControllerListJob = {
   'daily-run': 'daily-run',
