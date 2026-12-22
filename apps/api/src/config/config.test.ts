@@ -22,6 +22,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       s3: null,
       queue: null,
       github: null,
+      report: { consoleUrl: 'http://localhost:3000', monthlyBudgetUsd: null },
     });
   });
 
@@ -72,6 +73,7 @@ describe('loadConfig: đọc và kiểm tra biến môi trường bằng zod', (
       s3: null,
       queue: null,
       github: null,
+      report: { consoleUrl: 'https://pm.example.com', monthlyBudgetUsd: null },
     });
   });
 
@@ -276,5 +278,30 @@ describe('loadConfig: GitHub App (RUN-02)', () => {
     }
     expect(msg).toMatch(/GITHUB_APP_PRIVATE_KEY_B64/);
     expect(msg).not.toContain(bad);
+  });
+});
+
+describe('loadConfig: báo cáo hằng ngày (REP-01)', () => {
+  it('mặc định: URL Console = origin CORS đầu tiên (không phải mẫu *), chưa đặt ngân sách tháng', () => {
+    const c = loadConfig({
+      ...S,
+      CORS_ORIGINS: 'https://pm-pr-*.example.test,https://pm.example.test,http://localhost:3000',
+    });
+    expect(c.report).toEqual({ consoleUrl: 'https://pm.example.test', monthlyBudgetUsd: null });
+    expect(loadConfig(S).report.consoleUrl).toBe('http://localhost:3000');
+  });
+
+  it('CONSOLE_URL và MONTHLY_BUDGET_USD đặt rõ thì dùng; bỏ "/" cuối', () => {
+    const c = loadConfig({
+      ...S,
+      CONSOLE_URL: 'https://pm.example.test/',
+      MONTHLY_BUDGET_USD: '400',
+    });
+    expect(c.report).toEqual({ consoleUrl: 'https://pm.example.test', monthlyBudgetUsd: 400 });
+  });
+
+  it('giá trị sai thì dừng app', () => {
+    expect(() => loadConfig({ ...S, CONSOLE_URL: 'pm.example.test' })).toThrow(ConfigError);
+    expect(() => loadConfig({ ...S, MONTHLY_BUDGET_USD: '-1' })).toThrow(/MONTHLY_BUDGET_USD/);
   });
 });

@@ -21,6 +21,7 @@ import type {
 import { GithubModule } from './github/github.module.js';
 import type { ObjectStorage } from './storage/object-storage.js';
 import { QueueModule } from './queue/queue.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { RunsModule } from './runs/runs.module.js';
 import { SchedulerModule } from './scheduler/scheduler.module.js';
@@ -69,6 +70,7 @@ export class AppModule {
         QueueModule,
         RunsModule,
         SchedulerModule,
+        ReportsModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
     };

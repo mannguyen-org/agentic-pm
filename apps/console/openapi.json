@@ -2800,6 +2800,36 @@
           "jobs"
         ]
       }
+    },
+    "/reports/daily": {
+      "get": {
+        "operationId": "ReportsController_daily",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyReportDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Báo cáo hằng ngày cho Hermes (Telegram 18:00): JSON §13.1 + tin soạn sẵn",
+        "tags": [
+          "reports"
+        ]
+      }
     }
   },
   "info": {
@@ -6221,6 +6251,177 @@
           "endedAt",
           "result",
           "error"
+        ]
+      },
+      "ReportTotalsDto": {
+        "type": "object",
+        "properties": {
+          "active_projects": {
+            "type": "number"
+          },
+          "pending_reviews": {
+            "type": "number"
+          },
+          "runs": {
+            "type": "number"
+          },
+          "failed_runs": {
+            "type": "number"
+          },
+          "cost_today_usd": {
+            "type": "number"
+          },
+          "cost_month_usd": {
+            "type": "number"
+          },
+          "budget_month_usd": {
+            "type": "number",
+            "nullable": true,
+            "description": "MONTHLY_BUDGET_USD; null = chưa đặt"
+          }
+        },
+        "required": [
+          "active_projects",
+          "pending_reviews",
+          "runs",
+          "failed_runs",
+          "cost_today_usd",
+          "cost_month_usd",
+          "budget_month_usd"
+        ]
+      },
+      "ReportPendingReviewDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "task",
+              "gate"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "description": "Tên task hoặc mã gate"
+          },
+          "url": {
+            "type": "string",
+            "description": "Link mở trên PM Console"
+          }
+        },
+        "required": [
+          "type",
+          "ref",
+          "url"
+        ]
+      },
+      "ReportProjectDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "health": {
+            "type": "string",
+            "enum": [
+              "red",
+              "yellow",
+              "green",
+              "white"
+            ]
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ]
+          },
+          "progress": {
+            "type": "number"
+          },
+          "done_today": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "running": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pending_review": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportPendingReviewDto"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cost_today_usd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "health",
+          "phase",
+          "progress",
+          "done_today",
+          "running",
+          "pending_review",
+          "blockers",
+          "cost_today_usd"
+        ]
+      },
+      "DailyReportDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-12-01",
+            "description": "Ngày theo giờ Việt Nam"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ReportTotalsDto"
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportProjectDto"
+            }
+          },
+          "console_url": {
+            "type": "string",
+            "description": "Link Review Inbox"
+          },
+          "text": {
+            "type": "string",
+            "description": "Tin Telegram soạn sẵn (≤ 3900 ký tự), Hermes gửi nguyên văn"
+          }
+        },
+        "required": [
+          "date",
+          "totals",
+          "projects",
+          "console_url",
+          "text"
         ]
       }
     }

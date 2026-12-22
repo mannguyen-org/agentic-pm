@@ -8,6 +8,7 @@ export * from './jobs/jobs';
 export * from './projects/projects';
 export * from './questions/questions';
 export * from './queue/queue';
+export * from './reports/reports';
 export * from './requirements/requirements';
 export * from './reviews/reviews';
 export * from './runner/runner';
