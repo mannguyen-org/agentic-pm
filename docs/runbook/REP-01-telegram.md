@@ -50,7 +50,7 @@ COOLIFY_URL=https://<coolify-domain> ROOT_DOMAIN=<domain> COOLIFY_TOKEN=<token> 
 ### 5. Deploy pm-hermes và kiểm tra
 1. Deploy. Log post-deployment phải có `đã ghi secrets/pm-report.env` và `đã tạo cron pm-daily-report` (lần sau: `đã có, giữ nguyên`).
    - Báo `không có cờ --no-agent …`: bản Hermes khác tài liệu. Dừng lại, báo Claude (không tự sửa cron bằng tay).
-2. Gửi thử ngay: Coolify → pm-hermes → **Terminal** → `hermes cron run pm-daily-report`. Telegram phải nhận tin "📊 Báo cáo tiến độ · dd/mm/yyyy …".
+2. Gửi thử ngay (sau khi pm-api đã có `/reports/daily`): Coolify → pm-hermes → **Terminal** → `s6-setuidgid hermes hermes cron run pm-daily-report` (chạy bằng user hermes như gateway, tránh tạo file của root trong `/opt/data`). Telegram phải nhận tin "📊 Báo cáo tiến độ · dd/mm/yyyy …".
 3. 18:00 hôm đó nhận tin tự động → DoD đạt.
 
 ## Sự cố thường gặp
