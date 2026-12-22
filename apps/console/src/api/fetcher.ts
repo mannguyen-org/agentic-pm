@@ -40,3 +40,9 @@ export async function apiFetch<T>(url: string, init: RequestInit): Promise<T> {
   if (!res.ok) throw new ApiError(res.status, body);
   return body as T;
 }
+
+/** Gọi API trả luồng (SSE, UI-06): có Bearer và tự làm mới token như apiFetch, trả nguyên Response. */
+export function apiStream(url: string, init: RequestInit): Promise<Response> {
+  if (!session) return Promise.reject(new Error('Chưa gắn phiên đăng nhập cho client API'));
+  return session.request(url, init);
+}
