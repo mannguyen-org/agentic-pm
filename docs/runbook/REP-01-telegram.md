@@ -23,32 +23,29 @@ Biến của pm-api: `CONSOLE_URL` (link trong tin, mặc định origin CORS đ
 3. Mở chat với bot vừa tạo, bấm **Start**.
 4. Lấy **chat ID** của anh: nhắn **@userinfobot** → nó trả `Id: 123456789`. Chat riêng với bot thì chat ID = user ID này.
 
-### 2. Coolify Shared Variables (project agentic-pm)
+### 2. Coolify Shared Variables (environment production của project agentic-pm)
 | Tên | Giá trị |
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | bot token ở bước 1 |
 | `TELEGRAM_ALLOWED_USERS` | chat ID của anh (chỉ anh nói chuyện được với bot) |
 | `TELEGRAM_HOME_CHANNEL` | chat ID của anh (nơi cron gửi báo cáo) |
-| `PM_REPORT_TOKEN` | Service token role **reporter**: `POST /auth/service-tokens` `{"name":"hermes","role":"reporter"}` bằng tài khoản PM (Swagger hoặc curl). Token chỉ hiện một lần |
+| `PM_REPORT_TOKEN` | Service token role **reporter**: `POST /auth/service-tokens` `{"name":"hermes","role":"reporter"}` bằng tài khoản PM (đăng nhập `POST /auth/login` lấy `accessToken`). Token chỉ hiện một lần |
 | `MONTHLY_BUDGET_USD` | (tuỳ chọn) ngân sách agent mỗi tháng, vd. `400` |
 
-### 3. Tạo app `pm-hermes` trên Coolify
-1. Project agentic-pm → production → **+ New** → **Public Repository**: `https://github.com/NousResearch/hermes-agent`.
-2. Branch `main`, Build Pack **Dockerfile**. Configuration → Git → **Commit SHA**: `c8a7fdd9ebfea1b02716675eb8968e48900bef53` (bản đã đọc tài liệu 23/12; nâng cấp thì đổi SHA, đọc changelog trước).
-3. Tên `pm-hermes`. **Không** gán domain, **tắt** Preview Deployments. Ports Exposes để `80` (không dùng; Hermes không mở cổng ra ngoài).
-4. **Start command / Custom Docker Options**: lệnh chạy là `gateway run` (như `docker-compose.yml` gốc). Nếu Coolify không cho đổi CMD: Configuration → General → Start Command `gateway run`.
-5. Persistent Storage:
-   - **Volume** `pm-hermes-data` → `/opt/data` (state của Hermes: cron, cấu hình, secrets).
-   - **File mount** `/opt/data/scripts/fetch_report.py` → dán nội dung `infra/hermes/fetch_report.py`.
-   - **File mount** `/opt/data/scripts/register-cron.sh` → dán nội dung `infra/hermes/register-cron.sh`.
-6. Chưa deploy.
+App chỉ giữ tham chiếu `{{environment.KEY}}`, không chép giá trị: đổi token ở Shared Variables rồi redeploy là xong.
 
-### 4. Biến môi trường + post-deployment (script)
+### 3–4. Tạo app `pm-hermes` + biến môi trường (script)
 ```bash
 COOLIFY_URL=https://<coolify-domain> ROOT_DOMAIN=<domain> COOLIFY_TOKEN=<token> ./infra/coolify/rep-01-hermes.sh plan
 COOLIFY_URL=https://<coolify-domain> ROOT_DOMAIN=<domain> COOLIFY_TOKEN=<token> ./infra/coolify/rep-01-hermes.sh apply
 ```
-Script chép 4 biến ở bước 2 vào pm-hermes, đặt `PM_API=https://api-pm.<domain>`, đặt Post-deployment command `bash /opt/data/scripts/register-cron.sh`, và đặt `CONSOLE_URL` (+ `MONTHLY_BUDGET_USD`) cho pm-api. Redeploy pm-api để nhận biến.
+| Script làm | Chi tiết |
+|---|---|
+| Tạo app (nếu chưa có) | Public repo `NousResearch/hermes-agent`, build pack Dockerfile, ghim commit `HERMES_SHA` (mặc định `c8a7fdd…`, bản đã đọc tài liệu 23/12; nâng cấp thì đổi SHA, đọc changelog trước). Không domain, tắt preview, tắt auto deploy, tắt healthcheck HTTP. **Không deploy** |
+| Lệnh chạy | Custom Docker Options `--entrypoint '/opt/hermes/docker/entrypoint-dispatch.sh gateway run'` (image gốc không tham số sẽ mở TUI; compose gốc chạy `gateway run`) |
+| Storage | Volume `pm-hermes-data` → `/opt/data`; file mount `/opt/data/scripts/fetch_report.py`, `/opt/data/scripts/register-cron.sh` (nội dung lấy từ `infra/hermes/`, sửa file rồi chạy lại apply để cập nhật) |
+| Biến pm-hermes | 4 biến ở bước 2 (tham chiếu, chỉ runtime), `PM_API=https://api-pm.<domain>`; post-deployment `bash /opt/data/scripts/register-cron.sh` |
+| Biến pm-api | `CONSOLE_URL=https://pm.<domain>`, `MONTHLY_BUDGET_USD` (nếu có). Redeploy pm-api để nhận |
 
 ### 5. Deploy pm-hermes và kiểm tra
 1. Deploy. Log post-deployment phải có `đã ghi secrets/pm-report.env` và `đã tạo cron pm-daily-report` (lần sau: `đã có, giữ nguyên`).
