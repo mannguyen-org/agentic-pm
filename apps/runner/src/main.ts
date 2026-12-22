@@ -26,14 +26,17 @@ export async function startRunner(
   // RUN-05: workspace sót lại từ lần chết trước là rác (1 replica dùng thư mục này).
   const stale = await cleanWorkspaces(cfg.workspacesDir);
   if (stale.length) log(`đã dọn ${stale.length} workspace sót lại`);
+  // RUN-05: mạng sandbox không có đường ra Internet, mọi lời gọi ra ngoài (API qua gateway nằm
+  // trong NO_PROXY, file yêu cầu và artifact trên S3) phải dùng chung fetch đi qua proxy egress.
+  const egressFetch = cfg.proxy
+    ? proxiedFetch({ proxy: cfg.proxy, noProxy: process.env['NO_PROXY'] })
+    : undefined;
   const api =
     overrides.api ??
     createApiClient({
       apiUrl: cfg.apiUrl,
       token: cfg.runnerToken,
-      ...(cfg.proxy
-        ? { fetch: proxiedFetch({ proxy: cfg.proxy, noProxy: process.env['NO_PROXY'] }) }
-        : {}),
+      ...(egressFetch ? { fetch: egressFetch } : {}),
     });
   const redis = new Redis(cfg.redisUrl, { maxRetriesPerRequest: null });
   const heartbeat = createHeartbeat({ redis, prefix: cfg.queuePrefix, runnerId: cfg.runnerId });
@@ -60,6 +63,7 @@ export async function startRunner(
         flushMs: overrides.flushMs,
         disk: () => diskUsage(cfg.workspacesDir),
         diskLimits: cfg.disk,
+        fetch: egressFetch,
       }),
     { connection: redis, prefix: cfg.queuePrefix, concurrency: cfg.concurrency },
   );
