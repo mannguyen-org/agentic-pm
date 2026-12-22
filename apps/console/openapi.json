@@ -2167,6 +2167,74 @@
         ]
       }
     },
+    "/runs": {
+      "get": {
+        "operationId": "RunsController_listRuns",
+        "parameters": [
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "`next` của trang trước",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1–200, mặc định 50",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "running",
+                "success",
+                "error",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Danh sách run (mới nhất trước), lọc theo dự án và trạng thái",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/tasks/{id}/runs": {
       "post": {
         "operationId": "RunsController_open",
@@ -5221,6 +5289,154 @@
         },
         "required": [
           "dispatched"
+        ]
+      },
+      "RunListTaskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "attempt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "attempt"
+        ]
+      },
+      "RunListProjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code"
+        ]
+      },
+      "RunListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "success",
+              "failed",
+              "timeout",
+              "cancelled",
+              "budget_exceeded"
+            ],
+            "description": "running khi chưa đóng, còn lại = exitStatus"
+          },
+          "exitStatus": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failed",
+              "timeout",
+              "cancelled",
+              "budget_exceeded"
+            ],
+            "nullable": true
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelRequested": {
+            "type": "boolean",
+            "description": "PM đã bấm huỷ, runner chưa đóng run"
+          },
+          "model": {
+            "type": "string"
+          },
+          "agentRole": {
+            "type": "string"
+          },
+          "skillVersion": {
+            "type": "string",
+            "nullable": true,
+            "description": "skill@version"
+          },
+          "tokensIn": {
+            "type": "number"
+          },
+          "tokensOut": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "USD"
+          },
+          "prUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "task": {
+            "$ref": "#/components/schemas/RunListTaskDto"
+          },
+          "project": {
+            "$ref": "#/components/schemas/RunListProjectDto"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "exitStatus",
+          "startedAt",
+          "endedAt",
+          "cancelRequested",
+          "model",
+          "agentRole",
+          "skillVersion",
+          "tokensIn",
+          "tokensOut",
+          "costUsd",
+          "prUrl",
+          "task",
+          "project"
+        ]
+      },
+      "RunListDto": {
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunListItemDto"
+            }
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "Truyền vào `before` để lấy trang sau"
+          }
+        },
+        "required": [
+          "runs",
+          "next"
         ]
       },
       "RunProfileDto": {

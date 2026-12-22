@@ -300,6 +300,47 @@ export function reviewFixture() {
   };
 }
 
+/** UI-06: bốn run (đang chạy, timeout có thể chạy lại, xong, đã huỷ). */
+export function runsFixture() {
+  const item = (
+    id: string,
+    status: string,
+    title: string,
+    taskStatus: string,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    id,
+    status,
+    exitStatus: status === 'running' ? null : status,
+    startedAt: '2027-01-05T08:00:00.000Z',
+    endedAt: status === 'running' ? null : '2027-01-05T08:23:00.000Z',
+    cancelRequested: false,
+    model: 'opus',
+    agentRole: 'developer',
+    skillVersion: 'tdd-implement@2.1.0',
+    tokensIn: 32_000,
+    tokensOut: 9_000,
+    costUsd: 0.62,
+    prUrl: null,
+    task: { id: `task-${id}`, title, status: taskStatus, attempt: 1 },
+    project: { id: 'p1', code: 'CRM-ACME' },
+    ...extra,
+  });
+  return {
+    items: [
+      item('r-live', 'running', 'US-05 Pipeline deal', 'running'),
+      item('r-timeout', 'timeout', 'Mock UI 12 màn', 'failed', {
+        project: { id: 'p2', code: 'BOOKING-SPA' },
+      }),
+      item('r-ok', 'success', 'Phân tích yêu cầu', 'awaiting_review'),
+      item('r-cancel', 'cancelled', 'Rà soát bảo mật', 'blocked'),
+    ],
+    calls: [] as string[],
+    /** Port của server SSE thật trong test (để đo độ trễ); 0 = trả log tĩnh. */
+    streamPort: 0,
+  };
+}
+
 /** API giả tối thiểu cho luồng đăng nhập; `signedIn` mô phỏng cookie refresh httpOnly. */
 export async function mockApi(page: Page) {
   const state = {
@@ -320,6 +361,7 @@ export async function mockApi(page: Page) {
     detail: projectFixture(),
     detailCalls: [] as string[],
     review: reviewFixture(),
+    runs: runsFixture(),
   };
   const fileNames = new Map<string, string>();
 
@@ -577,6 +619,62 @@ export async function mockApi(page: Page) {
       g.checklist = g.checklist.map((i) => (i.key === b.key ? { ...i, checked: b.checked } : i));
       state.review.decisions.push({ id: 'g2', kind: `tick:${b.key}:${b.checked}`, body: {} });
       return reply(route, 200, g);
+    }
+    if (path === '/runs' && req.method() === 'GET') {
+      if (!authed) return reply(route, 401, { message: 'Unauthorized' });
+      const q = new URL(req.url()).searchParams;
+      const err = ['failed', 'timeout', 'budget_exceeded'];
+      const runs = state.runs.items.filter(
+        (r) =>
+          (!q.get('projectId') || r.project.id === q.get('projectId')) &&
+          (!q.get('status') ||
+            (q.get('status') === 'error' ? err.includes(r.status) : r.status === q.get('status'))),
+      );
+      return reply(route, 200, { runs, next: null });
+    }
+    if (path === '/projects' && req.method() === 'GET' && authed) {
+      return reply(route, 200, [
+        { id: 'p1', code: 'CRM-ACME', name: 'CRM' },
+        { id: 'p2', code: 'BOOKING-SPA', name: 'Spa' },
+      ]);
+    }
+    m = /^\/runs\/([^/]+)\/(stream|events|cancel)$/.exec(path);
+    if (m && authed) {
+      const run = state.runs.items.find((r) => r.id === m?.[1]);
+      if (!run) return reply(route, 404, { message: 'Run not found' });
+      if (m[2] === 'stream' && state.runs.streamPort) {
+        return route.continue({
+          url: `http://localhost:${state.runs.streamPort}${path}${new URL(req.url()).search}`,
+        });
+      }
+      if (m[2] === 'stream') {
+        const body =
+          `id: 0\ndata: ${JSON.stringify({ seq: 0, at: '2027-01-05T08:00:04.000Z', kind: 'init', text: 'job nhận bởi runner-1' })}\n\n` +
+          `event: end\ndata: ${JSON.stringify({ exitStatus: run.exitStatus ?? 'success' })}\n\n`;
+        return route.fulfill({
+          status: 200,
+          headers: {
+            'content-type': 'text/event-stream',
+            'access-control-allow-origin': 'http://localhost:3100',
+            'access-control-allow-credentials': 'true',
+          },
+          body,
+        });
+      }
+      if (m[2] === 'cancel' && req.method() === 'POST') {
+        state.runs.calls.push(`cancel:${run.id}`);
+        run.cancelRequested = true;
+        return reply(route, 202, run);
+      }
+    }
+    m = /^\/tasks\/([^/]+)\/transitions$/.exec(path);
+    if (m && authed && req.method() === 'POST') {
+      const run = state.runs.items.find((r) => r.task.id === m?.[1]);
+      if (!run) return reply(route, 404, { message: 'no task' });
+      const b = req.postDataJSON() as { event: string };
+      state.runs.calls.push(`${b.event}:${run.task.id}`);
+      run.task.status = 'queued';
+      return reply(route, 200, { id: run.task.id, status: 'queued' });
     }
     return reply(route, 404, { message: 'not mocked' });
   });
