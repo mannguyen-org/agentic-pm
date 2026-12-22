@@ -300,6 +300,73 @@ export function reviewFixture() {
   };
 }
 
+/** Danh sách dự án (trang /projects). */
+export function projectListFixture() {
+  const base = {
+    status: 'active',
+    openBlockingQuestions: 0,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    pendingGates: 0,
+    pendingReviews: 0,
+  };
+  return [
+    {
+      ...base,
+      id: 'p1',
+      code: 'CRM-ACME',
+      name: 'Hệ thống CRM cho ACME',
+      currentPhase: 'P3',
+      customer: { id: 'c1', name: 'ACME' },
+      progress: 58,
+      pendingReviews: 2,
+      costUsd: 64.2,
+    },
+    {
+      ...base,
+      id: 'p2',
+      code: 'BOOKING-SPA',
+      name: 'Đặt lịch Lotus Spa',
+      currentPhase: 'P2',
+      customer: { id: 'c2', name: 'Lotus Spa' },
+      progress: 35,
+      pendingGates: 1,
+      costUsd: 41,
+    },
+    {
+      ...base,
+      id: 'p3',
+      code: 'HRM-NOIBO',
+      name: 'HRM nội bộ',
+      currentPhase: 'P5',
+      customer: null,
+      progress: 82,
+      costUsd: 97,
+    },
+    {
+      ...base,
+      id: 'p4',
+      code: 'LANDING-KOI',
+      name: 'Landing page Koi Tea',
+      currentPhase: 'P0',
+      customer: { id: 'c3', name: 'Koi Tea' },
+      progress: 8,
+      openBlockingQuestions: 3,
+      costUsd: 3,
+    },
+    {
+      ...base,
+      id: 'p5',
+      code: 'SHOP-MINH',
+      name: 'Shop online',
+      status: 'done',
+      currentPhase: 'P7',
+      customer: { id: 'c4', name: 'Minh Store' },
+      progress: 100,
+      costUsd: 118,
+    },
+  ];
+}
+
 /** API giả tối thiểu cho luồng đăng nhập; `signedIn` mô phỏng cookie refresh httpOnly. */
 export async function mockApi(page: Page) {
   const state = {
@@ -320,6 +387,7 @@ export async function mockApi(page: Page) {
     detail: projectFixture(),
     detailCalls: [] as string[],
     review: reviewFixture(),
+    projectList: projectListFixture(),
   };
   const fileNames = new Map<string, string>();
 
@@ -379,6 +447,10 @@ export async function mockApi(page: Page) {
       return state.dispatchStatus === 200
         ? reply(route, 200, { dispatched: ['t7', 't8'] })
         : reply(route, state.dispatchStatus, { message: 'Service Unavailable' });
+    }
+    if (path === '/projects' && req.method() === 'GET') {
+      if (!authed) return reply(route, 401, { message: 'Unauthorized' });
+      return reply(route, 200, state.projectList);
     }
     if (path === '/projects' && req.method() === 'POST') {
       if (!authed) return reply(route, 401, { message: 'Unauthorized' });
