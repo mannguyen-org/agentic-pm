@@ -288,10 +288,10 @@
 - **Thành phần:** UI (PM Console (giao diện)) · **Ước lượng:** 10h · **Lịch:** 16/01/2027 → 17/01/2027
 - **Phụ thuộc:** UI-04, API-06
 - **Các bước:**
-  - [ ] Viewer Markdown + Mermaid, diff PR (GitHub API)
-  - [ ] Comment inline theo dòng
-  - [ ] Checklist gate, tóm tắt agent, chi phí run
-  - [ ] Approve / Request changes / Reject
+  - [x] Viewer Markdown + Mermaid, diff PR (GitHub API)
+  - [x] Comment inline theo dòng
+  - [x] Checklist gate, tóm tắt agent, chi phí run
+  - [x] Approve / Request changes / Reject
 - **DoD:** Duyệt 1 task trong < 3 click
 
 ### UI-06 · Agent Runs & log realtime
