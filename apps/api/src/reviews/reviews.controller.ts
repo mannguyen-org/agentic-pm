@@ -1,6 +1,9 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import {
+  ApiBadGatewayResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
+  ApiServiceUnavailableResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -10,6 +13,8 @@ import {
 import { Roles } from '../auth/decorators.js';
 import { parseBody } from '../auth/dto.js';
 import { FeedbackDto, InboxDto, inboxQuery, ReviewDto } from './dto.js';
+import { ReviewViewDto, TaskDiffDto } from './review-view.dto.js';
+import { ReviewViewService } from './review-view.service.js';
 import { ReviewsService } from './reviews.service.js';
 
 const uuid = () => new ParseUUIDPipe();
@@ -18,7 +23,31 @@ const uuid = () => new ParseUUIDPipe();
 @ApiBearerAuth()
 @Controller()
 export class ReviewsController {
-  constructor(private readonly reviews: ReviewsService) {}
+  constructor(
+    private readonly reviews: ReviewsService,
+    private readonly views: ReviewViewService,
+  ) {}
+
+  @Get('tasks/:id/review')
+  @Roles('pm', 'reporter')
+  @ApiOperation({ summary: 'UI-05: dữ liệu màn hình duyệt (task, run, artifact, gate, lịch sử)' })
+  @ApiOkResponse({ type: ReviewViewDto })
+  @ApiNotFoundResponse()
+  view(@Param('id', uuid()) id: string): Promise<ReviewViewDto> {
+    return this.views.view(id);
+  }
+
+  @Get('tasks/:id/diff')
+  @Roles('pm', 'reporter')
+  @ApiOperation({ summary: 'UI-05: file và patch của PR do run mới nhất mở' })
+  @ApiOkResponse({ type: TaskDiffDto })
+  @ApiNotFoundResponse()
+  @ApiConflictResponse({ description: 'PR không thuộc repo của dự án' })
+  @ApiBadGatewayResponse({ description: 'GitHub lỗi' })
+  @ApiServiceUnavailableResponse({ description: 'Chưa cấu hình GitHub App' })
+  diff(@Param('id', uuid()) id: string): Promise<TaskDiffDto> {
+    return this.views.diff(id);
+  }
 
   @Get('reviews')
   @ApiOperation({ summary: 'Review Inbox: task awaiting_review và gate chờ duyệt (PM)' })

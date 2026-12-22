@@ -29,6 +29,9 @@ type Mode = 'ok' | 'no_commits' | 'error' | 'crash';
 
 /** GitHub giả: PR thứ hai cho cùng branch → created = false (rework). */
 class FakePulls implements PullRequests {
+  files() {
+    return Promise.resolve({ files: [], truncated: false });
+  }
   mode: Mode = 'ok';
   readonly calls: Array<Parameters<PullRequests['ensure']>[0]> = [];
   private readonly prs = new Map<string, number>();

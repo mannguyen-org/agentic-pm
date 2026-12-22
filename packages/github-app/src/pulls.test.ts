@@ -108,3 +108,67 @@ describe('createPullRequests.ensure', () => {
     expect(gh.calls).toHaveLength(0);
   });
 });
+
+describe('createPullRequests.files (UI-05: diff PR cho màn duyệt)', () => {
+  function filesGitHub(pages: unknown[][], status = 200) {
+    const calls: string[] = [];
+    const fetch: FetchLike = async (url, init) => {
+      calls.push(`${init?.method ?? 'GET'} ${String(url)}`);
+      if (status !== 200) return Response.json({ message: 'nope ghs_pr_token' }, { status });
+      const page = Number(new URL(String(url)).searchParams.get('page') ?? '1');
+      return Response.json(pages[page - 1] ?? []);
+    };
+    return { fetch, calls };
+  }
+  const file = (n: number, patch?: string) => ({
+    filename: `docs/f${n}.md`,
+    status: 'modified',
+    additions: 2,
+    deletions: 1,
+    ...(patch === undefined ? {} : { patch }),
+  });
+
+  it('đọc file + patch của PR bằng token chỉ đọc', async () => {
+    tokens.asked.length = 0;
+    const gh = filesGitHub([[file(1, '@@ -1 +1 @@\n-a\n+b'), file(2)]]);
+    const prs = createPullRequests({ tokens, owner: 'acme', fetch: gh.fetch });
+    const out = await prs.files({ repo: 'app', number: 7 });
+    expect(out).toEqual({
+      files: [
+        {
+          path: 'docs/f1.md',
+          status: 'modified',
+          additions: 2,
+          deletions: 1,
+          patch: '@@ -1 +1 @@\n-a\n+b',
+        },
+        { path: 'docs/f2.md', status: 'modified', additions: 2, deletions: 1, patch: null },
+      ],
+      truncated: false,
+    });
+    expect(tokens.asked).toEqual([
+      { repo: 'app', permissions: { contents: 'read', pull_requests: 'read' } },
+    ]);
+    expect(gh.calls[0]).toBe(
+      'GET https://api.github.com/repos/acme/app/pulls/7/files?per_page=100&page=1',
+    );
+  });
+
+  it('nhiều trang: đọc tối đa 3 trang (300 file) rồi báo truncated', async () => {
+    const full = Array.from({ length: 100 }, (_, i) => file(i));
+    const gh = filesGitHub([full, full, full, [file(999)]]);
+    const prs = createPullRequests({ tokens, owner: 'acme', fetch: gh.fetch });
+    const out = await prs.files({ repo: 'app', number: 7 });
+    expect(out.files).toHaveLength(300);
+    expect(out.truncated).toBe(true);
+    expect(gh.calls).toHaveLength(3);
+  });
+
+  it('GitHub lỗi → GitHubAppError, đã che token', async () => {
+    const gh = filesGitHub([], 404);
+    const prs = createPullRequests({ tokens, owner: 'acme', fetch: gh.fetch });
+    const err = await prs.files({ repo: 'app', number: 7 }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GitHubAppError);
+    expect((err as Error).message).not.toContain('ghs_pr_token');
+  });
+});

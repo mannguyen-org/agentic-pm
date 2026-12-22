@@ -8,5 +8,6 @@ import { GatesService } from './gates.service.js';
   imports: [ProjectsModule],
   controllers: [GatesController],
   providers: [GatesService],
+  exports: [GatesService],
 })
 export class GatesModule {}

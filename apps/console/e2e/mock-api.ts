@@ -111,7 +111,7 @@ export function projectFixture() {
     agentRole: phase === 'P0' ? 'analyst' : 'ba',
     skill: 'x',
     status,
-    priority: 'normal',
+    priority: 'medium',
     inputRefs: [],
     dueDate: null,
     attempt: 1,
@@ -206,6 +206,100 @@ export function projectFixture() {
   };
 }
 
+/** UI-05: hai task chờ duyệt (t1 PR có diff, t2 tài liệu) và một gate. */
+export function reviewFixture() {
+  const task = (id: string, title: string, agentRole: string, skill: string) => ({
+    id,
+    title,
+    description: '',
+    status: 'awaiting_review',
+    agentRole,
+    skill,
+    priority: 'high',
+    attempt: 1,
+    phase: 'P1',
+    updatedAt: '2027-01-10T04:00:00.000Z',
+  });
+  const run = (id: string, prUrl: string | null) => ({
+    id,
+    model: 'opus',
+    summary: 'Đã viết PRD và 12 user story theo Gherkin.',
+    tokensIn: 182_000,
+    tokensOut: 46_000,
+    costUsd: 3.1,
+    prUrl,
+    skillVersion: 'kickoff-docs@1.2.0',
+    startedAt: '2027-01-10T03:00:00.000Z',
+    endedAt: '2027-01-10T03:31:00.000Z',
+  });
+  const gate = {
+    id: 'g2',
+    code: 'G2',
+    name: 'Duyệt yêu cầu',
+    projectId: 'p1',
+    phase: 'P1',
+    phaseStatus: 'active',
+    status: 'open',
+    checklist: [
+      { key: 'stories', item: 'Story đủ Gherkin', checked: true, auto: true },
+      { key: 'scope', item: 'PM đồng ý phạm vi', checked: false, auto: false },
+    ],
+    metrics: {},
+    decidedAt: null,
+    readiness: { ready: false, blockers: ['scope'] },
+  };
+  const project = { id: 'p1', code: 'CRM-ACME', name: 'Hệ thống CRM cho ACME', status: 'active' };
+  return {
+    views: {
+      t1: {
+        task: task('t1', 'Viết PRD', 'ba', 'kickoff-docs'),
+        project,
+        run: run('r1', 'https://github.com/acme/crm/pull/7'),
+        artifacts: [
+          { id: 'a1', path: 'docs/prd.md', type: 'prd', version: 2, approved: false },
+          { id: 'a2', path: 'docs/flow.mmd', type: 'diagram', version: 1, approved: false },
+        ],
+        gate,
+        reviews: [] as unknown[],
+      },
+      t2: {
+        task: task('t2', 'Thiết kế kiến trúc', 'architect', 'architecture'),
+        project,
+        run: run('r2', null),
+        artifacts: [
+          { id: 'a3', path: 'docs/adr-001.md', type: 'adr', version: 1, approved: false },
+        ],
+        gate,
+        reviews: [] as unknown[],
+      },
+    } as Record<
+      string,
+      { task: { id: string; title: string; status: string } } & Record<string, unknown>
+    >,
+    contents: {
+      a1: '# PRD\n\nMục tiêu: quản lý lead.\n\n- Tạo lead\n- Gán người phụ trách\n',
+      a2: 'flowchart LR\n  A[Lead] --> B[Khách hàng]\n',
+      a3: '# ADR-001\n\nChọn PostgreSQL.\n',
+    } as Record<string, string>,
+    diff: {
+      prUrl: 'https://github.com/acme/crm/pull/7',
+      truncated: false,
+      files: [
+        {
+          path: 'docs/prd.md',
+          status: 'modified',
+          additions: 1,
+          deletions: 1,
+          patch: '@@ -1,3 +1,3 @@\n # PRD\n-Mục tiêu: cũ\n+Mục tiêu: quản lý lead.\n',
+        },
+      ],
+    },
+    /** Lần quyết định kế tiếp trả 409 (task đã đổi trạng thái). */
+    conflictOnce: false,
+    decisions: [] as { id: string; kind: string; body: Record<string, unknown> }[],
+  };
+}
+
 /** API giả tối thiểu cho luồng đăng nhập; `signedIn` mô phỏng cookie refresh httpOnly. */
 export async function mockApi(page: Page) {
   const state = {
@@ -225,6 +319,7 @@ export async function mockApi(page: Page) {
     /** UI-04: dữ liệu dự án p1 (test sửa trực tiếp để mô phỏng thay đổi từ server). */
     detail: projectFixture(),
     detailCalls: [] as string[],
+    review: reviewFixture(),
   };
   const fileNames = new Map<string, string>();
 
@@ -370,7 +465,7 @@ export async function mockApi(page: Page) {
       return reply(route, 200, state.detail.project);
     }
     m = /^\/gates\/([^/]+)\/(checklist|approve)$/.exec(path);
-    if (m && authed) {
+    if (m && authed && m[1] !== 'g2') {
       const phase = state.detail.project.phases.find((p) => p.gate?.id === m?.[1]);
       const gate = phase?.gate;
       if (!phase || !gate) return reply(route, 404, { message: 'no gate' });
@@ -411,6 +506,77 @@ export async function mockApi(page: Page) {
       if (!authed) return reply(route, 401, { message: 'Unauthorized' });
       state.wizardCalls.push('start');
       return reply(route, 200, { projectId: m[1], phase: 'P0', queued: ['t-p0'], waiting: [] });
+    }
+    if (path === '/reviews' && req.method() === 'GET') {
+      if (!authed) return reply(route, 401, { message: 'Unauthorized' });
+      const tasks = Object.values(state.review.views)
+        .filter((v) => v.task.status === 'awaiting_review')
+        .map((v) => ({
+          id: v.task.id,
+          title: v.task.title,
+          projectId: 'p1',
+          projectCode: 'CRM-ACME',
+          phase: 'P1',
+          agentRole: (v.task as { agentRole?: string }).agentRole ?? 'ba',
+          skill: 'kickoff-docs',
+          priority: 'high',
+          attempt: 1,
+          waitingSince: '2027-01-10T04:00:00.000Z',
+        }));
+      return reply(route, 200, {
+        tasks,
+        gates: [{ id: 'g9', code: 'G3', projectId: 'p1', projectCode: 'CRM-ACME', phase: 'P2' }],
+      });
+    }
+    m = /^\/tasks\/([^/]+)\/(review|diff|approve|request-changes|reject)$/.exec(path);
+    if (m && authed) {
+      const v = state.review.views[m[1] ?? ''];
+      if (!v) return reply(route, 404, { message: 'Task not found' });
+      if (m[2] === 'review') return reply(route, 200, v);
+      if (m[2] === 'diff') {
+        return reply(
+          route,
+          200,
+          v.task.id === 't1' ? state.review.diff : { prUrl: null, files: [], truncated: false },
+        );
+      }
+      if (req.method() === 'POST') {
+        if (state.review.conflictOnce) {
+          state.review.conflictOnce = false;
+          v.task.status = 'changes_requested';
+          return reply(route, 409, { message: 'Task is not awaiting review' });
+        }
+        const body = (req.postDataJSON() ?? {}) as Record<string, unknown>;
+        state.review.decisions.push({ id: v.task.id, kind: m[2] ?? '', body });
+        v.task.status =
+          m[2] === 'approve' ? 'done' : m[2] === 'reject' ? 'rejected' : 'changes_requested';
+        return reply(route, 200, v.task);
+      }
+    }
+    m = /^\/artifacts\/([^/]+)\/content$/.exec(path);
+    if (m && authed) {
+      const text = state.review.contents[m[1] ?? ''];
+      const path2 = Object.values(state.review.views)
+        .flatMap((v) => v.artifacts as { id: string; path: string; type: string }[])
+        .find((a) => a.id === m?.[1]);
+      if (text === undefined || !path2) return reply(route, 404, { message: 'not found' });
+      return reply(route, 200, {
+        id: path2.id,
+        path: path2.path,
+        type: path2.type,
+        version: 1,
+        size: text.length,
+        content: text,
+        unavailable: null,
+      });
+    }
+    m = /^\/gates\/(g2)\/checklist$/.exec(path);
+    if (m && authed && req.method() === 'PATCH') {
+      const b = req.postDataJSON() as { key: string; checked: boolean };
+      const g = state.review.views.t1?.gate as { checklist: { key: string; checked: boolean }[] };
+      g.checklist = g.checklist.map((i) => (i.key === b.key ? { ...i, checked: b.checked } : i));
+      state.review.decisions.push({ id: 'g2', kind: `tick:${b.key}:${b.checked}`, body: {} });
+      return reply(route, 200, g);
     }
     return reply(route, 404, { message: 'not mocked' });
   });

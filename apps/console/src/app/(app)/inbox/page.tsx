@@ -1,7 +1,7 @@
-import { ComingSoon } from '@/components/shell/coming-soon';
+import { InboxScreen } from '@/components/review/inbox-screen';
 
 export const metadata = { title: 'Review Inbox' };
 
 export default function Page() {
-  return <ComingSoon href="/inbox" />;
+  return <InboxScreen />;
 }

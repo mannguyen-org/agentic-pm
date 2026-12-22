@@ -24,7 +24,9 @@ import type {
   FeedbackDto,
   InboxDto,
   ReviewDto,
-  ReviewsControllerInboxParams
+  ReviewViewDto,
+  ReviewsControllerInboxParams,
+  TaskDiffDto
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -48,6 +50,208 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getReviewsControllerViewUrl = (id: string,) => {
+
+
+
+
+  return `/tasks/${id}/review`
+}
+
+/**
+ * @summary UI-05: dữ liệu màn hình duyệt (task, run, artifact, gate, lịch sử)
+ */
+export const reviewsControllerView = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ReviewViewDto> => {
+
+  return apiFetch<ReviewViewDto>(getReviewsControllerViewUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReviewsControllerViewQueryKey = (id: string,) => {
+    const queryKey = [
+    `/tasks/${id}/review`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof reviewsControllerView>>, void>;
+    }
+
+
+export const getReviewsControllerViewQueryOptions = <TData = Awaited<ReturnType<typeof reviewsControllerView>>, TError = void>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerView>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReviewsControllerViewQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reviewsControllerView>>> = ({ signal }) => reviewsControllerView(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerView>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerView>>, TError> }
+}
+
+export type ReviewsControllerViewQueryResult = NonNullable<Awaited<ReturnType<typeof reviewsControllerView>>>
+export type ReviewsControllerViewQueryError = void
+
+
+/** @summary UI-05: dữ liệu màn hình duyệt (task, run, artifact, gate, lịch sử) */
+export function useReviewsControllerView<TData = Awaited<ReturnType<typeof reviewsControllerView>>, TError = void>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerView>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reviewsControllerView>>,
+          TError,
+          Awaited<ReturnType<typeof reviewsControllerView>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerView>>, TError> }
+/** @summary UI-05: dữ liệu màn hình duyệt (task, run, artifact, gate, lịch sử) */
+export function useReviewsControllerView<TData = Awaited<ReturnType<typeof reviewsControllerView>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerView>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reviewsControllerView>>,
+          TError,
+          Awaited<ReturnType<typeof reviewsControllerView>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerView>>, TError> }
+/** @summary UI-05: dữ liệu màn hình duyệt (task, run, artifact, gate, lịch sử) */
+export function useReviewsControllerView<TData = Awaited<ReturnType<typeof reviewsControllerView>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerView>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerView>>, TError> }
+/** @summary UI-05: dữ liệu màn hình duyệt (task, run, artifact, gate, lịch sử) */
+export function useReviewsControllerView<TData = Awaited<ReturnType<typeof reviewsControllerView>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerView>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerView>>, TError> } {
+
+  const queryOptions = getReviewsControllerViewQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerView>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getReviewsControllerDiffUrl = (id: string,) => {
+
+
+
+
+  return `/tasks/${id}/diff`
+}
+
+/**
+ * @summary UI-05: file và patch của PR do run mới nhất mở
+ */
+export const reviewsControllerDiff = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<TaskDiffDto> => {
+
+  return apiFetch<TaskDiffDto>(getReviewsControllerDiffUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReviewsControllerDiffQueryKey = (id: string,) => {
+    const queryKey = [
+    `/tasks/${id}/diff`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof reviewsControllerDiff>>, void>;
+    }
+
+
+export const getReviewsControllerDiffQueryOptions = <TData = Awaited<ReturnType<typeof reviewsControllerDiff>>, TError = void>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerDiff>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReviewsControllerDiffQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reviewsControllerDiff>>> = ({ signal }) => reviewsControllerDiff(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerDiff>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerDiff>>, TError> }
+}
+
+export type ReviewsControllerDiffQueryResult = NonNullable<Awaited<ReturnType<typeof reviewsControllerDiff>>>
+export type ReviewsControllerDiffQueryError = void
+
+
+/** @summary UI-05: file và patch của PR do run mới nhất mở */
+export function useReviewsControllerDiff<TData = Awaited<ReturnType<typeof reviewsControllerDiff>>, TError = void>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerDiff>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reviewsControllerDiff>>,
+          TError,
+          Awaited<ReturnType<typeof reviewsControllerDiff>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerDiff>>, TError> }
+/** @summary UI-05: file và patch của PR do run mới nhất mở */
+export function useReviewsControllerDiff<TData = Awaited<ReturnType<typeof reviewsControllerDiff>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerDiff>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reviewsControllerDiff>>,
+          TError,
+          Awaited<ReturnType<typeof reviewsControllerDiff>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerDiff>>, TError> }
+/** @summary UI-05: file và patch của PR do run mới nhất mở */
+export function useReviewsControllerDiff<TData = Awaited<ReturnType<typeof reviewsControllerDiff>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerDiff>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerDiff>>, TError> }
+/** @summary UI-05: file và patch của PR do run mới nhất mở */
+export function useReviewsControllerDiff<TData = Awaited<ReturnType<typeof reviewsControllerDiff>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerDiff>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerDiff>>, TError> } {
+
+  const queryOptions = getReviewsControllerDiffQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewsControllerDiff>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getReviewsControllerInboxUrl = (params?: ReviewsControllerInboxParams,) => {
   const normalizedParams = new URLSearchParams();
