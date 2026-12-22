@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ReviewsModule } from '../reviews/reviews.module.js';
 import { TasksModule } from '../tasks/tasks.module.js';
 import { RunResultsService } from './run-results.service.js';
+import { RunsListService } from './runs-list.service.js';
 import { RunsController } from './runs.controller.js';
 import { RunsService } from './runs.service.js';
 
@@ -9,6 +10,6 @@ import { RunsService } from './runs.service.js';
 @Module({
   imports: [ReviewsModule, TasksModule],
   controllers: [RunsController],
-  providers: [RunsService, RunResultsService],
+  providers: [RunsService, RunResultsService, RunsListService],
 })
 export class RunsModule {}

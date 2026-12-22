@@ -48,6 +48,8 @@ import { CurrentPrincipal, Roles } from '../auth/decorators.js';
 import { parseBody } from '../auth/dto.js';
 import type { Principal } from '../auth/policy.js';
 import { type ArtifactDto, type RunCompleteDto, RunResultsService } from './run-results.service.js';
+import { RunListDto, runListQuerySchema, RUN_LIST_FILTERS, RUN_LIST_MAX } from './runs-list.dto.js';
+import { RunsListService } from './runs-list.service.js';
 import { type RunDto, RunsService, type SseFrame } from './runs.service.js';
 
 const uuid = () => new ParseUUIDPipe();
@@ -211,7 +213,30 @@ export class RunsController {
   constructor(
     private readonly runs: RunsService,
     private readonly results: RunResultsService,
+    private readonly lists: RunsListService,
   ) {}
+
+  @Get('runs')
+  @Roles('pm', 'reporter')
+  @ApiOperation({ summary: 'Danh sách run (mới nhất trước), lọc theo dự án và trạng thái' })
+  @ApiQuery({ name: 'projectId', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, enum: RUN_LIST_FILTERS })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: `1–${RUN_LIST_MAX}, mặc định 50`,
+  })
+  @ApiQuery({
+    name: 'before',
+    required: false,
+    type: String,
+    description: '`next` của trang trước',
+  })
+  @ApiOkResponse({ type: RunListDto })
+  listRuns(@Query() query: Record<string, unknown>): Promise<RunListDto> {
+    return this.lists.list(parseBody(runListQuerySchema, query));
+  }
 
   @Post('tasks/:id/runs')
   @Roles('runner')
