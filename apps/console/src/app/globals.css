@@ -13,7 +13,7 @@
   --color-accent: #0a6cff;
   --color-accent-strong: #0a5fd8;
   --color-link: #0a5fd8;
-  --color-wall: #eef1f7;
+  --color-wall: #edf2fa;
 
   --color-tone-blue-bg: rgb(10 132 255 / 0.14);
   --color-tone-blue-fg: #0a55c2;
@@ -43,10 +43,11 @@
     font-family: var(--font-sans);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
+    /* Nền đơn sắc cùng tông màu nhấn (PM 21/12/2026): chỉ các sắc độ xanh, không pha hồng/lục. */
     background:
-      radial-gradient(55% 45% at 10% 5%, #bcd5ff 0%, rgb(188 213 255 / 0) 70%),
-      radial-gradient(45% 40% at 92% 8%, #ffd9e8 0%, rgb(255 217 232 / 0) 70%),
-      radial-gradient(55% 50% at 70% 100%, #c8f1e1 0%, rgb(200 241 225 / 0) 70%), var(--color-wall);
+      radial-gradient(55% 45% at 10% 5%, #c4d9ff 0%, rgb(196 217 255 / 0) 70%),
+      radial-gradient(45% 40% at 92% 8%, #dbe7ff 0%, rgb(219 231 255 / 0) 70%),
+      radial-gradient(55% 50% at 70% 100%, #d2e2fb 0%, rgb(210 226 251 / 0) 70%), var(--color-wall);
     background-attachment: fixed;
   }
   a {
@@ -75,5 +76,69 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* UI-05: nội dung Markdown của artifact trong màn hình duyệt. */
+@layer components {
+  .md-body {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .md-body :where(h1, h2, h3, h4) {
+    margin: 0.2em 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .md-body h1 {
+    font-size: 1.5em;
+  }
+  .md-body h2 {
+    font-size: 1.25em;
+  }
+  .md-body h3 {
+    font-size: 1.1em;
+  }
+  .md-body :where(p, ul, ol, blockquote, table, pre) {
+    margin: 0.25em 0;
+  }
+  .md-body :where(ul, ol) {
+    padding-left: 1.4em;
+  }
+  .md-body ul {
+    list-style: disc;
+  }
+  .md-body ol {
+    list-style: decimal;
+  }
+  .md-body code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: rgb(60 60 67 / 0.08);
+    border-radius: 6px;
+    padding: 0.1em 0.35em;
+  }
+  .md-body pre {
+    overflow-x: auto;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 0.8);
+    padding: 12px;
+  }
+  .md-body pre code {
+    background: none;
+    padding: 0;
+  }
+  .md-body table {
+    border-collapse: collapse;
+  }
+  .md-body :where(th, td) {
+    border: 1px solid rgb(60 60 67 / 0.16);
+    padding: 4px 10px;
+    text-align: left;
+  }
+  .md-body blockquote {
+    border-left: 3px solid rgb(10 108 255 / 0.4);
+    padding-left: 12px;
+    color: var(--color-ink-2);
   }
 }

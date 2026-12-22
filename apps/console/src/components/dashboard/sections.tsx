@@ -199,7 +199,7 @@ export function InboxPanel({ inbox, total, now }: { inbox: InboxDto; total: numb
           {inbox.gates.map((g) => (
             <li key={g.id}>
               <Link
-                href="/inbox"
+                href={`/projects/${g.projectId}`}
                 className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-ink"
               >
                 <Badge tone="orange">{g.code}</Badge>
@@ -215,7 +215,7 @@ export function InboxPanel({ inbox, total, now }: { inbox: InboxDto; total: numb
           {inbox.tasks.map((t) => (
             <li key={t.id}>
               <Link
-                href="/inbox"
+                href={`/inbox/${t.id}`}
                 className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-ink"
               >
                 <Badge tone={t.agentRole === 'developer' ? 'blue' : 'purple'}>

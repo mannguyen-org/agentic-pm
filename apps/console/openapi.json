@@ -1718,6 +1718,93 @@
         ]
       }
     },
+    "/tasks/{id}/review": {
+      "get": {
+        "operationId": "ReviewsController_view",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewViewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "UI-05: dữ liệu màn hình duyệt (task, run, artifact, gate, lịch sử)",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/tasks/{id}/diff": {
+      "get": {
+        "operationId": "ReviewsController_diff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDiffDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "PR không thuộc repo của dự án"
+          },
+          "502": {
+            "description": "GitHub lỗi"
+          },
+          "503": {
+            "description": "Chưa cấu hình GitHub App"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "UI-05: file và patch của PR do run mới nhất mở",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/reviews": {
       "get": {
         "operationId": "ReviewsController_inbox",
@@ -1908,6 +1995,51 @@
           }
         ],
         "summary": "Artifact của dự án: bản mới nhất mỗi đường dẫn, kèm số version",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/artifacts/{id}/content": {
+      "get": {
+        "operationId": "ArtifactsController_content",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactContentDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": "Không có artifact"
+          },
+          "503": {
+            "description": "Chưa cấu hình kho S3 (preview)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "UI-05: nội dung văn bản của artifact (≤ 1 MB) cho màn hình duyệt",
         "tags": [
           "artifacts"
         ]
@@ -4128,6 +4260,388 @@
           "feedback"
         ]
       },
+      "ReviewTaskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "queued",
+              "running",
+              "awaiting_review",
+              "changes_requested",
+              "approved",
+              "rejected",
+              "failed",
+              "blocked"
+            ]
+          },
+          "agentRole": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "ba",
+              "architect",
+              "designer",
+              "developer",
+              "reviewer",
+              "tester",
+              "security",
+              "sre",
+              "release",
+              "reporter"
+            ]
+          },
+          "skill": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "attempt": {
+            "type": "number"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              "P4",
+              "P5",
+              "P6",
+              "P7"
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "status",
+          "agentRole",
+          "skill",
+          "priority",
+          "attempt",
+          "phase",
+          "updatedAt"
+        ]
+      },
+      "ReviewProjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "done"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status"
+        ]
+      },
+      "ReviewRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "tokensIn": {
+            "type": "number"
+          },
+          "tokensOut": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "USD"
+          },
+          "prUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "skillVersion": {
+            "type": "string",
+            "nullable": true,
+            "description": "skill@version"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "model",
+          "summary",
+          "tokensIn",
+          "tokensOut",
+          "costUsd",
+          "prUrl",
+          "skillVersion",
+          "startedAt",
+          "endedAt"
+        ]
+      },
+      "ReviewArtifactDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "doc",
+              "diagram",
+              "mock",
+              "report",
+              "test"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "type",
+          "version",
+          "approved"
+        ]
+      },
+      "ReviewCommentViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "artifactId": {
+            "type": "string",
+            "nullable": true
+          },
+          "artifact": {
+            "type": "object",
+            "nullable": true,
+            "description": "{ path, version }"
+          },
+          "anchor": {
+            "type": "object",
+            "nullable": true,
+            "description": "{line} | {from,to} | {region}"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "artifactId",
+          "body"
+        ]
+      },
+      "ReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "changes",
+              "reject"
+            ]
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCommentViewDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "decision",
+          "reviewer",
+          "feedback",
+          "decidedAt",
+          "comments"
+        ]
+      },
+      "ReviewViewDto": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "$ref": "#/components/schemas/ReviewTaskDto"
+          },
+          "project": {
+            "$ref": "#/components/schemas/ReviewProjectDto"
+          },
+          "run": {
+            "nullable": true,
+            "description": "Run mới nhất",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewRunDto"
+              }
+            ]
+          },
+          "artifacts": {
+            "description": "Bản mới nhất mỗi path",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewArtifactDto"
+            }
+          },
+          "gate": {
+            "nullable": true,
+            "description": "Gate của phase chứa task",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GateDetailDto"
+              }
+            ]
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewDto"
+            }
+          }
+        },
+        "required": [
+          "task",
+          "project",
+          "run",
+          "artifacts",
+          "gate",
+          "reviews"
+        ]
+      },
+      "DiffFileDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "example": "modified"
+          },
+          "additions": {
+            "type": "number"
+          },
+          "deletions": {
+            "type": "number"
+          },
+          "patch": {
+            "type": "string",
+            "nullable": true,
+            "description": "null: nhị phân hoặc quá lớn"
+          }
+        },
+        "required": [
+          "path",
+          "status",
+          "additions",
+          "deletions",
+          "patch"
+        ]
+      },
+      "TaskDiffDto": {
+        "type": "object",
+        "properties": {
+          "prUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiffFileDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "PR quá nhiều file, chỉ trả 300 file đầu"
+          }
+        },
+        "required": [
+          "prUrl",
+          "files",
+          "truncated"
+        ]
+      },
       "InboxTaskDto": {
         "type": "object",
         "properties": {
@@ -4222,77 +4736,6 @@
         "required": [
           "tasks",
           "gates"
-        ]
-      },
-      "ReviewCommentViewDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "artifactId": {
-            "type": "string",
-            "nullable": true
-          },
-          "artifact": {
-            "type": "object",
-            "nullable": true,
-            "description": "{ path, version }"
-          },
-          "anchor": {
-            "type": "object",
-            "nullable": true,
-            "description": "{line} | {from,to} | {region}"
-          },
-          "body": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "artifactId",
-          "body"
-        ]
-      },
-      "ReviewDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "decision": {
-            "type": "string",
-            "enum": [
-              "approve",
-              "changes",
-              "reject"
-            ]
-          },
-          "reviewer": {
-            "type": "string"
-          },
-          "feedback": {
-            "type": "string",
-            "nullable": true
-          },
-          "decidedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "comments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReviewCommentViewDto"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "decision",
-          "reviewer",
-          "feedback",
-          "decidedAt",
-          "comments"
         ]
       },
       "FeedbackDto": {
@@ -4632,6 +5075,60 @@
           "phase",
           "taskId",
           "taskTitle"
+        ]
+      },
+      "ArtifactContentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "example": "docs/01-kickoff/prd.md"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "doc",
+              "diagram",
+              "mock",
+              "report",
+              "test"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "size": {
+            "type": "number",
+            "nullable": true,
+            "description": "Số byte; null khi chưa có trong kho"
+          },
+          "content": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nội dung UTF-8 (≤ 1 MB)"
+          },
+          "unavailable": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "missing",
+              "too_large",
+              "binary"
+            ],
+            "description": "Lý do không có content"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "type",
+          "version",
+          "size",
+          "content",
+          "unavailable"
         ]
       },
       "AuditEntryDto": {

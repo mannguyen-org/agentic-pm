@@ -360,6 +360,7 @@ Hình 8.1 – Sitemap
 - Lớp điều khiển (sidebar, toolbar, tab, nút) là kính trong mờ (`backdrop-filter: blur + saturate`) nổi trên nền.
 - Nội dung cần đọc lâu (bảng, artifact, form) nằm trên lớp kính đặc hơn.
 - Bo góc lớn và đồng tâm; nút dạng capsule; một màu nhấn xanh hệ thống; font hệ thống (SF Pro, Inter dự phòng).
+- Nền đơn sắc cùng tông màu nhấn: các dải xanh nhạt trên nền `#edf2fa`, không pha màu khác (PM 21/12/2026). Màu trạng thái của chip giữ nguyên.
 - Chữ trên kính luôn đạt tương phản ≥ 4.5:1.
 - Ba cỡ màn hình: desktop (sidebar kính nổi), tablet (thanh icon dọc, màn duyệt chia đôi), phone (thanh tab capsule nổi ở đáy, thanh hành động Duyệt ở đáy).
 
