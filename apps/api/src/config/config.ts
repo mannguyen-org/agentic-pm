@@ -27,6 +27,14 @@ export interface AppConfig {
   queue: QueueConfig | null;
   /** GitHub App (GH-02, RUN-02). null = chưa có GITHUB_ORG: repo-access trả 503. */
   github: GithubConfig | null;
+  /** REP-01: link trong báo cáo Telegram, ngân sách tháng (USD) để so. */
+  report: ReportConfig;
+}
+
+export interface ReportConfig {
+  /** URL gốc của PM Console, không có "/" cuối. */
+  consoleUrl: string;
+  monthlyBudgetUsd: number | null;
 }
 
 export interface GithubConfig {
@@ -178,6 +186,14 @@ const schema = z
       emptyToUndefined,
       z.coerce.number().int().min(1).max(50).default(2),
     ),
+    CONSOLE_URL: z.preprocess(
+      emptyToUndefined,
+      z
+        .url({ protocol: /^https?$/ })
+        .transform((u) => u.replace(/\/+$/, ''))
+        .optional(),
+    ),
+    MONTHLY_BUDGET_USD: z.preprocess(emptyToUndefined, z.coerce.number().positive().optional()),
     QUEUE_RETRY_BACKOFF_MS: z.preprocess(
       emptyToUndefined,
       z.coerce.number().int().min(0).max(86_400_000).default(600_000),
@@ -259,5 +275,11 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
           retryBackoffMs: e.QUEUE_RETRY_BACKOFF_MS,
         }
       : null,
+    report: {
+      // Mặc định: origin cụ thể đầu tiên trong CORS_ORIGINS (bỏ qua mẫu preview có *).
+      consoleUrl:
+        e.CONSOLE_URL ?? e.CORS_ORIGINS.find((o) => !o.includes('*')) ?? 'http://localhost:3000',
+      monthlyBudgetUsd: e.MONTHLY_BUDGET_USD ?? null,
+    },
   };
 }
