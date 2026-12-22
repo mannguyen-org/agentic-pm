@@ -319,10 +319,10 @@
 - **Thành phần:** REP (Báo cáo Hermes → Telegram) · **Ước lượng:** 6h · **Lịch:** 20/01/2027 → 22/01/2027
 - **Phụ thuộc:** API-05
 - **Các bước:**
-  - [ ] Bot Telegram (BotFather), giới hạn chat ID của PM
-  - [ ] Deploy hermes-agent trên Coolify, volume ~/.hermes
-  - [ ] Endpoint /reports/daily (token read-only) + fetch_report.py
-  - [ ] hermes cron 0 18 * * * --deliver telegram
+  - [ ] Bot Telegram (BotFather), giới hạn chat ID của PM (PM làm tay, checklist trong runbook REP-01)
+  - [ ] Deploy hermes-agent trên Coolify, volume ~/.hermes (`/opt/data`; app tạo tay + `infra/coolify/rep-01-hermes.sh`)
+  - [x] Endpoint /reports/daily (token read-only) + fetch_report.py
+  - [x] hermes cron 0 18 * * * --deliver telegram (`infra/hermes/register-cron.sh`, `--no-agent`: gửi nguyên văn, không LLM)
 - **DoD:** 18:00 nhận báo cáo đúng định dạng
 
 ### QA-01 · E2E test của Console
