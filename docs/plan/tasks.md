@@ -309,7 +309,7 @@
 - **Phụ thuộc:** RUN-01
 - **Các bước:**
   - [x] CLI trong api: daily-run, rework-run, watchdog, nightly-scan
-  - [ ] Coolify Scheduled Tasks: 0 8 * * *, 0 13 * * *, */15 * * * *, 0 2 * * * (script `infra/coolify/sch-01-schedules.sh`, apply sau merge)
+  - [x] Coolify Scheduled Tasks: 0 8 * * *, 0 13 * * *, */15 * * * *, 0 2 * * * (script `infra/coolify/sch-01-schedules.sh`, đã apply 22/12)
   - [x] Bảng job_execution lưu lịch sử chạy
   - [x] `POST /jobs/:job/run` (Run now), `GET /jobs/executions`; Dashboard hiện trạng thái lịch thật (bổ sung 22/12)
   - [x] Console chịu API cũ hơn: thiếu trường thì hiện "–", không sập (sự cố `/projects` 22/12)
