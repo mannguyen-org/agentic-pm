@@ -1,5 +1,10 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { evaluateGate, GATE_CHECKLISTS, type GateMetrics } from '@agentic-pm/shared';
+import {
+  evaluateGate,
+  GATE_CHECKLISTS,
+  projectProgress,
+  type GateMetrics,
+} from '@agentic-pm/shared';
 import type { Principal } from '../auth/policy.js';
 import { writeAudit } from '../common/audit.js';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
@@ -16,6 +21,10 @@ const DETAIL_INCLUDE = {
 
 type DetailRow = Prisma.ProjectGetPayload<{ include: typeof DETAIL_INCLUDE }>;
 type SummaryRow = Prisma.ProjectGetPayload<{ include: typeof SUMMARY_INCLUDE }>;
+const LIST_INCLUDE = {
+  ...SUMMARY_INCLUDE,
+  phases: { select: { code: true, status: true, tasks: { select: { status: true } } } },
+} as const satisfies Prisma.ProjectInclude;
 
 @Injectable()
 export class ProjectsService {
@@ -99,14 +108,42 @@ export class ProjectsService {
     return this.get(id);
   }
 
+  /** Danh sách dự án kèm tiến độ, việc chờ PM và chi phí agent (trang /projects). */
   async list(status?: 'active' | 'paused' | 'done') {
     const rows = await this.db().project.findMany({
       where: status ? { status } : {},
-      include: SUMMARY_INCLUDE,
+      include: LIST_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
-    const counts = await this.openBlocking(rows.map((r) => r.id));
-    return rows.map((r) => this.summary(r, counts.get(r.id) ?? 0));
+    const projectIds = rows.map((r) => r.id);
+    const [counts, costs] = await Promise.all([
+      this.openBlocking(projectIds),
+      Promise.all(
+        projectIds.map((projectId) =>
+          this.db().agentRun.aggregate({
+            _sum: { costUsd: true },
+            where: { task: { phase: { projectId } } },
+          }),
+        ),
+      ),
+    ]);
+    return rows.map((r, i) => {
+      const current = r.phases.find((p) => p.code === r.currentPhase);
+      return {
+        ...this.summary(r, counts.get(r.id) ?? 0),
+        progress: projectProgress({
+          projectStatus: r.status,
+          phases: r.phases,
+          currentPhaseTasks: current?.tasks.map((t) => t.status) ?? [],
+        }),
+        pendingGates: r.phases.filter((p) => p.status === 'awaiting_gate').length,
+        pendingReviews: r.phases.reduce(
+          (n, p) => n + p.tasks.filter((t) => t.status === 'awaiting_review').length,
+          0,
+        ),
+        costUsd: Number(costs[i]?._sum.costUsd ?? 0),
+      };
+    });
   }
 
   async get(id: string) {

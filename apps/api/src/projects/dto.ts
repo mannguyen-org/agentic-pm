@@ -122,6 +122,14 @@ export class ProjectSummaryDto {
   @ApiProperty() createdAt!: Date;
 }
 
+export class ProjectListItemDto extends ProjectSummaryDto {
+  @ApiProperty({ minimum: 0, maximum: 100, description: 'Tiến độ % (như Dashboard)' })
+  progress!: number;
+  @ApiProperty({ description: 'Gate đang chờ PM duyệt' }) pendingGates!: number;
+  @ApiProperty({ description: 'Task đang chờ PM duyệt (awaiting_review)' }) pendingReviews!: number;
+  @ApiProperty({ description: 'Tổng chi phí các run agent (USD)' }) costUsd!: number;
+}
+
 export class ProjectDetailDto extends ProjectSummaryDto {
   @ApiProperty({ type: Number, nullable: true }) tokenBudget!: number | null;
   @ApiProperty({ type: 'object', additionalProperties: true }) techStack!: unknown;
