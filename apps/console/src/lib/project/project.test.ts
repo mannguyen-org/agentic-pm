@@ -15,7 +15,7 @@ const task = (over: Partial<BoardTask>): BoardTask => ({
   phase: 'P0',
   status: 'draft',
   agentRole: 'analyst',
-  priority: 'normal',
+  priority: 'medium',
   attempt: 0,
   lastFailure: null,
   ...over,
@@ -77,8 +77,8 @@ describe('boardColumns (2a)', () => {
   it('trong cột: ưu tiên cao lên đầu', () => {
     const [first] = boardColumns(
       [
-        task({ id: 'n', status: 'queued', priority: 'normal' }),
-        task({ id: 'u', status: 'queued', priority: 'urgent' }),
+        task({ id: 'n', status: 'queued', priority: 'medium' }),
+        task({ id: 'u', status: 'queued', priority: 'critical' }),
         task({ id: 'h', status: 'queued', priority: 'high' }),
       ],
       null,

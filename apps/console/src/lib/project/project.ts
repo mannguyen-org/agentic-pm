@@ -46,7 +46,7 @@ export function taskChip(t: BoardTask): Chip | null {
   }
 }
 
-const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
+const PRIORITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 
 export type BoardColumn = {
   key: string;

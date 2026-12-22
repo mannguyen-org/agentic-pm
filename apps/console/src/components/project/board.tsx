@@ -68,8 +68,8 @@ export function Board({
                     <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
                       {t.phase} · {ROLE[t.agentRole] ?? t.agentRole}
                       {t.attempt > 1 ? ` · lần ${t.attempt}` : ''}
-                      {t.priority === 'urgent' || t.priority === 'high' ? (
-                        <Chip tone="orange">{t.priority === 'urgent' ? 'khẩn' : 'cao'}</Chip>
+                      {t.priority === 'critical' || t.priority === 'high' ? (
+                        <Chip tone="orange">{t.priority === 'critical' ? 'khẩn' : 'cao'}</Chip>
                       ) : null}
                       {t.chip ? <Chip tone={t.chip.tone}>{t.chip.text}</Chip> : null}
                     </span>
