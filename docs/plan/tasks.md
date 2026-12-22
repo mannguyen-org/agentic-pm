@@ -308,9 +308,11 @@
 - **Thành phần:** SCH (Scheduler (lịch chạy)) · **Ước lượng:** 4h · **Lịch:** 19/01/2027 → 20/01/2027
 - **Phụ thuộc:** RUN-01
 - **Các bước:**
-  - [ ] CLI trong api: daily-run, rework-run, watchdog, nightly-scan
-  - [ ] Coolify Scheduled Tasks: 0 8 * * *, 0 13 * * *, */15 * * * *, 0 2 * * *
-  - [ ] Bảng job_execution lưu lịch sử chạy
+  - [x] CLI trong api: daily-run, rework-run, watchdog, nightly-scan
+  - [ ] Coolify Scheduled Tasks: 0 8 * * *, 0 13 * * *, */15 * * * *, 0 2 * * * (script `infra/coolify/sch-01-schedules.sh`, apply sau merge)
+  - [x] Bảng job_execution lưu lịch sử chạy
+  - [x] `POST /jobs/:job/run` (Run now), `GET /jobs/executions`; Dashboard hiện trạng thái lịch thật (bổ sung 22/12)
+  - [x] Console chịu API cũ hơn: thiếu trường thì hiện "–", không sập (sự cố `/projects` 22/12)
 - **DoD:** Lịch 08:00 tự giao job; watchdog gỡ được run treo
 
 ### REP-01 · Hermes + Telegram
