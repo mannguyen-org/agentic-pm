@@ -38,6 +38,7 @@ export class DashboardService {
       this.cost(day.monthStart),
       this.scheduleStats(day),
     ]);
+    const executions = await this.todayExecutions(day.dayStart);
 
     const pendingTasks = new Map<string, number>();
     for (const t of inbox.tasks)
@@ -91,7 +92,10 @@ export class DashboardService {
       },
       projects: rows,
       inbox: { tasks: inbox.tasks.slice(0, INBOX_LIMIT), gates: inbox.gates.slice(0, INBOX_LIMIT) },
-      schedule: buildSchedule(now, schedule),
+      schedule: buildSchedule(now, schedule).map((item) => ({
+        ...item,
+        execution: executions.get(item.job) ?? null,
+      })),
     };
   }
 
@@ -143,6 +147,21 @@ export class DashboardService {
       _sum: { costUsd: true },
     });
     return Number(agg._sum.costUsd ?? 0);
+  }
+
+  /** SCH-01: lần chạy gần nhất của mỗi job từ đầu ngày (giờ VN). */
+  private async todayExecutions(from: Date) {
+    const rows = await this.db().jobExecution.findMany({
+      where: { startedAt: { gte: from } },
+      orderBy: { startedAt: 'desc' },
+      select: { job: true, status: true, startedAt: true, trigger: true },
+    });
+    const last = new Map<string, { status: string; startedAt: Date; trigger: string }>();
+    for (const r of rows) {
+      if (!last.has(r.job))
+        last.set(r.job, { status: r.status, startedAt: r.startedAt, trigger: r.trigger });
+    }
+    return last;
   }
 
   private async scheduleStats(day: ReturnType<typeof localDay>) {

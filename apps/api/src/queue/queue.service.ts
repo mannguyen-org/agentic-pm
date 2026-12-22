@@ -208,6 +208,29 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     return ids;
   }
 
+  /**
+   * SCH-01 (watchdog): trả chỗ các task đã giao mà runner chưa nhận, gỡ job cũ còn chờ
+   * trong BullMQ để không chạy trùng, rồi giao lại. Trả id task đã trả chỗ.
+   */
+  async redispatch(taskIds: readonly string[], actor: Principal = QUEUE_ACTOR): Promise<string[]> {
+    const { db, queue } = this.ready();
+    const freed: string[] = [];
+    for (const id of taskIds) {
+      const { count } = await db.task.updateMany({
+        where: { id, status: 'queued', dispatchedAt: { not: null } },
+        data: { dispatchedAt: null },
+      });
+      if (count === 0) continue;
+      freed.push(id);
+      await writeAudit(db, actor, 'queue.redispatch', 'task', id, {});
+    }
+    if (freed.length > 0) {
+      const waiting = await queue.getJobs(['waiting', 'prioritized', 'delayed']);
+      for (const j of waiting) if (freed.includes(j.data.taskId)) await j.remove();
+    }
+    return freed;
+  }
+
   private async remaining(tx: Tx, projectId: string): Promise<number | null> {
     const b = await projectBudget(tx, projectId);
     return b.limit === null ? null : Math.max(0, b.limit - b.used);
