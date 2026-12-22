@@ -243,6 +243,8 @@ export function InboxPanel({ inbox, total, now }: { inbox: InboxDto; total: numb
 }
 
 const STATE: Record<string, { text: string; dot: string; cls: string }> = {
+  failed: { text: 'lỗi', dot: 'bg-[#ff3b30]', cls: 'font-semibold text-tone-red-fg' },
+  skipped: { text: 'bỏ qua', dot: 'bg-[rgb(60_60_67/0.35)]', cls: 'text-ink-2' },
   done: { text: 'xong', dot: 'bg-[#34c759]', cls: 'font-semibold text-tone-green-fg' },
   running: { text: 'đang chạy', dot: 'bg-accent', cls: 'font-semibold text-tone-blue-fg' },
   passed: { text: 'đã qua giờ', dot: 'bg-[rgb(60_60_67/0.35)]', cls: 'text-ink-2' },
@@ -261,7 +263,11 @@ export function SchedulePanel({ schedule }: { schedule: ScheduleItemDto[] }) {
       </h2>
       <ol className="m-0 flex list-none flex-col gap-3 p-0">
         {schedule.map((s) => {
-          const st = STATE[s.state] ?? STATE['upcoming'];
+          // SCH-01: lần chạy job thật (job_execution) thắng trạng thái suy từ khung giờ.
+          // API cũ chưa có `execution` → giữ cách cũ.
+          const exec = s.execution ?? null;
+          const key = exec ? (exec.status === 'success' ? 'done' : exec.status) : s.state;
+          const st = STATE[key] ?? STATE['upcoming'];
           return (
             <li key={s.job} className="flex items-center gap-3 text-sm">
               <span aria-hidden="true" className={cn('size-2.5 flex-none rounded-full', st?.dot)} />
@@ -270,7 +276,10 @@ export function SchedulePanel({ schedule }: { schedule: ScheduleItemDto[] }) {
                 {s.label}
                 {s.runs !== null ? ` · ${s.runs} run` : ''}
               </span>
-              <span className={cn('text-xs', st?.cls)}>{st?.text}</span>
+              <span className={cn('text-xs', st?.cls)}>
+                {st?.text}
+                {exec?.trigger === 'manual' ? ' · chạy tay' : ''}
+              </span>
             </li>
           );
         })}

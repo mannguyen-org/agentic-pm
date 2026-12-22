@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type RequirementFileDtoStatus = typeof RequirementFileDtoStatus[keyof typeof RequirementFileDtoStatus];
-
+export type RequirementFileDtoStatus =
+  (typeof RequirementFileDtoStatus)[keyof typeof RequirementFileDtoStatus];
 
 export const RequirementFileDtoStatus = {
   pending: 'pending',

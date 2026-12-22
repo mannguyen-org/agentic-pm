@@ -6,8 +6,7 @@
  * OpenAPI spec version: console
  */
 
-export type ReviewTaskDtoPhase = typeof ReviewTaskDtoPhase[keyof typeof ReviewTaskDtoPhase];
-
+export type ReviewTaskDtoPhase = (typeof ReviewTaskDtoPhase)[keyof typeof ReviewTaskDtoPhase];
 
 export const ReviewTaskDtoPhase = {
   P0: 'P0',

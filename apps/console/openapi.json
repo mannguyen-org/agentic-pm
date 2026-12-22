@@ -2695,6 +2695,111 @@
           "runs"
         ]
       }
+    },
+    "/jobs/{job}/run": {
+      "post": {
+        "operationId": "SchedulerController_run",
+        "parameters": [
+          {
+            "name": "job",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "daily-run",
+                "rework-run",
+                "watchdog",
+                "nightly-scan"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobExecutionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Job không có trong lịch"
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chạy một job ngay (Run now của PM, hoặc scheduler). Lần trước còn đang chạy → trả skipped",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/executions": {
+      "get": {
+        "operationId": "SchedulerController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1–200, mặc định 50",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "job",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "daily-run",
+                "rework-run",
+                "watchdog",
+                "nightly-scan"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobExecutionDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lịch sử chạy job (mới nhất trước)",
+        "tags": [
+          "jobs"
+        ]
+      }
     }
   },
   "info": {
@@ -5000,6 +5105,36 @@
           "openBlockingQuestions"
         ]
       },
+      "ScheduleExecutionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "success",
+              "failed",
+              "skipped"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "cron",
+              "manual"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "startedAt",
+          "trigger"
+        ]
+      },
       "ScheduleItemDto": {
         "type": "object",
         "properties": {
@@ -5035,6 +5170,16 @@
           "runs": {
             "type": "number",
             "nullable": true
+          },
+          "execution": {
+            "nullable": true,
+            "description": "SCH-01: lần chạy gần nhất hôm nay (job_execution); null nếu chưa chạy",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleExecutionDto"
+              }
+            ]
           }
         },
         "required": [
@@ -5042,7 +5187,8 @@
           "job",
           "label",
           "state",
-          "runs"
+          "runs",
+          "execution"
         ]
       },
       "DashboardDto": {
@@ -6007,6 +6153,74 @@
           "prCreated",
           "artifacts",
           "questionIds"
+        ]
+      },
+      "JobExecutionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "job": {
+            "type": "string",
+            "enum": [
+              "daily-run",
+              "rework-run",
+              "watchdog",
+              "nightly-scan"
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "cron",
+              "manual"
+            ],
+            "description": "cron: Coolify Scheduled Task; manual: Run now"
+          },
+          "triggeredBy": {
+            "type": "string",
+            "description": "Người/dịch vụ kích hoạt"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "success",
+              "failed",
+              "skipped"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Kết quả: task đã giao, run đã gỡ, ghi chú…"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "job",
+          "trigger",
+          "triggeredBy",
+          "status",
+          "startedAt",
+          "endedAt",
+          "result",
+          "error"
         ]
       }
     }

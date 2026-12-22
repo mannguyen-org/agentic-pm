@@ -6,8 +6,7 @@
  * OpenAPI spec version: console
  */
 
-export type MeDtoRole = typeof MeDtoRole[keyof typeof MeDtoRole];
-
+export type MeDtoRole = (typeof MeDtoRole)[keyof typeof MeDtoRole];
 
 export const MeDtoRole = {
   pm: 'pm',

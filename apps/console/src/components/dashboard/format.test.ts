@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatPercent,
   formatUsd,
+  runNowNotice,
+  sumKnown,
   pendingNote,
   phaseLabel,
   projectChip,
@@ -26,6 +29,24 @@ describe('định dạng Dashboard', () => {
     [186.4, '$186'],
     [1234.5, '$1,235'],
   ])('formatUsd(%s) = %s', (n, s) => expect(formatUsd(n)).toBe(s));
+
+  // API cũ hơn Console (deploy lệch phiên bản): thiếu trường thì hiện "–", không sập trang.
+  it.each([undefined, null, Number.NaN])('formatUsd(%s) = –', (n) =>
+    expect(formatUsd(n)).toBe('–'),
+  );
+
+  it.each([
+    [42, '42%'],
+    [0, '0%'],
+    [undefined, '–'],
+    [null, '–'],
+  ])('formatPercent(%s) = %s', (n, s) => expect(formatPercent(n)).toBe(s));
+
+  it('sumKnown bỏ qua giá trị thiếu; không có giá trị nào → null', () => {
+    expect(sumKnown([1.5, undefined, 2, null])).toBe(3.5);
+    expect(sumKnown([undefined, null])).toBeNull();
+    expect(sumKnown([])).toBe(0);
+  });
 
   it('nhãn phase theo mẫu vòng đời', () => {
     expect(phaseLabel('P3')).toBe('P3 · Implement');
@@ -65,5 +86,37 @@ describe('định dạng Dashboard', () => {
     expect(waitedFor('2027-01-10T09:45:00Z', now)).toBe('15 phút');
     expect(waitedFor('2027-01-10T07:00:00Z', now)).toBe('3 giờ');
     expect(waitedFor('2027-01-08T09:00:00Z', now)).toBe('2 ngày');
+  });
+});
+
+describe('SCH-01 · Run now (POST /jobs/daily-run/run)', () => {
+  const exec = (over: Record<string, unknown>) => ({
+    status: 'success',
+    result: null,
+    error: null,
+    ...over,
+  });
+
+  it('giao được task / không có task', () => {
+    expect(runNowNotice(exec({ result: { dispatched: ['a', 'b'] } }))).toEqual({
+      tone: 'success',
+      text: 'Đã giao 2 task cho agent.',
+    });
+    expect(runNowNotice(exec({ result: { dispatched: [] } })).tone).toBe('info');
+    expect(runNowNotice(exec({ result: null })).text).toBe('Không có task nào sẵn sàng để chạy.');
+  });
+
+  it('lần trước còn chạy → bỏ qua; lỗi Redis và lỗi khác báo rõ', () => {
+    expect(runNowNotice(exec({ status: 'skipped' }))).toEqual({
+      tone: 'info',
+      text: 'daily-run đang chạy, chưa chạy thêm lần nữa.',
+    });
+    expect(
+      runNowNotice(exec({ status: 'failed', error: 'Chưa cấu hình hàng đợi (REDIS_URL)' })),
+    ).toEqual({ tone: 'error', text: 'Chưa cấu hình hàng đợi (REDIS_URL), chưa giao được task.' });
+    expect(runNowNotice(exec({ status: 'failed', error: 'boom' }))).toEqual({
+      tone: 'error',
+      text: 'Run now lỗi: boom',
+    });
   });
 });

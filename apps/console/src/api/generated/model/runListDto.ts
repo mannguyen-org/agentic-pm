@@ -10,8 +10,8 @@ import type { RunListItemDto } from './runListItemDto';
 export interface RunListDto {
   runs: RunListItemDto[];
   /**
-     * Truyền vào `before` để lấy trang sau
-     * @nullable
-     */
+   * Truyền vào `before` để lấy trang sau
+   * @nullable
+   */
   next: string | null;
 }

@@ -6,8 +6,7 @@
  * OpenAPI spec version: console
  */
 
-export type QuestionDtoStatus = typeof QuestionDtoStatus[keyof typeof QuestionDtoStatus];
-
+export type QuestionDtoStatus = (typeof QuestionDtoStatus)[keyof typeof QuestionDtoStatus];
 
 export const QuestionDtoStatus = {
   open: 'open',

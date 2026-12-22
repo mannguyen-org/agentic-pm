@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ArtifactSummaryDtoType = typeof ArtifactSummaryDtoType[keyof typeof ArtifactSummaryDtoType];
-
+export type ArtifactSummaryDtoType =
+  (typeof ArtifactSummaryDtoType)[keyof typeof ArtifactSummaryDtoType];
 
 export const ArtifactSummaryDtoType = {
   doc: 'doc',

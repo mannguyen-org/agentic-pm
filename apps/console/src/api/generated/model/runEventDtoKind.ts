@@ -6,8 +6,7 @@
  * OpenAPI spec version: console
  */
 
-export type RunEventDtoKind = typeof RunEventDtoKind[keyof typeof RunEventDtoKind];
-
+export type RunEventDtoKind = (typeof RunEventDtoKind)[keyof typeof RunEventDtoKind];
 
 export const RunEventDtoKind = {
   init: 'init',

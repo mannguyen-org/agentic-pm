@@ -5,10 +5,7 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import {
-  useMutation,
-  useQuery
-} from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -21,7 +18,7 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
 } from '@tanstack/react-query';
 
 import type {
@@ -38,35 +35,47 @@ import type {
   RunResponseDto,
   RunsControllerListParams,
   RunsControllerListRunsParams,
-  RunsControllerStreamParams
+  RunsControllerStreamParams,
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
 
-
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-
-const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
     if (!source) continue;
-    const entries = source instanceof Headers
-      ? source.entries()
-      : Symbol.iterator in source
-        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
-        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source,
+            );
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
   }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >;
 };
-
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -83,874 +92,1124 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getRunsControllerListRunsUrl = (params?: RunsControllerListRunsParams,) => {
+export const getRunsControllerListRunsUrl = (params?: RunsControllerListRunsParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-
     if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
+      normalizedParams.append(key, value === null ? 'null' : String(value));
     }
   });
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/runs?${stringifiedParams}` : `/runs`
-}
+  return stringifiedParams.length > 0 ? `/runs?${stringifiedParams}` : `/runs`;
+};
 
 /**
  * @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái
  */
-export const runsControllerListRuns = async (params?: RunsControllerListRunsParams, options?: Parameters<typeof apiFetch>[1]): Promise<RunListDto> => {
-
-  return apiFetch<RunListDto>(getRunsControllerListRunsUrl(params),
-  {
+export const runsControllerListRuns = async (
+  params?: RunsControllerListRunsParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RunListDto> => {
+  return apiFetch<RunListDto>(getRunsControllerListRunsUrl(params), {
     ...options,
-    method: 'GET'
+    method: 'GET',
+  });
+};
 
+export const getRunsControllerListRunsQueryKey = (params?: RunsControllerListRunsParams) => {
+  const queryKey = [`/runs`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof runsControllerListRuns>>,
+    unknown
+  >;
+};
 
-  }
-);}
-
-
-
-
-
-export const getRunsControllerListRunsQueryKey = (params?: RunsControllerListRunsParams,) => {
-    const queryKey = [
-    `/runs`, ...(params ? [params] : [])
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, unknown>;
-    }
-
-
-export const getRunsControllerListRunsQueryOptions = <TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(params?: RunsControllerListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getRunsControllerListRunsQueryOptions = <
+  TData = Awaited<ReturnType<typeof runsControllerListRuns>>,
+  TError = unknown,
+>(
+  params?: RunsControllerListRunsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
 ) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getRunsControllerListRunsQueryKey(params);
 
-  const queryKey =  queryOptions?.queryKey ?? getRunsControllerListRunsQueryKey(params);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof runsControllerListRuns>>> = ({ signal }) =>
+    runsControllerListRuns(params, { signal, ...requestOptions });
 
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof runsControllerListRuns>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> };
+};
 
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof runsControllerListRuns>>> = ({ signal }) => runsControllerListRuns(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> }
-}
-
-export type RunsControllerListRunsQueryResult = NonNullable<Awaited<ReturnType<typeof runsControllerListRuns>>>
-export type RunsControllerListRunsQueryError = unknown
-
+export type RunsControllerListRunsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerListRuns>>
+>;
+export type RunsControllerListRunsQueryError = unknown;
 
 /** @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái */
-export function useRunsControllerListRuns<TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(
- params: undefined |  RunsControllerListRunsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>> & Pick<
+export function useRunsControllerListRuns<
+  TData = Awaited<ReturnType<typeof runsControllerListRuns>>,
+  TError = unknown,
+>(
+  params: undefined | RunsControllerListRunsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof runsControllerListRuns>>,
           TError,
           Awaited<ReturnType<typeof runsControllerListRuns>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError>;
+};
 /** @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái */
-export function useRunsControllerListRuns<TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(
- params?: RunsControllerListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>> & Pick<
+export function useRunsControllerListRuns<
+  TData = Awaited<ReturnType<typeof runsControllerListRuns>>,
+  TError = unknown,
+>(
+  params?: RunsControllerListRunsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof runsControllerListRuns>>,
           TError,
           Awaited<ReturnType<typeof runsControllerListRuns>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError>;
+};
 /** @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái */
-export function useRunsControllerListRuns<TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(
- params?: RunsControllerListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> }
+export function useRunsControllerListRuns<
+  TData = Awaited<ReturnType<typeof runsControllerListRuns>>,
+  TError = unknown,
+>(
+  params?: RunsControllerListRunsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError>;
+};
 /** @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái */
-export function useRunsControllerListRuns<TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(
- params?: RunsControllerListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> } {
+export function useRunsControllerListRuns<
+  TData = Awaited<ReturnType<typeof runsControllerListRuns>>,
+  TError = unknown,
+>(
+  params?: RunsControllerListRunsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError>;
+} {
+  const queryOptions = getRunsControllerListRunsQueryOptions(params, options);
 
-  const queryOptions = getRunsControllerListRunsQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
-export const getRunsControllerOpenUrl = (id: string,) => {
-
-
-
-
-  return `/tasks/${id}/runs`
-}
+export const getRunsControllerOpenUrl = (id: string) => {
+  return `/tasks/${id}/runs`;
+};
 
 /**
  * @summary Runner mở run cho task đang chạy, nhận ngữ cảnh dựng prompt (RUN-03)
  */
-export const runsControllerOpen = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<RunContextDto> => {
-
-  return apiFetch<RunContextDto>(getRunsControllerOpenUrl(id),
-  {
+export const runsControllerOpen = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RunContextDto> => {
+  return apiFetch<RunContextDto>(getRunsControllerOpenUrl(id), {
     ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
+    method: 'POST',
+  });
+};
 
 export const getRunsControllerOpenMutationKey = () => ['runsControllerOpen'] as const;
 
-export const getRunsControllerOpenMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerOpen>>, TError,RunsControllerOpenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof runsControllerOpen>>, TError,RunsControllerOpenMutationVariables, TContext> => {
+export const getRunsControllerOpenMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runsControllerOpen>>,
+    TError,
+    RunsControllerOpenMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runsControllerOpen>>,
+  TError,
+  RunsControllerOpenMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRunsControllerOpenMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getRunsControllerOpenMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runsControllerOpen>>,
+    RunsControllerOpenMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
 
+    return runsControllerOpen(id, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type RunsControllerOpenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerOpen>>
+>;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runsControllerOpen>>, RunsControllerOpenMutationVariables> = (props) => {
-          const {id} = props ?? {};
+export type RunsControllerOpenMutationError = void;
+export type RunsControllerOpenMutationVariables = { id: string };
 
-          return  runsControllerOpen(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RunsControllerOpenMutationResult = NonNullable<Awaited<ReturnType<typeof runsControllerOpen>>>
-
-    export type RunsControllerOpenMutationError = void
-    export type RunsControllerOpenMutationVariables = {id: string}
-
-    /** @summary Runner mở run cho task đang chạy, nhận ngữ cảnh dựng prompt (RUN-03) */
-export const useRunsControllerOpen = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerOpen>>, TError,RunsControllerOpenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof runsControllerOpen>>,
-        TError,
-        RunsControllerOpenMutationVariables,
-        TContext
-      > => {
-      return useMutation(getRunsControllerOpenMutationOptions(options), queryClient);
-    }
-    export const getRunsControllerAppendUrl = (id: string,) => {
-
-
-
-
-  return `/runs/${id}/events`
-}
+/** @summary Runner mở run cho task đang chạy, nhận ngữ cảnh dựng prompt (RUN-03) */
+export const useRunsControllerOpen = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof runsControllerOpen>>,
+      TError,
+      RunsControllerOpenMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof runsControllerOpen>>,
+  TError,
+  RunsControllerOpenMutationVariables,
+  TContext
+> => {
+  return useMutation(getRunsControllerOpenMutationOptions(options), queryClient);
+};
+export const getRunsControllerAppendUrl = (id: string) => {
+  return `/runs/${id}/events`;
+};
 
 /**
  * @summary Runner đẩy log theo lô (idempotent theo seq)
  */
-export const runsControllerAppend = async (id: string,
-    runEventBatchDto: RunEventBatchDto, options?: Parameters<typeof apiFetch>[1]): Promise<AppendResultDto> => {
-
-  return apiFetch<AppendResultDto>(getRunsControllerAppendUrl(id),
-  {
+export const runsControllerAppend = async (
+  id: string,
+  runEventBatchDto: RunEventBatchDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AppendResultDto> => {
+  return apiFetch<AppendResultDto>(getRunsControllerAppendUrl(id), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(runEventBatchDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(runEventBatchDto),
+  });
+};
 
 export const getRunsControllerAppendMutationKey = () => ['runsControllerAppend'] as const;
 
-export const getRunsControllerAppendMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerAppend>>, TError,RunsControllerAppendMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof runsControllerAppend>>, TError,RunsControllerAppendMutationVariables, TContext> => {
+export const getRunsControllerAppendMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runsControllerAppend>>,
+    TError,
+    RunsControllerAppendMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runsControllerAppend>>,
+  TError,
+  RunsControllerAppendMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRunsControllerAppendMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getRunsControllerAppendMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runsControllerAppend>>,
+    RunsControllerAppendMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
 
+    return runsControllerAppend(id, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type RunsControllerAppendMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerAppend>>
+>;
+export type RunsControllerAppendMutationBody = RunEventBatchDto;
+export type RunsControllerAppendMutationError = void;
+export type RunsControllerAppendMutationVariables = { id: string; data: RunEventBatchDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runsControllerAppend>>, RunsControllerAppendMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  runsControllerAppend(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RunsControllerAppendMutationResult = NonNullable<Awaited<ReturnType<typeof runsControllerAppend>>>
-    export type RunsControllerAppendMutationBody = RunEventBatchDto
-    export type RunsControllerAppendMutationError = void
-    export type RunsControllerAppendMutationVariables = {id: string;data: RunEventBatchDto}
-
-    /** @summary Runner đẩy log theo lô (idempotent theo seq) */
-export const useRunsControllerAppend = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerAppend>>, TError,RunsControllerAppendMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof runsControllerAppend>>,
-        TError,
-        RunsControllerAppendMutationVariables,
-        TContext
-      > => {
-      return useMutation(getRunsControllerAppendMutationOptions(options), queryClient);
-    }
-    export const getRunsControllerListUrl = (id: string,
-    params?: RunsControllerListParams,) => {
+/** @summary Runner đẩy log theo lô (idempotent theo seq) */
+export const useRunsControllerAppend = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof runsControllerAppend>>,
+      TError,
+      RunsControllerAppendMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof runsControllerAppend>>,
+  TError,
+  RunsControllerAppendMutationVariables,
+  TContext
+> => {
+  return useMutation(getRunsControllerAppendMutationOptions(options), queryClient);
+};
+export const getRunsControllerListUrl = (id: string, params?: RunsControllerListParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-
     if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
+      normalizedParams.append(key, value === null ? 'null' : String(value));
     }
   });
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/runs/${id}/events?${stringifiedParams}` : `/runs/${id}/events`
-}
+  return stringifiedParams.length > 0
+    ? `/runs/${id}/events?${stringifiedParams}`
+    : `/runs/${id}/events`;
+};
 
 /**
  * @summary Log của run (tối đa 5000 dòng sau `after`)
  */
-export const runsControllerList = async (id: string,
-    params?: RunsControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<RunEventDto[]> => {
-
-  return apiFetch<RunEventDto[]>(getRunsControllerListUrl(id,params),
-  {
+export const runsControllerList = async (
+  id: string,
+  params?: RunsControllerListParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RunEventDto[]> => {
+  return apiFetch<RunEventDto[]>(getRunsControllerListUrl(id, params), {
     ...options,
-    method: 'GET'
+    method: 'GET',
+  });
+};
 
+export const getRunsControllerListQueryKey = (id: string, params?: RunsControllerListParams) => {
+  const queryKey = [`/runs/${id}/events`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof runsControllerList>>, void>;
+};
 
-  }
-);}
-
-
-
-
-
-export const getRunsControllerListQueryKey = (id: string,
-    params?: RunsControllerListParams,) => {
-    const queryKey = [
-    `/runs/${id}/events`, ...(params ? [params] : [])
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof runsControllerList>>, void>;
-    }
-
-
-export const getRunsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof runsControllerList>>, TError = void>(id: string,
-    params?: RunsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getRunsControllerListQueryOptions = <
+  TData = Awaited<ReturnType<typeof runsControllerList>>,
+  TError = void,
+>(
+  id: string,
+  params?: RunsControllerListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
 ) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getRunsControllerListQueryKey(id, params);
 
-  const queryKey =  queryOptions?.queryKey ?? getRunsControllerListQueryKey(id,params);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof runsControllerList>>> = ({ signal }) =>
+    runsControllerList(id, params, { signal, ...requestOptions });
 
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError>;
+  };
+};
 
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof runsControllerList>>> = ({ signal }) => runsControllerList(id,params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError> }
-}
-
-export type RunsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof runsControllerList>>>
-export type RunsControllerListQueryError = void
-
+export type RunsControllerListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerList>>
+>;
+export type RunsControllerListQueryError = void;
 
 /** @summary Log của run (tối đa 5000 dòng sau `after`) */
-export function useRunsControllerList<TData = Awaited<ReturnType<typeof runsControllerList>>, TError = void>(
- id: string,
-    params: undefined |  RunsControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>> & Pick<
+export function useRunsControllerList<
+  TData = Awaited<ReturnType<typeof runsControllerList>>,
+  TError = void,
+>(
+  id: string,
+  params: undefined | RunsControllerListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>> &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof runsControllerList>>,
           TError,
           Awaited<ReturnType<typeof runsControllerList>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError>;
+};
 /** @summary Log của run (tối đa 5000 dòng sau `after`) */
-export function useRunsControllerList<TData = Awaited<ReturnType<typeof runsControllerList>>, TError = void>(
- id: string,
-    params?: RunsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>> & Pick<
+export function useRunsControllerList<
+  TData = Awaited<ReturnType<typeof runsControllerList>>,
+  TError = void,
+>(
+  id: string,
+  params?: RunsControllerListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof runsControllerList>>,
           TError,
           Awaited<ReturnType<typeof runsControllerList>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError>;
+};
 /** @summary Log của run (tối đa 5000 dòng sau `after`) */
-export function useRunsControllerList<TData = Awaited<ReturnType<typeof runsControllerList>>, TError = void>(
- id: string,
-    params?: RunsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError> }
+export function useRunsControllerList<
+  TData = Awaited<ReturnType<typeof runsControllerList>>,
+  TError = void,
+>(
+  id: string,
+  params?: RunsControllerListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError>;
+};
 /** @summary Log của run (tối đa 5000 dòng sau `after`) */
-export function useRunsControllerList<TData = Awaited<ReturnType<typeof runsControllerList>>, TError = void>(
- id: string,
-    params?: RunsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError> } {
+export function useRunsControllerList<
+  TData = Awaited<ReturnType<typeof runsControllerList>>,
+  TError = void,
+>(
+  id: string,
+  params?: RunsControllerListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError>;
+} {
+  const queryOptions = getRunsControllerListQueryOptions(id, params, options);
 
-  const queryOptions = getRunsControllerListQueryOptions(id,params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerList>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
-export const getRunsControllerStreamUrl = (id: string,
-    params?: RunsControllerStreamParams,) => {
+export const getRunsControllerStreamUrl = (id: string, params?: RunsControllerStreamParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-
     if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
+      normalizedParams.append(key, value === null ? 'null' : String(value));
     }
   });
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/runs/${id}/stream?${stringifiedParams}` : `/runs/${id}/stream`
-}
+  return stringifiedParams.length > 0
+    ? `/runs/${id}/stream?${stringifiedParams}`
+    : `/runs/${id}/stream`;
+};
 
 /**
  * @summary Log realtime (SSE): phát lại log cũ, rồi log mới; event `end` khi run đóng
  */
-export const runsControllerStream = async (id: string,
-    params?: RunsControllerStreamParams, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
-
-  return apiFetch<void>(getRunsControllerStreamUrl(id,params),
-  {
+export const runsControllerStream = async (
+  id: string,
+  params?: RunsControllerStreamParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getRunsControllerStreamUrl(id, params), {
     ...options,
-    method: 'GET'
+    method: 'GET',
+  });
+};
 
-
-  }
-);}
-
-
-
-
-
-export const getRunsControllerStreamQueryKey = (id: string,
-    params?: RunsControllerStreamParams,) => {
-    const queryKey = [
-    `/runs/${id}/stream`, ...(params ? [params] : [])
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof runsControllerStream>>, void>;
-    }
-
-
-export const getRunsControllerStreamQueryOptions = <TData = Awaited<ReturnType<typeof runsControllerStream>>, TError = void>(id: string,
-    params?: RunsControllerStreamParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getRunsControllerStreamQueryKey = (
+  id: string,
+  params?: RunsControllerStreamParams,
 ) => {
+  const queryKey = [`/runs/${id}/stream`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof runsControllerStream>>,
+    void
+  >;
+};
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+export const getRunsControllerStreamQueryOptions = <
+  TData = Awaited<ReturnType<typeof runsControllerStream>>,
+  TError = void,
+>(
+  id: string,
+  params?: RunsControllerStreamParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getRunsControllerStreamQueryKey(id,params);
+  const queryKey = queryOptions?.queryKey ?? getRunsControllerStreamQueryKey(id, params);
 
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof runsControllerStream>>> = ({ signal }) =>
+    runsControllerStream(id, params, { signal, ...requestOptions });
 
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError>;
+  };
+};
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof runsControllerStream>>> = ({ signal }) => runsControllerStream(id,params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError> }
-}
-
-export type RunsControllerStreamQueryResult = NonNullable<Awaited<ReturnType<typeof runsControllerStream>>>
-export type RunsControllerStreamQueryError = void
-
+export type RunsControllerStreamQueryResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerStream>>
+>;
+export type RunsControllerStreamQueryError = void;
 
 /** @summary Log realtime (SSE): phát lại log cũ, rồi log mới; event `end` khi run đóng */
-export function useRunsControllerStream<TData = Awaited<ReturnType<typeof runsControllerStream>>, TError = void>(
- id: string,
-    params: undefined |  RunsControllerStreamParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>> & Pick<
+export function useRunsControllerStream<
+  TData = Awaited<ReturnType<typeof runsControllerStream>>,
+  TError = void,
+>(
+  id: string,
+  params: undefined | RunsControllerStreamParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof runsControllerStream>>,
           TError,
           Awaited<ReturnType<typeof runsControllerStream>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError>;
+};
 /** @summary Log realtime (SSE): phát lại log cũ, rồi log mới; event `end` khi run đóng */
-export function useRunsControllerStream<TData = Awaited<ReturnType<typeof runsControllerStream>>, TError = void>(
- id: string,
-    params?: RunsControllerStreamParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>> & Pick<
+export function useRunsControllerStream<
+  TData = Awaited<ReturnType<typeof runsControllerStream>>,
+  TError = void,
+>(
+  id: string,
+  params?: RunsControllerStreamParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof runsControllerStream>>,
           TError,
           Awaited<ReturnType<typeof runsControllerStream>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError>;
+};
 /** @summary Log realtime (SSE): phát lại log cũ, rồi log mới; event `end` khi run đóng */
-export function useRunsControllerStream<TData = Awaited<ReturnType<typeof runsControllerStream>>, TError = void>(
- id: string,
-    params?: RunsControllerStreamParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError> }
+export function useRunsControllerStream<
+  TData = Awaited<ReturnType<typeof runsControllerStream>>,
+  TError = void,
+>(
+  id: string,
+  params?: RunsControllerStreamParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError>;
+};
 /** @summary Log realtime (SSE): phát lại log cũ, rồi log mới; event `end` khi run đóng */
-export function useRunsControllerStream<TData = Awaited<ReturnType<typeof runsControllerStream>>, TError = void>(
- id: string,
-    params?: RunsControllerStreamParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError> } {
+export function useRunsControllerStream<
+  TData = Awaited<ReturnType<typeof runsControllerStream>>,
+  TError = void,
+>(
+  id: string,
+  params?: RunsControllerStreamParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof runsControllerStream>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError>;
+} {
+  const queryOptions = getRunsControllerStreamQueryOptions(id, params, options);
 
-  const queryOptions = getRunsControllerStreamQueryOptions(id,params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerStream>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
-export const getRunsControllerGetUrl = (id: string,) => {
-
-
-
-
-  return `/runs/${id}`
-}
+export const getRunsControllerGetUrl = (id: string) => {
+  return `/runs/${id}`;
+};
 
 /**
  * @summary Chi tiết run
  */
-export const runsControllerGet = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<RunResponseDto> => {
-
-  return apiFetch<RunResponseDto>(getRunsControllerGetUrl(id),
-  {
+export const runsControllerGet = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RunResponseDto> => {
+  return apiFetch<RunResponseDto>(getRunsControllerGetUrl(id), {
     ...options,
-    method: 'GET'
+    method: 'GET',
+  });
+};
 
+export const getRunsControllerGetQueryKey = (id: string) => {
+  const queryKey = [`/runs/${id}`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof runsControllerGet>>, void>;
+};
 
-  }
-);}
-
-
-
-
-
-export const getRunsControllerGetQueryKey = (id: string,) => {
-    const queryKey = [
-    `/runs/${id}`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof runsControllerGet>>, void>;
-    }
-
-
-export const getRunsControllerGetQueryOptions = <TData = Awaited<ReturnType<typeof runsControllerGet>>, TError = void>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getRunsControllerGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof runsControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
 ) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getRunsControllerGetQueryKey(id);
 
-  const queryKey =  queryOptions?.queryKey ?? getRunsControllerGetQueryKey(id);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof runsControllerGet>>> = ({ signal }) =>
+    runsControllerGet(id, { signal, ...requestOptions });
 
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError>;
+  };
+};
 
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof runsControllerGet>>> = ({ signal }) => runsControllerGet(id, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError> }
-}
-
-export type RunsControllerGetQueryResult = NonNullable<Awaited<ReturnType<typeof runsControllerGet>>>
-export type RunsControllerGetQueryError = void
-
+export type RunsControllerGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerGet>>
+>;
+export type RunsControllerGetQueryError = void;
 
 /** @summary Chi tiết run */
-export function useRunsControllerGet<TData = Awaited<ReturnType<typeof runsControllerGet>>, TError = void>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>> & Pick<
+export function useRunsControllerGet<
+  TData = Awaited<ReturnType<typeof runsControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>> &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof runsControllerGet>>,
           TError,
           Awaited<ReturnType<typeof runsControllerGet>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError>;
+};
 /** @summary Chi tiết run */
-export function useRunsControllerGet<TData = Awaited<ReturnType<typeof runsControllerGet>>, TError = void>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>> & Pick<
+export function useRunsControllerGet<
+  TData = Awaited<ReturnType<typeof runsControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>> &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof runsControllerGet>>,
           TError,
           Awaited<ReturnType<typeof runsControllerGet>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError>;
+};
 /** @summary Chi tiết run */
-export function useRunsControllerGet<TData = Awaited<ReturnType<typeof runsControllerGet>>, TError = void>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError> }
+export function useRunsControllerGet<
+  TData = Awaited<ReturnType<typeof runsControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError>;
+};
 /** @summary Chi tiết run */
-export function useRunsControllerGet<TData = Awaited<ReturnType<typeof runsControllerGet>>, TError = void>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError> } {
+export function useRunsControllerGet<
+  TData = Awaited<ReturnType<typeof runsControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError>;
+} {
+  const queryOptions = getRunsControllerGetQueryOptions(id, options);
 
-  const queryOptions = getRunsControllerGetQueryOptions(id,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerGet>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
-export const getRunsControllerCancelUrl = (id: string,) => {
-
-
-
-
-  return `/runs/${id}/cancel`
-}
+export const getRunsControllerCancelUrl = (id: string) => {
+  return `/runs/${id}/cancel`;
+};
 
 /**
  * @summary PM huỷ run đang chạy; task sẽ fail(cancelled) rồi bị block
  */
-export const runsControllerCancel = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<RunResponseDto> => {
-
-  return apiFetch<RunResponseDto>(getRunsControllerCancelUrl(id),
-  {
+export const runsControllerCancel = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RunResponseDto> => {
+  return apiFetch<RunResponseDto>(getRunsControllerCancelUrl(id), {
     ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
+    method: 'POST',
+  });
+};
 
 export const getRunsControllerCancelMutationKey = () => ['runsControllerCancel'] as const;
 
-export const getRunsControllerCancelMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerCancel>>, TError,RunsControllerCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof runsControllerCancel>>, TError,RunsControllerCancelMutationVariables, TContext> => {
+export const getRunsControllerCancelMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runsControllerCancel>>,
+    TError,
+    RunsControllerCancelMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runsControllerCancel>>,
+  TError,
+  RunsControllerCancelMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRunsControllerCancelMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getRunsControllerCancelMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runsControllerCancel>>,
+    RunsControllerCancelMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
 
+    return runsControllerCancel(id, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type RunsControllerCancelMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerCancel>>
+>;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runsControllerCancel>>, RunsControllerCancelMutationVariables> = (props) => {
-          const {id} = props ?? {};
+export type RunsControllerCancelMutationError = void;
+export type RunsControllerCancelMutationVariables = { id: string };
 
-          return  runsControllerCancel(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RunsControllerCancelMutationResult = NonNullable<Awaited<ReturnType<typeof runsControllerCancel>>>
-
-    export type RunsControllerCancelMutationError = void
-    export type RunsControllerCancelMutationVariables = {id: string}
-
-    /** @summary PM huỷ run đang chạy; task sẽ fail(cancelled) rồi bị block */
-export const useRunsControllerCancel = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerCancel>>, TError,RunsControllerCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof runsControllerCancel>>,
-        TError,
-        RunsControllerCancelMutationVariables,
-        TContext
-      > => {
-      return useMutation(getRunsControllerCancelMutationOptions(options), queryClient);
-    }
-    export const getRunsControllerFinishUrl = (id: string,) => {
-
-
-
-
-  return `/runs/${id}/finish`
-}
+/** @summary PM huỷ run đang chạy; task sẽ fail(cancelled) rồi bị block */
+export const useRunsControllerCancel = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof runsControllerCancel>>,
+      TError,
+      RunsControllerCancelMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof runsControllerCancel>>,
+  TError,
+  RunsControllerCancelMutationVariables,
+  TContext
+> => {
+  return useMutation(getRunsControllerCancelMutationOptions(options), queryClient);
+};
+export const getRunsControllerFinishUrl = (id: string) => {
+  return `/runs/${id}/finish`;
+};
 
 /**
  * @summary Runner đóng run: kết quả, token, chi phí
  */
-export const runsControllerFinish = async (id: string,
-    runFinishDto: RunFinishDto, options?: Parameters<typeof apiFetch>[1]): Promise<RunResponseDto> => {
-
-  return apiFetch<RunResponseDto>(getRunsControllerFinishUrl(id),
-  {
+export const runsControllerFinish = async (
+  id: string,
+  runFinishDto: RunFinishDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RunResponseDto> => {
+  return apiFetch<RunResponseDto>(getRunsControllerFinishUrl(id), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(runFinishDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(runFinishDto),
+  });
+};
 
 export const getRunsControllerFinishMutationKey = () => ['runsControllerFinish'] as const;
 
-export const getRunsControllerFinishMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerFinish>>, TError,RunsControllerFinishMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof runsControllerFinish>>, TError,RunsControllerFinishMutationVariables, TContext> => {
+export const getRunsControllerFinishMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runsControllerFinish>>,
+    TError,
+    RunsControllerFinishMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runsControllerFinish>>,
+  TError,
+  RunsControllerFinishMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRunsControllerFinishMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getRunsControllerFinishMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runsControllerFinish>>,
+    RunsControllerFinishMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
 
+    return runsControllerFinish(id, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type RunsControllerFinishMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerFinish>>
+>;
+export type RunsControllerFinishMutationBody = RunFinishDto;
+export type RunsControllerFinishMutationError = void;
+export type RunsControllerFinishMutationVariables = { id: string; data: RunFinishDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runsControllerFinish>>, RunsControllerFinishMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  runsControllerFinish(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RunsControllerFinishMutationResult = NonNullable<Awaited<ReturnType<typeof runsControllerFinish>>>
-    export type RunsControllerFinishMutationBody = RunFinishDto
-    export type RunsControllerFinishMutationError = void
-    export type RunsControllerFinishMutationVariables = {id: string;data: RunFinishDto}
-
-    /** @summary Runner đóng run: kết quả, token, chi phí */
-export const useRunsControllerFinish = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerFinish>>, TError,RunsControllerFinishMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof runsControllerFinish>>,
-        TError,
-        RunsControllerFinishMutationVariables,
-        TContext
-      > => {
-      return useMutation(getRunsControllerFinishMutationOptions(options), queryClient);
-    }
-    export const getRunsControllerRequestUploadsUrl = (id: string,) => {
-
-
-
-
-  return `/runs/${id}/artifacts`
-}
+/** @summary Runner đóng run: kết quả, token, chi phí */
+export const useRunsControllerFinish = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof runsControllerFinish>>,
+      TError,
+      RunsControllerFinishMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof runsControllerFinish>>,
+  TError,
+  RunsControllerFinishMutationVariables,
+  TContext
+> => {
+  return useMutation(getRunsControllerFinishMutationOptions(options), queryClient);
+};
+export const getRunsControllerRequestUploadsUrl = (id: string) => {
+  return `/runs/${id}/artifacts`;
+};
 
 /**
  * @summary Runner xin URL upload artifact lên kho (RUN-04, 2a)
  */
-export const runsControllerRequestUploads = async (id: string,
-    artifactUploadRequestDto: ArtifactUploadRequestDto, options?: Parameters<typeof apiFetch>[1]): Promise<ArtifactUploadsDto> => {
-
-  return apiFetch<ArtifactUploadsDto>(getRunsControllerRequestUploadsUrl(id),
-  {
+export const runsControllerRequestUploads = async (
+  id: string,
+  artifactUploadRequestDto: ArtifactUploadRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ArtifactUploadsDto> => {
+  return apiFetch<ArtifactUploadsDto>(getRunsControllerRequestUploadsUrl(id), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(artifactUploadRequestDto)
-  }
-);}
+    body: JSON.stringify(artifactUploadRequestDto),
+  });
+};
 
+export const getRunsControllerRequestUploadsMutationKey = () =>
+  ['runsControllerRequestUploads'] as const;
 
+export const getRunsControllerRequestUploadsMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runsControllerRequestUploads>>,
+    TError,
+    RunsControllerRequestUploadsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runsControllerRequestUploads>>,
+  TError,
+  RunsControllerRequestUploadsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRunsControllerRequestUploadsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runsControllerRequestUploads>>,
+    RunsControllerRequestUploadsMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
 
+    return runsControllerRequestUploads(id, data, requestOptions);
+  };
 
-export const getRunsControllerRequestUploadsMutationKey = () => ['runsControllerRequestUploads'] as const;
+  return { mutationFn, ...mutationOptions };
+};
 
-export const getRunsControllerRequestUploadsMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerRequestUploads>>, TError,RunsControllerRequestUploadsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof runsControllerRequestUploads>>, TError,RunsControllerRequestUploadsMutationVariables, TContext> => {
+export type RunsControllerRequestUploadsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerRequestUploads>>
+>;
+export type RunsControllerRequestUploadsMutationBody = ArtifactUploadRequestDto;
+export type RunsControllerRequestUploadsMutationError = void;
+export type RunsControllerRequestUploadsMutationVariables = {
+  id: string;
+  data: ArtifactUploadRequestDto;
+};
 
-const mutationKey = getRunsControllerRequestUploadsMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runsControllerRequestUploads>>, RunsControllerRequestUploadsMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  runsControllerRequestUploads(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RunsControllerRequestUploadsMutationResult = NonNullable<Awaited<ReturnType<typeof runsControllerRequestUploads>>>
-    export type RunsControllerRequestUploadsMutationBody = ArtifactUploadRequestDto
-    export type RunsControllerRequestUploadsMutationError = void
-    export type RunsControllerRequestUploadsMutationVariables = {id: string;data: ArtifactUploadRequestDto}
-
-    /** @summary Runner xin URL upload artifact lên kho (RUN-04, 2a) */
-export const useRunsControllerRequestUploads = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerRequestUploads>>, TError,RunsControllerRequestUploadsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof runsControllerRequestUploads>>,
-        TError,
-        RunsControllerRequestUploadsMutationVariables,
-        TContext
-      > => {
-      return useMutation(getRunsControllerRequestUploadsMutationOptions(options), queryClient);
-    }
-    export const getRunsControllerCompleteUrl = (id: string,) => {
-
-
-
-
-  return `/runs/${id}/complete`
-}
+/** @summary Runner xin URL upload artifact lên kho (RUN-04, 2a) */
+export const useRunsControllerRequestUploads = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof runsControllerRequestUploads>>,
+      TError,
+      RunsControllerRequestUploadsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof runsControllerRequestUploads>>,
+  TError,
+  RunsControllerRequestUploadsMutationVariables,
+  TContext
+> => {
+  return useMutation(getRunsControllerRequestUploadsMutationOptions(options), queryClient);
+};
+export const getRunsControllerCompleteUrl = (id: string) => {
+  return `/runs/${id}/complete`;
+};
 
 /**
  * @summary Runner báo run thành công: mở PR, ghi artifact, câu hỏi; task → awaiting_review
  */
-export const runsControllerComplete = async (id: string,
-    runCompleteRequestDto: RunCompleteRequestDto, options?: Parameters<typeof apiFetch>[1]): Promise<RunCompleteResponseDto> => {
-
-  return apiFetch<RunCompleteResponseDto>(getRunsControllerCompleteUrl(id),
-  {
+export const runsControllerComplete = async (
+  id: string,
+  runCompleteRequestDto: RunCompleteRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RunCompleteResponseDto> => {
+  return apiFetch<RunCompleteResponseDto>(getRunsControllerCompleteUrl(id), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(runCompleteRequestDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(runCompleteRequestDto),
+  });
+};
 
 export const getRunsControllerCompleteMutationKey = () => ['runsControllerComplete'] as const;
 
-export const getRunsControllerCompleteMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerComplete>>, TError,RunsControllerCompleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof runsControllerComplete>>, TError,RunsControllerCompleteMutationVariables, TContext> => {
+export const getRunsControllerCompleteMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runsControllerComplete>>,
+    TError,
+    RunsControllerCompleteMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runsControllerComplete>>,
+  TError,
+  RunsControllerCompleteMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRunsControllerCompleteMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getRunsControllerCompleteMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runsControllerComplete>>,
+    RunsControllerCompleteMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
 
+    return runsControllerComplete(id, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type RunsControllerCompleteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runsControllerComplete>>
+>;
+export type RunsControllerCompleteMutationBody = RunCompleteRequestDto;
+export type RunsControllerCompleteMutationError = void;
+export type RunsControllerCompleteMutationVariables = { id: string; data: RunCompleteRequestDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runsControllerComplete>>, RunsControllerCompleteMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  runsControllerComplete(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RunsControllerCompleteMutationResult = NonNullable<Awaited<ReturnType<typeof runsControllerComplete>>>
-    export type RunsControllerCompleteMutationBody = RunCompleteRequestDto
-    export type RunsControllerCompleteMutationError = void
-    export type RunsControllerCompleteMutationVariables = {id: string;data: RunCompleteRequestDto}
-
-    /** @summary Runner báo run thành công: mở PR, ghi artifact, câu hỏi; task → awaiting_review */
-export const useRunsControllerComplete = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runsControllerComplete>>, TError,RunsControllerCompleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof runsControllerComplete>>,
-        TError,
-        RunsControllerCompleteMutationVariables,
-        TContext
-      > => {
-      return useMutation(getRunsControllerCompleteMutationOptions(options), queryClient);
-    }
+/** @summary Runner báo run thành công: mở PR, ghi artifact, câu hỏi; task → awaiting_review */
+export const useRunsControllerComplete = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof runsControllerComplete>>,
+      TError,
+      RunsControllerCompleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof runsControllerComplete>>,
+  TError,
+  RunsControllerCompleteMutationVariables,
+  TContext
+> => {
+  return useMutation(getRunsControllerCompleteMutationOptions(options), queryClient);
+};

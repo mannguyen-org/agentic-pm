@@ -18,9 +18,9 @@ export interface ReviewRunDto {
   /** @nullable */
   prUrl: string | null;
   /**
-     * skill@version
-     * @nullable
-     */
+   * skill@version
+   * @nullable
+   */
   skillVersion: string | null;
   startedAt: string;
   /** @nullable */

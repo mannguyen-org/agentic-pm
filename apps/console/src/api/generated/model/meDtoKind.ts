@@ -6,8 +6,7 @@
  * OpenAPI spec version: console
  */
 
-export type MeDtoKind = typeof MeDtoKind[keyof typeof MeDtoKind];
-
+export type MeDtoKind = (typeof MeDtoKind)[keyof typeof MeDtoKind];
 
 export const MeDtoKind = {
   user: 'user',

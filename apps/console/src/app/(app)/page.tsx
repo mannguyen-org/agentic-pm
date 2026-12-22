@@ -8,7 +8,8 @@ import {
   getDashboardControllerGetQueryKey,
   useDashboardControllerGet,
 } from '@/api/generated/dashboard/dashboard';
-import { useQueueControllerDispatch } from '@/api/generated/queue/queue';
+import { useSchedulerControllerRun } from '@/api/generated/jobs/jobs';
+import { runNowNotice } from '@/components/dashboard/format';
 import { InboxPanel, KpiRow, ProjectsPanel, SchedulePanel } from '@/components/dashboard/sections';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Skeleton } from '@/components/ui/empty-state';
@@ -41,14 +42,10 @@ export default function DashboardPage() {
     query: { refetchInterval: REFRESH_MS, refetchOnWindowFocus: true },
   });
   const [notice, setNotice] = useState<Notice | null>(null);
-  const dispatch = useQueueControllerDispatch({
+  // SCH-01: Run now = chạy job daily-run ngay (ghi job_execution, không chạy chồng với cron).
+  const dispatch = useSchedulerControllerRun({
     mutation: {
-      onSuccess: (r) =>
-        setNotice(
-          r.dispatched.length > 0
-            ? { tone: 'success', text: `Đã giao ${r.dispatched.length} task cho agent.` }
-            : { tone: 'info', text: 'Không có task nào sẵn sàng để chạy.' },
-        ),
+      onSuccess: (exec) => setNotice(runNowNotice(exec)),
       onError: (e) => setNotice({ tone: 'error', text: dispatchError(e) }),
       onSettled: () =>
         void queryClient.invalidateQueries({ queryKey: getDashboardControllerGetQueryKey() }),
@@ -79,7 +76,7 @@ export default function DashboardPage() {
           <>
             <Button
               icon="play"
-              onClick={() => dispatch.mutate()}
+              onClick={() => dispatch.mutate({ job: 'daily-run' })}
               disabled={dispatch.isPending}
               aria-label="Run now: giao ngay các task đã sẵn sàng"
             >

@@ -59,8 +59,22 @@ export const DASHBOARD = {
     gates: [{ id: 'g1', code: 'G3', projectId: 'p3', projectCode: 'BOOKING-SPA', phase: 'P2' }],
   },
   schedule: [
-    { time: '08:00', job: 'daily-run', label: 'daily-run', state: 'done', runs: 18 },
-    { time: '13:00', job: 'rework-run', label: 'rework-run', state: 'running', runs: 3 },
+    {
+      time: '08:00',
+      job: 'daily-run',
+      label: 'daily-run',
+      state: 'done',
+      runs: 18,
+      execution: { status: 'success', startedAt: '2027-01-10T01:00:00.000Z', trigger: 'cron' },
+    },
+    {
+      time: '13:00',
+      job: 'rework-run',
+      label: 'rework-run',
+      state: 'running',
+      runs: 3,
+      execution: null,
+    },
     {
       time: '18:00',
       job: 'daily-report',
@@ -483,12 +497,21 @@ export async function mockApi(page: Page) {
       state.dashboardCalls += 1;
       return authed ? reply(route, 200, DASHBOARD) : reply(route, 401, { message: 'Unauthorized' });
     }
-    if (path === '/queue/dispatch' && req.method() === 'POST') {
+    if (path === '/jobs/daily-run/run' && req.method() === 'POST') {
       state.dispatchCalls += 1;
       if (!authed) return reply(route, 401, { message: 'Unauthorized' });
-      return state.dispatchStatus === 200
-        ? reply(route, 200, { dispatched: ['t7', 't8'] })
-        : reply(route, state.dispatchStatus, { message: 'Service Unavailable' });
+      const ok = state.dispatchStatus === 200;
+      return reply(route, 200, {
+        id: `exec-${state.dispatchCalls}`,
+        job: 'daily-run',
+        trigger: 'manual',
+        triggeredBy: 'pm:Mẫn',
+        status: ok ? 'success' : 'failed',
+        startedAt: '2027-01-10T03:00:00.000Z',
+        endedAt: '2027-01-10T03:00:01.000Z',
+        result: ok ? { dispatched: ['t7', 't8'] } : null,
+        error: ok ? null : 'Chưa cấu hình hàng đợi (REDIS_URL)',
+      });
     }
     if (path === '/projects' && req.method() === 'GET') {
       if (!authed) return reply(route, 401, { message: 'Unauthorized' });

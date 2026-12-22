@@ -9,8 +9,8 @@ import type { ArtifactFileDto } from './artifactFileDto';
 
 export interface ArtifactUploadRequestDto {
   /**
-     * @minItems 1
-     * @maxItems 50
-     */
+   * @minItems 1
+   * @maxItems 50
+   */
   files: ArtifactFileDto[];
 }

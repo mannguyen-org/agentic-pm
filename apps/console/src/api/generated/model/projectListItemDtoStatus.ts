@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ProjectListItemDtoStatus = typeof ProjectListItemDtoStatus[keyof typeof ProjectListItemDtoStatus];
-
+export type ProjectListItemDtoStatus =
+  (typeof ProjectListItemDtoStatus)[keyof typeof ProjectListItemDtoStatus];
 
 export const ProjectListItemDtoStatus = {
   active: 'active',

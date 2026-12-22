@@ -5,9 +5,7 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import {
-  useQuery
-} from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -17,20 +15,14 @@ import type {
   QueryKey,
   UndefinedInitialDataOptions,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
 } from '@tanstack/react-query';
 
-import type {
-  ArtifactContentDto,
-  ArtifactSummaryDto
-} from '../model';
+import type { ArtifactContentDto, ArtifactSummaryDto } from '../model';
 
 import { apiFetch } from '../../fetcher';
 
-
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
-
-
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -47,205 +39,302 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getArtifactsControllerListUrl = (projectId: string,) => {
-
-
-
-
-  return `/projects/${projectId}/artifacts`
-}
+export const getArtifactsControllerListUrl = (projectId: string) => {
+  return `/projects/${projectId}/artifacts`;
+};
 
 /**
  * @summary Artifact của dự án: bản mới nhất mỗi đường dẫn, kèm số version
  */
-export const artifactsControllerList = async (projectId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ArtifactSummaryDto[]> => {
-
-  return apiFetch<ArtifactSummaryDto[]>(getArtifactsControllerListUrl(projectId),
-  {
+export const artifactsControllerList = async (
+  projectId: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ArtifactSummaryDto[]> => {
+  return apiFetch<ArtifactSummaryDto[]>(getArtifactsControllerListUrl(projectId), {
     ...options,
-    method: 'GET'
+    method: 'GET',
+  });
+};
 
+export const getArtifactsControllerListQueryKey = (projectId: string) => {
+  const queryKey = [`/projects/${projectId}/artifacts`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof artifactsControllerList>>,
+    void
+  >;
+};
 
-  }
-);}
-
-
-
-
-
-export const getArtifactsControllerListQueryKey = (projectId: string,) => {
-    const queryKey = [
-    `/projects/${projectId}/artifacts`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof artifactsControllerList>>, void>;
-    }
-
-
-export const getArtifactsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof artifactsControllerList>>, TError = void>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getArtifactsControllerListQueryOptions = <
+  TData = Awaited<ReturnType<typeof artifactsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
 ) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getArtifactsControllerListQueryKey(projectId);
 
-  const queryKey =  queryOptions?.queryKey ?? getArtifactsControllerListQueryKey(projectId);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof artifactsControllerList>>> = ({
+    signal,
+  }) => artifactsControllerList(projectId, { signal, ...requestOptions });
 
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError>;
+  };
+};
 
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof artifactsControllerList>>> = ({ signal }) => artifactsControllerList(projectId, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError> }
-}
-
-export type ArtifactsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof artifactsControllerList>>>
-export type ArtifactsControllerListQueryError = void
-
+export type ArtifactsControllerListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof artifactsControllerList>>
+>;
+export type ArtifactsControllerListQueryError = void;
 
 /** @summary Artifact của dự án: bản mới nhất mỗi đường dẫn, kèm số version */
-export function useArtifactsControllerList<TData = Awaited<ReturnType<typeof artifactsControllerList>>, TError = void>(
- projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>> & Pick<
+export function useArtifactsControllerList<
+  TData = Awaited<ReturnType<typeof artifactsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof artifactsControllerList>>,
           TError,
           Awaited<ReturnType<typeof artifactsControllerList>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError>;
+};
 /** @summary Artifact của dự án: bản mới nhất mỗi đường dẫn, kèm số version */
-export function useArtifactsControllerList<TData = Awaited<ReturnType<typeof artifactsControllerList>>, TError = void>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>> & Pick<
+export function useArtifactsControllerList<
+  TData = Awaited<ReturnType<typeof artifactsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof artifactsControllerList>>,
           TError,
           Awaited<ReturnType<typeof artifactsControllerList>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError>;
+};
 /** @summary Artifact của dự án: bản mới nhất mỗi đường dẫn, kèm số version */
-export function useArtifactsControllerList<TData = Awaited<ReturnType<typeof artifactsControllerList>>, TError = void>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError> }
+export function useArtifactsControllerList<
+  TData = Awaited<ReturnType<typeof artifactsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError>;
+};
 /** @summary Artifact của dự án: bản mới nhất mỗi đường dẫn, kèm số version */
-export function useArtifactsControllerList<TData = Awaited<ReturnType<typeof artifactsControllerList>>, TError = void>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError> } {
+export function useArtifactsControllerList<
+  TData = Awaited<ReturnType<typeof artifactsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError>;
+} {
+  const queryOptions = getArtifactsControllerListQueryOptions(projectId, options);
 
-  const queryOptions = getArtifactsControllerListQueryOptions(projectId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerList>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
-export const getArtifactsControllerContentUrl = (id: string,) => {
-
-
-
-
-  return `/artifacts/${id}/content`
-}
+export const getArtifactsControllerContentUrl = (id: string) => {
+  return `/artifacts/${id}/content`;
+};
 
 /**
  * @summary UI-05: nội dung văn bản của artifact (≤ 1 MB) cho màn hình duyệt
  */
-export const artifactsControllerContent = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ArtifactContentDto> => {
-
-  return apiFetch<ArtifactContentDto>(getArtifactsControllerContentUrl(id),
-  {
+export const artifactsControllerContent = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ArtifactContentDto> => {
+  return apiFetch<ArtifactContentDto>(getArtifactsControllerContentUrl(id), {
     ...options,
-    method: 'GET'
+    method: 'GET',
+  });
+};
 
+export const getArtifactsControllerContentQueryKey = (id: string) => {
+  const queryKey = [`/artifacts/${id}/content`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof artifactsControllerContent>>,
+    void
+  >;
+};
 
-  }
-);}
-
-
-
-
-
-export const getArtifactsControllerContentQueryKey = (id: string,) => {
-    const queryKey = [
-    `/artifacts/${id}/content`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, void>;
-    }
-
-
-export const getArtifactsControllerContentQueryOptions = <TData = Awaited<ReturnType<typeof artifactsControllerContent>>, TError = void>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getArtifactsControllerContentQueryOptions = <
+  TData = Awaited<ReturnType<typeof artifactsControllerContent>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
 ) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getArtifactsControllerContentQueryKey(id);
 
-  const queryKey =  queryOptions?.queryKey ?? getArtifactsControllerContentQueryKey(id);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof artifactsControllerContent>>> = ({
+    signal,
+  }) => artifactsControllerContent(id, { signal, ...requestOptions });
 
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError>;
+  };
+};
 
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof artifactsControllerContent>>> = ({ signal }) => artifactsControllerContent(id, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError> }
-}
-
-export type ArtifactsControllerContentQueryResult = NonNullable<Awaited<ReturnType<typeof artifactsControllerContent>>>
-export type ArtifactsControllerContentQueryError = void
-
+export type ArtifactsControllerContentQueryResult = NonNullable<
+  Awaited<ReturnType<typeof artifactsControllerContent>>
+>;
+export type ArtifactsControllerContentQueryError = void;
 
 /** @summary UI-05: nội dung văn bản của artifact (≤ 1 MB) cho màn hình duyệt */
-export function useArtifactsControllerContent<TData = Awaited<ReturnType<typeof artifactsControllerContent>>, TError = void>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>> & Pick<
+export function useArtifactsControllerContent<
+  TData = Awaited<ReturnType<typeof artifactsControllerContent>>,
+  TError = void,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof artifactsControllerContent>>,
           TError,
           Awaited<ReturnType<typeof artifactsControllerContent>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError>;
+};
 /** @summary UI-05: nội dung văn bản của artifact (≤ 1 MB) cho màn hình duyệt */
-export function useArtifactsControllerContent<TData = Awaited<ReturnType<typeof artifactsControllerContent>>, TError = void>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>> & Pick<
+export function useArtifactsControllerContent<
+  TData = Awaited<ReturnType<typeof artifactsControllerContent>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof artifactsControllerContent>>,
           TError,
           Awaited<ReturnType<typeof artifactsControllerContent>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError>;
+};
 /** @summary UI-05: nội dung văn bản của artifact (≤ 1 MB) cho màn hình duyệt */
-export function useArtifactsControllerContent<TData = Awaited<ReturnType<typeof artifactsControllerContent>>, TError = void>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError> }
+export function useArtifactsControllerContent<
+  TData = Awaited<ReturnType<typeof artifactsControllerContent>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError>;
+};
 /** @summary UI-05: nội dung văn bản của artifact (≤ 1 MB) cho màn hình duyệt */
-export function useArtifactsControllerContent<TData = Awaited<ReturnType<typeof artifactsControllerContent>>, TError = void>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError> } {
+export function useArtifactsControllerContent<
+  TData = Awaited<ReturnType<typeof artifactsControllerContent>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof artifactsControllerContent>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError>;
+} {
+  const queryOptions = getArtifactsControllerContentQueryOptions(id, options);
 
-  const queryOptions = getArtifactsControllerContentQueryOptions(id,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof artifactsControllerContent>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-
-
-
-
-

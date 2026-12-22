@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type UpdateTaskDtoPriority = typeof UpdateTaskDtoPriority[keyof typeof UpdateTaskDtoPriority];
-
+export type UpdateTaskDtoPriority =
+  (typeof UpdateTaskDtoPriority)[keyof typeof UpdateTaskDtoPriority];
 
 export const UpdateTaskDtoPriority = {
   critical: 'critical',

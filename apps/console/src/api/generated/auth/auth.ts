@@ -5,10 +5,7 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import {
-  useMutation,
-  useQuery
-} from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -21,7 +18,7 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
 } from '@tanstack/react-query';
 
 import type {
@@ -30,35 +27,47 @@ import type {
   CreatedServiceTokenDto,
   LoginDto,
   MeDto,
-  ServiceTokenDto
+  ServiceTokenDto,
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
 
-
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-
-const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
     if (!source) continue;
-    const entries = source instanceof Headers
-      ? source.entries()
-      : Symbol.iterator in source
-        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
-        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source,
+            );
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
   }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >;
 };
-
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -76,559 +85,656 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 export const getAuthControllerLoginUrl = () => {
-
-
-
-
-  return `/auth/login`
-}
+  return `/auth/login`;
+};
 
 /**
  * @summary PM đăng nhập: email + mật khẩu + TOTP. Refresh token đặt trong cookie
  */
-export const authControllerLogin = async (loginDto: LoginDto, options?: Parameters<typeof apiFetch>[1]): Promise<AccessTokenDto> => {
-
-  return apiFetch<AccessTokenDto>(getAuthControllerLoginUrl(),
-  {
+export const authControllerLogin = async (
+  loginDto: LoginDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AccessTokenDto> => {
+  return apiFetch<AccessTokenDto>(getAuthControllerLoginUrl(), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(loginDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(loginDto),
+  });
+};
 
 export const getAuthControllerLoginMutationKey = () => ['authControllerLogin'] as const;
 
-export const getAuthControllerLoginMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogin>>, TError,AuthControllerLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof authControllerLogin>>, TError,AuthControllerLoginMutationVariables, TContext> => {
+export const getAuthControllerLoginMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authControllerLogin>>,
+    TError,
+    AuthControllerLoginMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authControllerLogin>>,
+  TError,
+  AuthControllerLoginMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAuthControllerLoginMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getAuthControllerLoginMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authControllerLogin>>,
+    AuthControllerLoginMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
 
+    return authControllerLogin(data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type AuthControllerLoginMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerLogin>>
+>;
+export type AuthControllerLoginMutationBody = LoginDto;
+export type AuthControllerLoginMutationError = void;
+export type AuthControllerLoginMutationVariables = { data: LoginDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerLogin>>, AuthControllerLoginMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  authControllerLogin(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type AuthControllerLoginMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerLogin>>>
-    export type AuthControllerLoginMutationBody = LoginDto
-    export type AuthControllerLoginMutationError = void
-    export type AuthControllerLoginMutationVariables = {data: LoginDto}
-
-    /** @summary PM đăng nhập: email + mật khẩu + TOTP. Refresh token đặt trong cookie */
-export const useAuthControllerLogin = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogin>>, TError,AuthControllerLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof authControllerLogin>>,
-        TError,
-        AuthControllerLoginMutationVariables,
-        TContext
-      > => {
-      return useMutation(getAuthControllerLoginMutationOptions(options), queryClient);
-    }
-    export const getAuthControllerRefreshUrl = () => {
-
-
-
-
-  return `/auth/refresh`
-}
+/** @summary PM đăng nhập: email + mật khẩu + TOTP. Refresh token đặt trong cookie */
+export const useAuthControllerLogin = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof authControllerLogin>>,
+      TError,
+      AuthControllerLoginMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof authControllerLogin>>,
+  TError,
+  AuthControllerLoginMutationVariables,
+  TContext
+> => {
+  return useMutation(getAuthControllerLoginMutationOptions(options), queryClient);
+};
+export const getAuthControllerRefreshUrl = () => {
+  return `/auth/refresh`;
+};
 
 /**
  * @summary Đổi refresh cookie lấy access token mới (refresh token xoay vòng)
  */
-export const authControllerRefresh = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AccessTokenDto> => {
-
-  return apiFetch<AccessTokenDto>(getAuthControllerRefreshUrl(),
-  {
+export const authControllerRefresh = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AccessTokenDto> => {
+  return apiFetch<AccessTokenDto>(getAuthControllerRefreshUrl(), {
     ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
+    method: 'POST',
+  });
+};
 
 export const getAuthControllerRefreshMutationKey = () => ['authControllerRefresh'] as const;
 
-export const getAuthControllerRefreshMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRefresh>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof authControllerRefresh>>, TError,void, TContext> => {
+export const getAuthControllerRefreshMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authControllerRefresh>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authControllerRefresh>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getAuthControllerRefreshMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getAuthControllerRefreshMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authControllerRefresh>>,
+    void
+  > = () => {
+    return authControllerRefresh(requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type AuthControllerRefreshMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerRefresh>>
+>;
 
+export type AuthControllerRefreshMutationError = void;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerRefresh>>, void> = () => {
-
-
-          return  authControllerRefresh(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type AuthControllerRefreshMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerRefresh>>>
-
-    export type AuthControllerRefreshMutationError = void
-
-
-    /** @summary Đổi refresh cookie lấy access token mới (refresh token xoay vòng) */
-export const useAuthControllerRefresh = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRefresh>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof authControllerRefresh>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getAuthControllerRefreshMutationOptions(options), queryClient);
-    }
-    export const getAuthControllerLogoutUrl = () => {
-
-
-
-
-  return `/auth/logout`
-}
+/** @summary Đổi refresh cookie lấy access token mới (refresh token xoay vòng) */
+export const useAuthControllerRefresh = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof authControllerRefresh>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof authControllerRefresh>>, TError, void, TContext> => {
+  return useMutation(getAuthControllerRefreshMutationOptions(options), queryClient);
+};
+export const getAuthControllerLogoutUrl = () => {
+  return `/auth/logout`;
+};
 
 /**
  * @summary Đăng xuất: thu hồi phiên của refresh cookie
  */
-export const authControllerLogout = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
-
-  return apiFetch<void>(getAuthControllerLogoutUrl(),
-  {
+export const authControllerLogout = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAuthControllerLogoutUrl(), {
     ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
+    method: 'POST',
+  });
+};
 
 export const getAuthControllerLogoutMutationKey = () => ['authControllerLogout'] as const;
 
-export const getAuthControllerLogoutMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogout>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof authControllerLogout>>, TError,void, TContext> => {
+export const getAuthControllerLogoutMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authControllerLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authControllerLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getAuthControllerLogoutMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getAuthControllerLogoutMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authControllerLogout>>,
+    void
+  > = () => {
+    return authControllerLogout(requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type AuthControllerLogoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerLogout>>
+>;
 
+export type AuthControllerLogoutMutationError = unknown;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerLogout>>, void> = () => {
-
-
-          return  authControllerLogout(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type AuthControllerLogoutMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerLogout>>>
-
-    export type AuthControllerLogoutMutationError = unknown
-
-
-    /** @summary Đăng xuất: thu hồi phiên của refresh cookie */
-export const useAuthControllerLogout = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogout>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof authControllerLogout>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getAuthControllerLogoutMutationOptions(options), queryClient);
-    }
-    export const getAuthControllerMeUrl = () => {
-
-
-
-
-  return `/auth/me`
-}
+/** @summary Đăng xuất: thu hồi phiên của refresh cookie */
+export const useAuthControllerLogout = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof authControllerLogout>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof authControllerLogout>>, TError, void, TContext> => {
+  return useMutation(getAuthControllerLogoutMutationOptions(options), queryClient);
+};
+export const getAuthControllerMeUrl = () => {
+  return `/auth/me`;
+};
 
 /**
  * @summary Thông tin người/dịch vụ đang gọi
  */
-export const authControllerMe = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MeDto> => {
-
-  return apiFetch<MeDto>(getAuthControllerMeUrl(),
-  {
+export const authControllerMe = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<MeDto> => {
+  return apiFetch<MeDto>(getAuthControllerMeUrl(), {
     ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
+    method: 'GET',
+  });
+};
 
 export const getAuthControllerMeQueryKey = () => {
-    const queryKey = [
-    `/auth/me`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof authControllerMe>>, void>;
-    }
+  const queryKey = [`/auth/me`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof authControllerMe>>, void>;
+};
 
+export const getAuthControllerMeQueryOptions = <
+  TData = Awaited<ReturnType<typeof authControllerMe>>,
+  TError = void,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-export const getAuthControllerMeQueryOptions = <TData = Awaited<ReturnType<typeof authControllerMe>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
+  const queryKey = queryOptions?.queryKey ?? getAuthControllerMeQueryKey();
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof authControllerMe>>> = ({ signal }) =>
+    authControllerMe({ signal, ...requestOptions });
 
-  const queryKey =  queryOptions?.queryKey ?? getAuthControllerMeQueryKey();
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof authControllerMe>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError> };
+};
 
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof authControllerMe>>> = ({ signal }) => authControllerMe({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError> }
-}
-
-export type AuthControllerMeQueryResult = NonNullable<Awaited<ReturnType<typeof authControllerMe>>>
-export type AuthControllerMeQueryError = void
-
+export type AuthControllerMeQueryResult = NonNullable<Awaited<ReturnType<typeof authControllerMe>>>;
+export type AuthControllerMeQueryError = void;
 
 /** @summary Thông tin người/dịch vụ đang gọi */
-export function useAuthControllerMe<TData = Awaited<ReturnType<typeof authControllerMe>>, TError = void>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>> & Pick<
+export function useAuthControllerMe<
+  TData = Awaited<ReturnType<typeof authControllerMe>>,
+  TError = void,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>> &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof authControllerMe>>,
           TError,
           Awaited<ReturnType<typeof authControllerMe>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError>;
+};
 /** @summary Thông tin người/dịch vụ đang gọi */
-export function useAuthControllerMe<TData = Awaited<ReturnType<typeof authControllerMe>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>> & Pick<
+export function useAuthControllerMe<
+  TData = Awaited<ReturnType<typeof authControllerMe>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>> &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof authControllerMe>>,
           TError,
           Awaited<ReturnType<typeof authControllerMe>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError>;
+};
 /** @summary Thông tin người/dịch vụ đang gọi */
-export function useAuthControllerMe<TData = Awaited<ReturnType<typeof authControllerMe>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError> }
+export function useAuthControllerMe<
+  TData = Awaited<ReturnType<typeof authControllerMe>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError>;
+};
 /** @summary Thông tin người/dịch vụ đang gọi */
-export function useAuthControllerMe<TData = Awaited<ReturnType<typeof authControllerMe>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError> } {
+export function useAuthControllerMe<
+  TData = Awaited<ReturnType<typeof authControllerMe>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMe>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError>;
+} {
+  const queryOptions = getAuthControllerMeQueryOptions(options);
 
-  const queryOptions = getAuthControllerMeQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerMe>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
 export const getAuthControllerCreateTokenUrl = () => {
-
-
-
-
-  return `/auth/service-tokens`
-}
+  return `/auth/service-tokens`;
+};
 
 /**
  * @summary PM tạo service token (scheduler/runner/reporter). Token hiện một lần
  */
-export const authControllerCreateToken = async (createServiceTokenDto: CreateServiceTokenDto, options?: Parameters<typeof apiFetch>[1]): Promise<CreatedServiceTokenDto> => {
-
-  return apiFetch<CreatedServiceTokenDto>(getAuthControllerCreateTokenUrl(),
-  {
+export const authControllerCreateToken = async (
+  createServiceTokenDto: CreateServiceTokenDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<CreatedServiceTokenDto> => {
+  return apiFetch<CreatedServiceTokenDto>(getAuthControllerCreateTokenUrl(), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(createServiceTokenDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(createServiceTokenDto),
+  });
+};
 
 export const getAuthControllerCreateTokenMutationKey = () => ['authControllerCreateToken'] as const;
 
-export const getAuthControllerCreateTokenMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateToken>>, TError,AuthControllerCreateTokenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateToken>>, TError,AuthControllerCreateTokenMutationVariables, TContext> => {
+export const getAuthControllerCreateTokenMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authControllerCreateToken>>,
+    TError,
+    AuthControllerCreateTokenMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authControllerCreateToken>>,
+  TError,
+  AuthControllerCreateTokenMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAuthControllerCreateTokenMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getAuthControllerCreateTokenMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authControllerCreateToken>>,
+    AuthControllerCreateTokenMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
 
+    return authControllerCreateToken(data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type AuthControllerCreateTokenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerCreateToken>>
+>;
+export type AuthControllerCreateTokenMutationBody = CreateServiceTokenDto;
+export type AuthControllerCreateTokenMutationError = void;
+export type AuthControllerCreateTokenMutationVariables = { data: CreateServiceTokenDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerCreateToken>>, AuthControllerCreateTokenMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  authControllerCreateToken(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type AuthControllerCreateTokenMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerCreateToken>>>
-    export type AuthControllerCreateTokenMutationBody = CreateServiceTokenDto
-    export type AuthControllerCreateTokenMutationError = void
-    export type AuthControllerCreateTokenMutationVariables = {data: CreateServiceTokenDto}
-
-    /** @summary PM tạo service token (scheduler/runner/reporter). Token hiện một lần */
-export const useAuthControllerCreateToken = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateToken>>, TError,AuthControllerCreateTokenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof authControllerCreateToken>>,
-        TError,
-        AuthControllerCreateTokenMutationVariables,
-        TContext
-      > => {
-      return useMutation(getAuthControllerCreateTokenMutationOptions(options), queryClient);
-    }
-    export const getAuthControllerListTokensUrl = () => {
-
-
-
-
-  return `/auth/service-tokens`
-}
+/** @summary PM tạo service token (scheduler/runner/reporter). Token hiện một lần */
+export const useAuthControllerCreateToken = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof authControllerCreateToken>>,
+      TError,
+      AuthControllerCreateTokenMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof authControllerCreateToken>>,
+  TError,
+  AuthControllerCreateTokenMutationVariables,
+  TContext
+> => {
+  return useMutation(getAuthControllerCreateTokenMutationOptions(options), queryClient);
+};
+export const getAuthControllerListTokensUrl = () => {
+  return `/auth/service-tokens`;
+};
 
 /**
  * @summary Danh sách service token (không có giá trị token)
  */
-export const authControllerListTokens = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ServiceTokenDto[]> => {
-
-  return apiFetch<ServiceTokenDto[]>(getAuthControllerListTokensUrl(),
-  {
+export const authControllerListTokens = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ServiceTokenDto[]> => {
+  return apiFetch<ServiceTokenDto[]>(getAuthControllerListTokensUrl(), {
     ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
+    method: 'GET',
+  });
+};
 
 export const getAuthControllerListTokensQueryKey = () => {
-    const queryKey = [
-    `/auth/service-tokens`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof authControllerListTokens>>, unknown>;
-    }
+  const queryKey = [`/auth/service-tokens`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof authControllerListTokens>>,
+    unknown
+  >;
+};
 
+export const getAuthControllerListTokensQueryOptions = <
+  TData = Awaited<ReturnType<typeof authControllerListTokens>>,
+  TError = unknown,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-export const getAuthControllerListTokensQueryOptions = <TData = Awaited<ReturnType<typeof authControllerListTokens>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
+  const queryKey = queryOptions?.queryKey ?? getAuthControllerListTokensQueryKey();
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof authControllerListTokens>>> = ({
+    signal,
+  }) => authControllerListTokens({ signal, ...requestOptions });
 
-  const queryKey =  queryOptions?.queryKey ?? getAuthControllerListTokensQueryKey();
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof authControllerListTokens>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError> };
+};
 
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof authControllerListTokens>>> = ({ signal }) => authControllerListTokens({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError> }
-}
-
-export type AuthControllerListTokensQueryResult = NonNullable<Awaited<ReturnType<typeof authControllerListTokens>>>
-export type AuthControllerListTokensQueryError = unknown
-
+export type AuthControllerListTokensQueryResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerListTokens>>
+>;
+export type AuthControllerListTokensQueryError = unknown;
 
 /** @summary Danh sách service token (không có giá trị token) */
-export function useAuthControllerListTokens<TData = Awaited<ReturnType<typeof authControllerListTokens>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>> & Pick<
+export function useAuthControllerListTokens<
+  TData = Awaited<ReturnType<typeof authControllerListTokens>>,
+  TError = unknown,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof authControllerListTokens>>,
           TError,
           Awaited<ReturnType<typeof authControllerListTokens>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError>;
+};
 /** @summary Danh sách service token (không có giá trị token) */
-export function useAuthControllerListTokens<TData = Awaited<ReturnType<typeof authControllerListTokens>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>> & Pick<
+export function useAuthControllerListTokens<
+  TData = Awaited<ReturnType<typeof authControllerListTokens>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof authControllerListTokens>>,
           TError,
           Awaited<ReturnType<typeof authControllerListTokens>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError>;
+};
 /** @summary Danh sách service token (không có giá trị token) */
-export function useAuthControllerListTokens<TData = Awaited<ReturnType<typeof authControllerListTokens>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError> }
+export function useAuthControllerListTokens<
+  TData = Awaited<ReturnType<typeof authControllerListTokens>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError>;
+};
 /** @summary Danh sách service token (không có giá trị token) */
-export function useAuthControllerListTokens<TData = Awaited<ReturnType<typeof authControllerListTokens>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError> } {
+export function useAuthControllerListTokens<
+  TData = Awaited<ReturnType<typeof authControllerListTokens>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof authControllerListTokens>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError>;
+} {
+  const queryOptions = getAuthControllerListTokensQueryOptions(options);
 
-  const queryOptions = getAuthControllerListTokensQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof authControllerListTokens>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
-export const getAuthControllerRevokeTokenUrl = (id: string,) => {
-
-
-
-
-  return `/auth/service-tokens/${id}`
-}
+export const getAuthControllerRevokeTokenUrl = (id: string) => {
+  return `/auth/service-tokens/${id}`;
+};
 
 /**
  * @summary Thu hồi service token
  */
-export const authControllerRevokeToken = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
-
-  return apiFetch<void>(getAuthControllerRevokeTokenUrl(id),
-  {
+export const authControllerRevokeToken = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAuthControllerRevokeTokenUrl(id), {
     ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
+    method: 'DELETE',
+  });
+};
 
 export const getAuthControllerRevokeTokenMutationKey = () => ['authControllerRevokeToken'] as const;
 
-export const getAuthControllerRevokeTokenMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRevokeToken>>, TError,AuthControllerRevokeTokenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof authControllerRevokeToken>>, TError,AuthControllerRevokeTokenMutationVariables, TContext> => {
+export const getAuthControllerRevokeTokenMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authControllerRevokeToken>>,
+    TError,
+    AuthControllerRevokeTokenMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authControllerRevokeToken>>,
+  TError,
+  AuthControllerRevokeTokenMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAuthControllerRevokeTokenMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getAuthControllerRevokeTokenMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authControllerRevokeToken>>,
+    AuthControllerRevokeTokenMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
 
+    return authControllerRevokeToken(id, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type AuthControllerRevokeTokenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerRevokeToken>>
+>;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerRevokeToken>>, AuthControllerRevokeTokenMutationVariables> = (props) => {
-          const {id} = props ?? {};
+export type AuthControllerRevokeTokenMutationError = unknown;
+export type AuthControllerRevokeTokenMutationVariables = { id: string };
 
-          return  authControllerRevokeToken(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type AuthControllerRevokeTokenMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerRevokeToken>>>
-
-    export type AuthControllerRevokeTokenMutationError = unknown
-    export type AuthControllerRevokeTokenMutationVariables = {id: string}
-
-    /** @summary Thu hồi service token */
-export const useAuthControllerRevokeToken = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRevokeToken>>, TError,AuthControllerRevokeTokenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof authControllerRevokeToken>>,
-        TError,
-        AuthControllerRevokeTokenMutationVariables,
-        TContext
-      > => {
-      return useMutation(getAuthControllerRevokeTokenMutationOptions(options), queryClient);
-    }
+/** @summary Thu hồi service token */
+export const useAuthControllerRevokeToken = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof authControllerRevokeToken>>,
+      TError,
+      AuthControllerRevokeTokenMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof authControllerRevokeToken>>,
+  TError,
+  AuthControllerRevokeTokenMutationVariables,
+  TContext
+> => {
+  return useMutation(getAuthControllerRevokeTokenMutationOptions(options), queryClient);
+};

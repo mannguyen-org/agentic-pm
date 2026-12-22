@@ -9,17 +9,17 @@
 export interface MetricsDto {
   ciPassed?: boolean;
   /**
-     * @minimum 0
-     * @maximum 100
-     */
+   * @minimum 0
+   * @maximum 100
+   */
   coverage?: number;
   /** Số comment mức blocker của Reviewer */
   reviewBlockers?: number;
   previewHealthy?: boolean;
   /**
-     * @minimum 0
-     * @maximum 100
-     */
+   * @minimum 0
+   * @maximum 100
+   */
   e2ePassRate?: number;
   openCriticalHighBugs?: number;
   /** Đã trừ các exception được ký */

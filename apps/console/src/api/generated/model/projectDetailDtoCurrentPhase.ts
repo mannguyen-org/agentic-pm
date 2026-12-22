@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ProjectDetailDtoCurrentPhase = typeof ProjectDetailDtoCurrentPhase[keyof typeof ProjectDetailDtoCurrentPhase];
-
+export type ProjectDetailDtoCurrentPhase =
+  (typeof ProjectDetailDtoCurrentPhase)[keyof typeof ProjectDetailDtoCurrentPhase];
 
 export const ProjectDetailDtoCurrentPhase = {
   P0: 'P0',

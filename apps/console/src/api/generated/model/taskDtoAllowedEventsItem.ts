@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type TaskDtoAllowedEventsItem = typeof TaskDtoAllowedEventsItem[keyof typeof TaskDtoAllowedEventsItem];
-
+export type TaskDtoAllowedEventsItem =
+  (typeof TaskDtoAllowedEventsItem)[keyof typeof TaskDtoAllowedEventsItem];
 
 export const TaskDtoAllowedEventsItem = {
   queue: 'queue',

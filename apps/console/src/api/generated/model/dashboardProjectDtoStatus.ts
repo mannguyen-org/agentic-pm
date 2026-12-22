@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type DashboardProjectDtoStatus = typeof DashboardProjectDtoStatus[keyof typeof DashboardProjectDtoStatus];
-
+export type DashboardProjectDtoStatus =
+  (typeof DashboardProjectDtoStatus)[keyof typeof DashboardProjectDtoStatus];
 
 export const DashboardProjectDtoStatus = {
   active: 'active',

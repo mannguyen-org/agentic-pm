@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ArtifactResponseDtoType = typeof ArtifactResponseDtoType[keyof typeof ArtifactResponseDtoType];
-
+export type ArtifactResponseDtoType =
+  (typeof ArtifactResponseDtoType)[keyof typeof ArtifactResponseDtoType];
 
 export const ArtifactResponseDtoType = {
   doc: 'doc',

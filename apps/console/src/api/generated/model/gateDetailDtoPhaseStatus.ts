@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type GateDetailDtoPhaseStatus = typeof GateDetailDtoPhaseStatus[keyof typeof GateDetailDtoPhaseStatus];
-
+export type GateDetailDtoPhaseStatus =
+  (typeof GateDetailDtoPhaseStatus)[keyof typeof GateDetailDtoPhaseStatus];
 
 export const GateDetailDtoPhaseStatus = {
   pending: 'pending',

@@ -5,10 +5,7 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import {
-  useMutation,
-  useQuery
-} from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -21,7 +18,7 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
 } from '@tanstack/react-query';
 
 import type {
@@ -30,35 +27,47 @@ import type {
   StartPhaseDto,
   TaskDto,
   TransitionDto,
-  UpdateTaskDto
+  UpdateTaskDto,
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
 
-
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-
-const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
     if (!source) continue;
-    const entries = source instanceof Headers
-      ? source.entries()
-      : Symbol.iterator in source
-        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
-        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source,
+            );
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
   }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >;
 };
-
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -75,708 +84,885 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getTasksControllerCreateUrl = (projectId: string,) => {
-
-
-
-
-  return `/projects/${projectId}/tasks`
-}
+export const getTasksControllerCreateUrl = (projectId: string) => {
+  return `/projects/${projectId}/tasks`;
+};
 
 /**
  * @summary Tạo task (draft) trong phase đang active
  */
-export const tasksControllerCreate = async (projectId: string,
-    createTaskDto: CreateTaskDto, options?: Parameters<typeof apiFetch>[1]): Promise<TaskDto> => {
-
-  return apiFetch<TaskDto>(getTasksControllerCreateUrl(projectId),
-  {
+export const tasksControllerCreate = async (
+  projectId: string,
+  createTaskDto: CreateTaskDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TaskDto> => {
+  return apiFetch<TaskDto>(getTasksControllerCreateUrl(projectId), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(createTaskDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(createTaskDto),
+  });
+};
 
 export const getTasksControllerCreateMutationKey = () => ['tasksControllerCreate'] as const;
 
-export const getTasksControllerCreateMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerCreate>>, TError,TasksControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof tasksControllerCreate>>, TError,TasksControllerCreateMutationVariables, TContext> => {
+export const getTasksControllerCreateMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof tasksControllerCreate>>,
+    TError,
+    TasksControllerCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof tasksControllerCreate>>,
+  TError,
+  TasksControllerCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTasksControllerCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getTasksControllerCreateMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof tasksControllerCreate>>,
+    TasksControllerCreateMutationVariables
+  > = (props) => {
+    const { projectId, data } = props ?? {};
 
+    return tasksControllerCreate(projectId, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type TasksControllerCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof tasksControllerCreate>>
+>;
+export type TasksControllerCreateMutationBody = CreateTaskDto;
+export type TasksControllerCreateMutationError = void;
+export type TasksControllerCreateMutationVariables = { projectId: string; data: CreateTaskDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tasksControllerCreate>>, TasksControllerCreateMutationVariables> = (props) => {
-          const {projectId,data} = props ?? {};
-
-          return  tasksControllerCreate(projectId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type TasksControllerCreateMutationResult = NonNullable<Awaited<ReturnType<typeof tasksControllerCreate>>>
-    export type TasksControllerCreateMutationBody = CreateTaskDto
-    export type TasksControllerCreateMutationError = void
-    export type TasksControllerCreateMutationVariables = {projectId: string;data: CreateTaskDto}
-
-    /** @summary Tạo task (draft) trong phase đang active */
-export const useTasksControllerCreate = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerCreate>>, TError,TasksControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof tasksControllerCreate>>,
-        TError,
-        TasksControllerCreateMutationVariables,
-        TContext
-      > => {
-      return useMutation(getTasksControllerCreateMutationOptions(options), queryClient);
-    }
-    export const getTasksControllerListUrl = (projectId: string,) => {
-
-
-
-
-  return `/projects/${projectId}/tasks`
-}
+/** @summary Tạo task (draft) trong phase đang active */
+export const useTasksControllerCreate = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof tasksControllerCreate>>,
+      TError,
+      TasksControllerCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof tasksControllerCreate>>,
+  TError,
+  TasksControllerCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getTasksControllerCreateMutationOptions(options), queryClient);
+};
+export const getTasksControllerListUrl = (projectId: string) => {
+  return `/projects/${projectId}/tasks`;
+};
 
 /**
  * @summary Task của dự án (kèm allowedEvents theo vai trò người gọi)
  */
-export const tasksControllerList = async (projectId: string, options?: Parameters<typeof apiFetch>[1]): Promise<TaskDto[]> => {
-
-  return apiFetch<TaskDto[]>(getTasksControllerListUrl(projectId),
-  {
+export const tasksControllerList = async (
+  projectId: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TaskDto[]> => {
+  return apiFetch<TaskDto[]>(getTasksControllerListUrl(projectId), {
     ...options,
-    method: 'GET'
+    method: 'GET',
+  });
+};
 
+export const getTasksControllerListQueryKey = (projectId: string) => {
+  const queryKey = [`/projects/${projectId}/tasks`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof tasksControllerList>>,
+    void
+  >;
+};
 
-  }
-);}
-
-
-
-
-
-export const getTasksControllerListQueryKey = (projectId: string,) => {
-    const queryKey = [
-    `/projects/${projectId}/tasks`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof tasksControllerList>>, void>;
-    }
-
-
-export const getTasksControllerListQueryOptions = <TData = Awaited<ReturnType<typeof tasksControllerList>>, TError = void>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getTasksControllerListQueryOptions = <
+  TData = Awaited<ReturnType<typeof tasksControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
 ) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getTasksControllerListQueryKey(projectId);
 
-  const queryKey =  queryOptions?.queryKey ?? getTasksControllerListQueryKey(projectId);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof tasksControllerList>>> = ({ signal }) =>
+    tasksControllerList(projectId, { signal, ...requestOptions });
 
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError>;
+  };
+};
 
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof tasksControllerList>>> = ({ signal }) => tasksControllerList(projectId, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError> }
-}
-
-export type TasksControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof tasksControllerList>>>
-export type TasksControllerListQueryError = void
-
+export type TasksControllerListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof tasksControllerList>>
+>;
+export type TasksControllerListQueryError = void;
 
 /** @summary Task của dự án (kèm allowedEvents theo vai trò người gọi) */
-export function useTasksControllerList<TData = Awaited<ReturnType<typeof tasksControllerList>>, TError = void>(
- projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>> & Pick<
+export function useTasksControllerList<
+  TData = Awaited<ReturnType<typeof tasksControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof tasksControllerList>>,
           TError,
           Awaited<ReturnType<typeof tasksControllerList>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError>;
+};
 /** @summary Task của dự án (kèm allowedEvents theo vai trò người gọi) */
-export function useTasksControllerList<TData = Awaited<ReturnType<typeof tasksControllerList>>, TError = void>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>> & Pick<
+export function useTasksControllerList<
+  TData = Awaited<ReturnType<typeof tasksControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof tasksControllerList>>,
           TError,
           Awaited<ReturnType<typeof tasksControllerList>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError>;
+};
 /** @summary Task của dự án (kèm allowedEvents theo vai trò người gọi) */
-export function useTasksControllerList<TData = Awaited<ReturnType<typeof tasksControllerList>>, TError = void>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError> }
+export function useTasksControllerList<
+  TData = Awaited<ReturnType<typeof tasksControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError>;
+};
 /** @summary Task của dự án (kèm allowedEvents theo vai trò người gọi) */
-export function useTasksControllerList<TData = Awaited<ReturnType<typeof tasksControllerList>>, TError = void>(
- projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError> } {
+export function useTasksControllerList<
+  TData = Awaited<ReturnType<typeof tasksControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof tasksControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError>;
+} {
+  const queryOptions = getTasksControllerListQueryOptions(projectId, options);
 
-  const queryOptions = getTasksControllerListQueryOptions(projectId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerList>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
-export const getTasksControllerGetUrl = (id: string,) => {
-
-
-
-
-  return `/tasks/${id}`
-}
+export const getTasksControllerGetUrl = (id: string) => {
+  return `/tasks/${id}`;
+};
 
 /**
  * @summary Chi tiết task
  */
-export const tasksControllerGet = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<TaskDto> => {
-
-  return apiFetch<TaskDto>(getTasksControllerGetUrl(id),
-  {
+export const tasksControllerGet = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TaskDto> => {
+  return apiFetch<TaskDto>(getTasksControllerGetUrl(id), {
     ...options,
-    method: 'GET'
+    method: 'GET',
+  });
+};
 
+export const getTasksControllerGetQueryKey = (id: string) => {
+  const queryKey = [`/tasks/${id}`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof tasksControllerGet>>, void>;
+};
 
-  }
-);}
-
-
-
-
-
-export const getTasksControllerGetQueryKey = (id: string,) => {
-    const queryKey = [
-    `/tasks/${id}`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof tasksControllerGet>>, void>;
-    }
-
-
-export const getTasksControllerGetQueryOptions = <TData = Awaited<ReturnType<typeof tasksControllerGet>>, TError = void>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getTasksControllerGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof tasksControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
 ) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getTasksControllerGetQueryKey(id);
 
-  const queryKey =  queryOptions?.queryKey ?? getTasksControllerGetQueryKey(id);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof tasksControllerGet>>> = ({ signal }) =>
+    tasksControllerGet(id, { signal, ...requestOptions });
 
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError>;
+  };
+};
 
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof tasksControllerGet>>> = ({ signal }) => tasksControllerGet(id, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError> }
-}
-
-export type TasksControllerGetQueryResult = NonNullable<Awaited<ReturnType<typeof tasksControllerGet>>>
-export type TasksControllerGetQueryError = void
-
+export type TasksControllerGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof tasksControllerGet>>
+>;
+export type TasksControllerGetQueryError = void;
 
 /** @summary Chi tiết task */
-export function useTasksControllerGet<TData = Awaited<ReturnType<typeof tasksControllerGet>>, TError = void>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>> & Pick<
+export function useTasksControllerGet<
+  TData = Awaited<ReturnType<typeof tasksControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>> &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof tasksControllerGet>>,
           TError,
           Awaited<ReturnType<typeof tasksControllerGet>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError>;
+};
 /** @summary Chi tiết task */
-export function useTasksControllerGet<TData = Awaited<ReturnType<typeof tasksControllerGet>>, TError = void>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>> & Pick<
+export function useTasksControllerGet<
+  TData = Awaited<ReturnType<typeof tasksControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof tasksControllerGet>>,
           TError,
           Awaited<ReturnType<typeof tasksControllerGet>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError>;
+};
 /** @summary Chi tiết task */
-export function useTasksControllerGet<TData = Awaited<ReturnType<typeof tasksControllerGet>>, TError = void>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError> }
+export function useTasksControllerGet<
+  TData = Awaited<ReturnType<typeof tasksControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError>;
+};
 /** @summary Chi tiết task */
-export function useTasksControllerGet<TData = Awaited<ReturnType<typeof tasksControllerGet>>, TError = void>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError> } {
+export function useTasksControllerGet<
+  TData = Awaited<ReturnType<typeof tasksControllerGet>>,
+  TError = void,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof tasksControllerGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError>;
+} {
+  const queryOptions = getTasksControllerGetQueryOptions(id, options);
 
-  const queryOptions = getTasksControllerGetQueryOptions(id,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof tasksControllerGet>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
-export const getTasksControllerUpdateUrl = (id: string,) => {
-
-
-
-
-  return `/tasks/${id}`
-}
+export const getTasksControllerUpdateUrl = (id: string) => {
+  return `/tasks/${id}`;
+};
 
 /**
  * @summary Sửa task khi còn draft (dependsOn kiểm tra vòng)
  */
-export const tasksControllerUpdate = async (id: string,
-    updateTaskDto: UpdateTaskDto, options?: Parameters<typeof apiFetch>[1]): Promise<TaskDto> => {
-
-  return apiFetch<TaskDto>(getTasksControllerUpdateUrl(id),
-  {
+export const tasksControllerUpdate = async (
+  id: string,
+  updateTaskDto: UpdateTaskDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TaskDto> => {
+  return apiFetch<TaskDto>(getTasksControllerUpdateUrl(id), {
     ...options,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(updateTaskDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(updateTaskDto),
+  });
+};
 
 export const getTasksControllerUpdateMutationKey = () => ['tasksControllerUpdate'] as const;
 
-export const getTasksControllerUpdateMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerUpdate>>, TError,TasksControllerUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof tasksControllerUpdate>>, TError,TasksControllerUpdateMutationVariables, TContext> => {
+export const getTasksControllerUpdateMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof tasksControllerUpdate>>,
+    TError,
+    TasksControllerUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof tasksControllerUpdate>>,
+  TError,
+  TasksControllerUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTasksControllerUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getTasksControllerUpdateMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof tasksControllerUpdate>>,
+    TasksControllerUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
 
+    return tasksControllerUpdate(id, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type TasksControllerUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof tasksControllerUpdate>>
+>;
+export type TasksControllerUpdateMutationBody = UpdateTaskDto;
+export type TasksControllerUpdateMutationError = void;
+export type TasksControllerUpdateMutationVariables = { id: string; data: UpdateTaskDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tasksControllerUpdate>>, TasksControllerUpdateMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  tasksControllerUpdate(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type TasksControllerUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof tasksControllerUpdate>>>
-    export type TasksControllerUpdateMutationBody = UpdateTaskDto
-    export type TasksControllerUpdateMutationError = void
-    export type TasksControllerUpdateMutationVariables = {id: string;data: UpdateTaskDto}
-
-    /** @summary Sửa task khi còn draft (dependsOn kiểm tra vòng) */
-export const useTasksControllerUpdate = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerUpdate>>, TError,TasksControllerUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof tasksControllerUpdate>>,
-        TError,
-        TasksControllerUpdateMutationVariables,
-        TContext
-      > => {
-      return useMutation(getTasksControllerUpdateMutationOptions(options), queryClient);
-    }
-    export const getTasksControllerStartUrl = (projectId: string,) => {
-
-
-
-
-  return `/projects/${projectId}/start`
-}
+/** @summary Sửa task khi còn draft (dependsOn kiểm tra vòng) */
+export const useTasksControllerUpdate = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof tasksControllerUpdate>>,
+      TError,
+      TasksControllerUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof tasksControllerUpdate>>,
+  TError,
+  TasksControllerUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getTasksControllerUpdateMutationOptions(options), queryClient);
+};
+export const getTasksControllerStartUrl = (projectId: string) => {
+  return `/projects/${projectId}/start`;
+};
 
 /**
  * @summary Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn
  */
-export const tasksControllerStart = async (projectId: string, options?: Parameters<typeof apiFetch>[1]): Promise<StartPhaseDto> => {
-
-  return apiFetch<StartPhaseDto>(getTasksControllerStartUrl(projectId),
-  {
+export const tasksControllerStart = async (
+  projectId: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<StartPhaseDto> => {
+  return apiFetch<StartPhaseDto>(getTasksControllerStartUrl(projectId), {
     ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
+    method: 'POST',
+  });
+};
 
 export const getTasksControllerStartMutationKey = () => ['tasksControllerStart'] as const;
 
-export const getTasksControllerStartMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerStart>>, TError,TasksControllerStartMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof tasksControllerStart>>, TError,TasksControllerStartMutationVariables, TContext> => {
+export const getTasksControllerStartMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof tasksControllerStart>>,
+    TError,
+    TasksControllerStartMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof tasksControllerStart>>,
+  TError,
+  TasksControllerStartMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTasksControllerStartMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getTasksControllerStartMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof tasksControllerStart>>,
+    TasksControllerStartMutationVariables
+  > = (props) => {
+    const { projectId } = props ?? {};
 
+    return tasksControllerStart(projectId, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type TasksControllerStartMutationResult = NonNullable<
+  Awaited<ReturnType<typeof tasksControllerStart>>
+>;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tasksControllerStart>>, TasksControllerStartMutationVariables> = (props) => {
-          const {projectId} = props ?? {};
+export type TasksControllerStartMutationError = void;
+export type TasksControllerStartMutationVariables = { projectId: string };
 
-          return  tasksControllerStart(projectId,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type TasksControllerStartMutationResult = NonNullable<Awaited<ReturnType<typeof tasksControllerStart>>>
-
-    export type TasksControllerStartMutationError = void
-    export type TasksControllerStartMutationVariables = {projectId: string}
-
-    /** @summary Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn */
-export const useTasksControllerStart = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerStart>>, TError,TasksControllerStartMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof tasksControllerStart>>,
-        TError,
-        TasksControllerStartMutationVariables,
-        TContext
-      > => {
-      return useMutation(getTasksControllerStartMutationOptions(options), queryClient);
-    }
-    export const getTasksControllerTransitionUrl = (id: string,) => {
-
-
-
-
-  return `/tasks/${id}/transitions`
-}
+/** @summary Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn */
+export const useTasksControllerStart = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof tasksControllerStart>>,
+      TError,
+      TasksControllerStartMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof tasksControllerStart>>,
+  TError,
+  TasksControllerStartMutationVariables,
+  TContext
+> => {
+  return useMutation(getTasksControllerStartMutationOptions(options), queryClient);
+};
+export const getTasksControllerTransitionUrl = (id: string) => {
+  return `/tasks/${id}/transitions`;
+};
 
 /**
  * @summary Bắn sự kiện state machine (queue, start, complete, fail, …)
  */
-export const tasksControllerTransition = async (id: string,
-    transitionDto: TransitionDto, options?: Parameters<typeof apiFetch>[1]): Promise<TaskDto> => {
-
-  return apiFetch<TaskDto>(getTasksControllerTransitionUrl(id),
-  {
+export const tasksControllerTransition = async (
+  id: string,
+  transitionDto: TransitionDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TaskDto> => {
+  return apiFetch<TaskDto>(getTasksControllerTransitionUrl(id), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(transitionDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(transitionDto),
+  });
+};
 
 export const getTasksControllerTransitionMutationKey = () => ['tasksControllerTransition'] as const;
 
-export const getTasksControllerTransitionMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerTransition>>, TError,TasksControllerTransitionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof tasksControllerTransition>>, TError,TasksControllerTransitionMutationVariables, TContext> => {
+export const getTasksControllerTransitionMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof tasksControllerTransition>>,
+    TError,
+    TasksControllerTransitionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof tasksControllerTransition>>,
+  TError,
+  TasksControllerTransitionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTasksControllerTransitionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getTasksControllerTransitionMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof tasksControllerTransition>>,
+    TasksControllerTransitionMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
 
+    return tasksControllerTransition(id, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type TasksControllerTransitionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof tasksControllerTransition>>
+>;
+export type TasksControllerTransitionMutationBody = TransitionDto;
+export type TasksControllerTransitionMutationError = void;
+export type TasksControllerTransitionMutationVariables = { id: string; data: TransitionDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tasksControllerTransition>>, TasksControllerTransitionMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  tasksControllerTransition(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type TasksControllerTransitionMutationResult = NonNullable<Awaited<ReturnType<typeof tasksControllerTransition>>>
-    export type TasksControllerTransitionMutationBody = TransitionDto
-    export type TasksControllerTransitionMutationError = void
-    export type TasksControllerTransitionMutationVariables = {id: string;data: TransitionDto}
-
-    /** @summary Bắn sự kiện state machine (queue, start, complete, fail, …) */
-export const useTasksControllerTransition = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerTransition>>, TError,TasksControllerTransitionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof tasksControllerTransition>>,
-        TError,
-        TasksControllerTransitionMutationVariables,
-        TContext
-      > => {
-      return useMutation(getTasksControllerTransitionMutationOptions(options), queryClient);
-    }
-    export const getTasksControllerApproveUrl = (id: string,) => {
-
-
-
-
-  return `/tasks/${id}/approve`
-}
+/** @summary Bắn sự kiện state machine (queue, start, complete, fail, …) */
+export const useTasksControllerTransition = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof tasksControllerTransition>>,
+      TError,
+      TasksControllerTransitionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof tasksControllerTransition>>,
+  TError,
+  TasksControllerTransitionMutationVariables,
+  TContext
+> => {
+  return useMutation(getTasksControllerTransitionMutationOptions(options), queryClient);
+};
+export const getTasksControllerApproveUrl = (id: string) => {
+  return `/tasks/${id}/approve`;
+};
 
 /**
  * @summary PM duyệt task (feedback, comment tuỳ chọn)
  */
-export const tasksControllerApprove = async (id: string,
-    reviewDecisionDto: ReviewDecisionDto, options?: Parameters<typeof apiFetch>[1]): Promise<TaskDto> => {
-
-  return apiFetch<TaskDto>(getTasksControllerApproveUrl(id),
-  {
+export const tasksControllerApprove = async (
+  id: string,
+  reviewDecisionDto: ReviewDecisionDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TaskDto> => {
+  return apiFetch<TaskDto>(getTasksControllerApproveUrl(id), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(reviewDecisionDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(reviewDecisionDto),
+  });
+};
 
 export const getTasksControllerApproveMutationKey = () => ['tasksControllerApprove'] as const;
 
-export const getTasksControllerApproveMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerApprove>>, TError,TasksControllerApproveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof tasksControllerApprove>>, TError,TasksControllerApproveMutationVariables, TContext> => {
+export const getTasksControllerApproveMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof tasksControllerApprove>>,
+    TError,
+    TasksControllerApproveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof tasksControllerApprove>>,
+  TError,
+  TasksControllerApproveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTasksControllerApproveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getTasksControllerApproveMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof tasksControllerApprove>>,
+    TasksControllerApproveMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
 
+    return tasksControllerApprove(id, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type TasksControllerApproveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof tasksControllerApprove>>
+>;
+export type TasksControllerApproveMutationBody = ReviewDecisionDto;
+export type TasksControllerApproveMutationError = void;
+export type TasksControllerApproveMutationVariables = { id: string; data: ReviewDecisionDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tasksControllerApprove>>, TasksControllerApproveMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  tasksControllerApprove(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type TasksControllerApproveMutationResult = NonNullable<Awaited<ReturnType<typeof tasksControllerApprove>>>
-    export type TasksControllerApproveMutationBody = ReviewDecisionDto
-    export type TasksControllerApproveMutationError = void
-    export type TasksControllerApproveMutationVariables = {id: string;data: ReviewDecisionDto}
-
-    /** @summary PM duyệt task (feedback, comment tuỳ chọn) */
-export const useTasksControllerApprove = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerApprove>>, TError,TasksControllerApproveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof tasksControllerApprove>>,
-        TError,
-        TasksControllerApproveMutationVariables,
-        TContext
-      > => {
-      return useMutation(getTasksControllerApproveMutationOptions(options), queryClient);
-    }
-    export const getTasksControllerRequestChangesUrl = (id: string,) => {
-
-
-
-
-  return `/tasks/${id}/request-changes`
-}
+/** @summary PM duyệt task (feedback, comment tuỳ chọn) */
+export const useTasksControllerApprove = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof tasksControllerApprove>>,
+      TError,
+      TasksControllerApproveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof tasksControllerApprove>>,
+  TError,
+  TasksControllerApproveMutationVariables,
+  TContext
+> => {
+  return useMutation(getTasksControllerApproveMutationOptions(options), queryClient);
+};
+export const getTasksControllerRequestChangesUrl = (id: string) => {
+  return `/tasks/${id}/request-changes`;
+};
 
 /**
  * @summary Trả về kèm feedback và comment gắn artifact (agent làm lại)
  */
-export const tasksControllerRequestChanges = async (id: string,
-    reviewDecisionDto: ReviewDecisionDto, options?: Parameters<typeof apiFetch>[1]): Promise<TaskDto> => {
-
-  return apiFetch<TaskDto>(getTasksControllerRequestChangesUrl(id),
-  {
+export const tasksControllerRequestChanges = async (
+  id: string,
+  reviewDecisionDto: ReviewDecisionDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TaskDto> => {
+  return apiFetch<TaskDto>(getTasksControllerRequestChangesUrl(id), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(reviewDecisionDto)
-  }
-);}
+    body: JSON.stringify(reviewDecisionDto),
+  });
+};
 
+export const getTasksControllerRequestChangesMutationKey = () =>
+  ['tasksControllerRequestChanges'] as const;
 
+export const getTasksControllerRequestChangesMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof tasksControllerRequestChanges>>,
+    TError,
+    TasksControllerRequestChangesMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof tasksControllerRequestChanges>>,
+  TError,
+  TasksControllerRequestChangesMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTasksControllerRequestChangesMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof tasksControllerRequestChanges>>,
+    TasksControllerRequestChangesMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
 
+    return tasksControllerRequestChanges(id, data, requestOptions);
+  };
 
-export const getTasksControllerRequestChangesMutationKey = () => ['tasksControllerRequestChanges'] as const;
+  return { mutationFn, ...mutationOptions };
+};
 
-export const getTasksControllerRequestChangesMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerRequestChanges>>, TError,TasksControllerRequestChangesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof tasksControllerRequestChanges>>, TError,TasksControllerRequestChangesMutationVariables, TContext> => {
+export type TasksControllerRequestChangesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof tasksControllerRequestChanges>>
+>;
+export type TasksControllerRequestChangesMutationBody = ReviewDecisionDto;
+export type TasksControllerRequestChangesMutationError = void;
+export type TasksControllerRequestChangesMutationVariables = {
+  id: string;
+  data: ReviewDecisionDto;
+};
 
-const mutationKey = getTasksControllerRequestChangesMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tasksControllerRequestChanges>>, TasksControllerRequestChangesMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  tasksControllerRequestChanges(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type TasksControllerRequestChangesMutationResult = NonNullable<Awaited<ReturnType<typeof tasksControllerRequestChanges>>>
-    export type TasksControllerRequestChangesMutationBody = ReviewDecisionDto
-    export type TasksControllerRequestChangesMutationError = void
-    export type TasksControllerRequestChangesMutationVariables = {id: string;data: ReviewDecisionDto}
-
-    /** @summary Trả về kèm feedback và comment gắn artifact (agent làm lại) */
-export const useTasksControllerRequestChanges = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerRequestChanges>>, TError,TasksControllerRequestChangesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof tasksControllerRequestChanges>>,
-        TError,
-        TasksControllerRequestChangesMutationVariables,
-        TContext
-      > => {
-      return useMutation(getTasksControllerRequestChangesMutationOptions(options), queryClient);
-    }
-    export const getTasksControllerRejectUrl = (id: string,) => {
-
-
-
-
-  return `/tasks/${id}/reject`
-}
+/** @summary Trả về kèm feedback và comment gắn artifact (agent làm lại) */
+export const useTasksControllerRequestChanges = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof tasksControllerRequestChanges>>,
+      TError,
+      TasksControllerRequestChangesMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof tasksControllerRequestChanges>>,
+  TError,
+  TasksControllerRequestChangesMutationVariables,
+  TContext
+> => {
+  return useMutation(getTasksControllerRequestChangesMutationOptions(options), queryClient);
+};
+export const getTasksControllerRejectUrl = (id: string) => {
+  return `/tasks/${id}/reject`;
+};
 
 /**
  * @summary Huỷ task (bắt buộc lý do)
  */
-export const tasksControllerReject = async (id: string,
-    reviewDecisionDto: ReviewDecisionDto, options?: Parameters<typeof apiFetch>[1]): Promise<TaskDto> => {
-
-  return apiFetch<TaskDto>(getTasksControllerRejectUrl(id),
-  {
+export const tasksControllerReject = async (
+  id: string,
+  reviewDecisionDto: ReviewDecisionDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TaskDto> => {
+  return apiFetch<TaskDto>(getTasksControllerRejectUrl(id), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(reviewDecisionDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(reviewDecisionDto),
+  });
+};
 
 export const getTasksControllerRejectMutationKey = () => ['tasksControllerReject'] as const;
 
-export const getTasksControllerRejectMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerReject>>, TError,TasksControllerRejectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof tasksControllerReject>>, TError,TasksControllerRejectMutationVariables, TContext> => {
+export const getTasksControllerRejectMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof tasksControllerReject>>,
+    TError,
+    TasksControllerRejectMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof tasksControllerReject>>,
+  TError,
+  TasksControllerRejectMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTasksControllerRejectMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getTasksControllerRejectMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof tasksControllerReject>>,
+    TasksControllerRejectMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
 
+    return tasksControllerReject(id, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type TasksControllerRejectMutationResult = NonNullable<
+  Awaited<ReturnType<typeof tasksControllerReject>>
+>;
+export type TasksControllerRejectMutationBody = ReviewDecisionDto;
+export type TasksControllerRejectMutationError = unknown;
+export type TasksControllerRejectMutationVariables = { id: string; data: ReviewDecisionDto };
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tasksControllerReject>>, TasksControllerRejectMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  tasksControllerReject(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type TasksControllerRejectMutationResult = NonNullable<Awaited<ReturnType<typeof tasksControllerReject>>>
-    export type TasksControllerRejectMutationBody = ReviewDecisionDto
-    export type TasksControllerRejectMutationError = unknown
-    export type TasksControllerRejectMutationVariables = {id: string;data: ReviewDecisionDto}
-
-    /** @summary Huỷ task (bắt buộc lý do) */
-export const useTasksControllerReject = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerReject>>, TError,TasksControllerRejectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof tasksControllerReject>>,
-        TError,
-        TasksControllerRejectMutationVariables,
-        TContext
-      > => {
-      return useMutation(getTasksControllerRejectMutationOptions(options), queryClient);
-    }
+/** @summary Huỷ task (bắt buộc lý do) */
+export const useTasksControllerReject = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof tasksControllerReject>>,
+      TError,
+      TasksControllerRejectMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof tasksControllerReject>>,
+  TError,
+  TasksControllerRejectMutationVariables,
+  TContext
+> => {
+  return useMutation(getTasksControllerRejectMutationOptions(options), queryClient);
+};

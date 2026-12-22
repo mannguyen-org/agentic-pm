@@ -14,18 +14,18 @@ export interface ArtifactContentDto {
   type: ArtifactContentDtoType;
   version: number;
   /**
-     * Số byte; null khi chưa có trong kho
-     * @nullable
-     */
+   * Số byte; null khi chưa có trong kho
+   * @nullable
+   */
   size: number | null;
   /**
-     * Nội dung UTF-8 (≤ 1 MB)
-     * @nullable
-     */
+   * Nội dung UTF-8 (≤ 1 MB)
+   * @nullable
+   */
   content: string | null;
   /**
-     * Lý do không có content
-     * @nullable
-     */
+   * Lý do không có content
+   * @nullable
+   */
   unavailable: ArtifactContentDtoUnavailable;
 }

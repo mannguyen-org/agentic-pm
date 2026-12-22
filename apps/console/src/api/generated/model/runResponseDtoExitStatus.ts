@@ -9,8 +9,8 @@
 /**
  * @nullable
  */
-export type RunResponseDtoExitStatus = typeof RunResponseDtoExitStatus[keyof typeof RunResponseDtoExitStatus] | null;
-
+export type RunResponseDtoExitStatus =
+  (typeof RunResponseDtoExitStatus)[keyof typeof RunResponseDtoExitStatus] | null;
 
 export const RunResponseDtoExitStatus = {
   success: 'success',

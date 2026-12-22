@@ -6,8 +6,7 @@
  * OpenAPI spec version: console
  */
 
-export type PhaseDtoCode = typeof PhaseDtoCode[keyof typeof PhaseDtoCode];
-
+export type PhaseDtoCode = (typeof PhaseDtoCode)[keyof typeof PhaseDtoCode];
 
 export const PhaseDtoCode = {
   P0: 'P0',

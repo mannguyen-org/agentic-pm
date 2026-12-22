@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type QuestionsControllerListBlocking = typeof QuestionsControllerListBlocking[keyof typeof QuestionsControllerListBlocking];
-
+export type QuestionsControllerListBlocking =
+  (typeof QuestionsControllerListBlocking)[keyof typeof QuestionsControllerListBlocking];
 
 export const QuestionsControllerListBlocking = {
   true: 'true',

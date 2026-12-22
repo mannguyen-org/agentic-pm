@@ -11,9 +11,9 @@ export interface RunCompleteResponseDto {
   runId: string;
   taskStatus: string;
   /**
-     * null khi branch không có commit
-     * @nullable
-     */
+   * null khi branch không có commit
+   * @nullable
+   */
   prUrl: string | null;
   /** false: PR đã có từ lần chạy trước (rework) */
   prCreated: boolean;

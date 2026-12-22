@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type RunsControllerListRunsStatus = typeof RunsControllerListRunsStatus[keyof typeof RunsControllerListRunsStatus];
-
+export type RunsControllerListRunsStatus =
+  (typeof RunsControllerListRunsStatus)[keyof typeof RunsControllerListRunsStatus];
 
 export const RunsControllerListRunsStatus = {
   running: 'running',

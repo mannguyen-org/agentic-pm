@@ -6,12 +6,13 @@
  * OpenAPI spec version: console
  */
 
-export type CreateUploadDtoContentType = typeof CreateUploadDtoContentType[keyof typeof CreateUploadDtoContentType];
-
+export type CreateUploadDtoContentType =
+  (typeof CreateUploadDtoContentType)[keyof typeof CreateUploadDtoContentType];
 
 export const CreateUploadDtoContentType = {
   'application/pdf': 'application/pdf',
-  'application/vndopenxmlformats-officedocumentwordprocessingmldocument': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vndopenxmlformats-officedocumentwordprocessingmldocument':
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'text/markdown': 'text/markdown',
   'text/plain': 'text/plain',
   'image/png': 'image/png',

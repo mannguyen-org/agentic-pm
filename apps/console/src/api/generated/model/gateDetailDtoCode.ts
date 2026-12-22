@@ -6,8 +6,7 @@
  * OpenAPI spec version: console
  */
 
-export type GateDetailDtoCode = typeof GateDetailDtoCode[keyof typeof GateDetailDtoCode];
-
+export type GateDetailDtoCode = (typeof GateDetailDtoCode)[keyof typeof GateDetailDtoCode];
 
 export const GateDetailDtoCode = {
   G1: 'G1',

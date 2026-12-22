@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type ProjectsControllerListStatus = typeof ProjectsControllerListStatus[keyof typeof ProjectsControllerListStatus];
-
+export type ProjectsControllerListStatus =
+  (typeof ProjectsControllerListStatus)[keyof typeof ProjectsControllerListStatus];
 
 export const ProjectsControllerListStatus = {
   active: 'active',

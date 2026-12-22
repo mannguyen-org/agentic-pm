@@ -13,14 +13,14 @@ export interface ReviewCommentViewDto {
   /** @nullable */
   artifactId: string | null;
   /**
-     * { path, version }
-     * @nullable
-     */
+   * { path, version }
+   * @nullable
+   */
   artifact?: ReviewCommentViewDtoArtifact;
   /**
-     * {line} | {from,to} | {region}
-     * @nullable
-     */
+   * {line} | {from,to} | {region}
+   * @nullable
+   */
   anchor?: ReviewCommentViewDtoAnchor;
   body: string;
 }

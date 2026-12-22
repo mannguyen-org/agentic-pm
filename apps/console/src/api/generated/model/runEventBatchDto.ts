@@ -9,8 +9,8 @@ import type { RunEventDto } from './runEventDto';
 
 export interface RunEventBatchDto {
   /**
-     * @minItems 1
-     * @maxItems 500
-     */
+   * @minItems 1
+   * @maxItems 500
+   */
   events: RunEventDto[];
 }

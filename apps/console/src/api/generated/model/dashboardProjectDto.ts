@@ -16,9 +16,9 @@ export interface DashboardProjectDto {
   status: DashboardProjectDtoStatus;
   currentPhase: string;
   /**
-     * @minimum 0
-     * @maximum 100
-     */
+   * @minimum 0
+   * @maximum 100
+   */
   progress: number;
   pendingTasks: number;
   pendingGates: number;

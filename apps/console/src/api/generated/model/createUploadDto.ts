@@ -11,8 +11,8 @@ export interface CreateUploadDto {
   filename: string;
   contentType: CreateUploadDtoContentType;
   /**
-     * Byte
-     * @maximum 52428800
-     */
+   * Byte
+   * @maximum 52428800
+   */
   size: number;
 }

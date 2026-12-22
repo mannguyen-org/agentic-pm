@@ -6,8 +6,7 @@
  * OpenAPI spec version: console
  */
 
-export type TaskDtoStatus = typeof TaskDtoStatus[keyof typeof TaskDtoStatus];
-
+export type TaskDtoStatus = (typeof TaskDtoStatus)[keyof typeof TaskDtoStatus];
 
 export const TaskDtoStatus = {
   draft: 'draft',

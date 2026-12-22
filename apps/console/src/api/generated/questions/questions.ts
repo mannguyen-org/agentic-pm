@@ -5,10 +5,7 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import {
-  useMutation,
-  useQuery
-} from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -21,7 +18,7 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
 } from '@tanstack/react-query';
 
 import type {
@@ -29,35 +26,47 @@ import type {
   CreateQuestionDto,
   QuestionDto,
   QuestionsControllerListParams,
-  UpdateQuestionDto
+  UpdateQuestionDto,
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
 
-
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-
-const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
     if (!source) continue;
-    const entries = source instanceof Headers
-      ? source.entries()
-      : Symbol.iterator in source
-        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
-        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source,
+            );
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
   }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >;
 };
-
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -74,412 +83,528 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getQuestionsControllerListUrl = (projectId: string,
-    params?: QuestionsControllerListParams,) => {
+export const getQuestionsControllerListUrl = (
+  projectId: string,
+  params?: QuestionsControllerListParams,
+) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-
     if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
+      normalizedParams.append(key, value === null ? 'null' : String(value));
     }
   });
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/projects/${projectId}/questions?${stringifiedParams}` : `/projects/${projectId}/questions`
-}
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/questions?${stringifiedParams}`
+    : `/projects/${projectId}/questions`;
+};
 
 /**
  * @summary Câu hỏi làm rõ yêu cầu của dự án
  */
-export const questionsControllerList = async (projectId: string,
-    params?: QuestionsControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<QuestionDto[]> => {
-
-  return apiFetch<QuestionDto[]>(getQuestionsControllerListUrl(projectId,params),
-  {
+export const questionsControllerList = async (
+  projectId: string,
+  params?: QuestionsControllerListParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<QuestionDto[]> => {
+  return apiFetch<QuestionDto[]>(getQuestionsControllerListUrl(projectId, params), {
     ...options,
-    method: 'GET'
+    method: 'GET',
+  });
+};
 
-
-  }
-);}
-
-
-
-
-
-export const getQuestionsControllerListQueryKey = (projectId: string,
-    params?: QuestionsControllerListParams,) => {
-    const queryKey = [
-    `/projects/${projectId}/questions`, ...(params ? [params] : [])
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof questionsControllerList>>, void>;
-    }
-
-
-export const getQuestionsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof questionsControllerList>>, TError = void>(projectId: string,
-    params?: QuestionsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getQuestionsControllerListQueryKey = (
+  projectId: string,
+  params?: QuestionsControllerListParams,
 ) => {
+  const queryKey = [`/projects/${projectId}/questions`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof questionsControllerList>>,
+    void
+  >;
+};
 
-const {query: queryOptions, request: requestOptions} = options ?? {};
+export const getQuestionsControllerListQueryOptions = <
+  TData = Awaited<ReturnType<typeof questionsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  params?: QuestionsControllerListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getQuestionsControllerListQueryKey(projectId,params);
+  const queryKey = queryOptions?.queryKey ?? getQuestionsControllerListQueryKey(projectId, params);
 
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof questionsControllerList>>> = ({
+    signal,
+  }) => questionsControllerList(projectId, params, { signal, ...requestOptions });
 
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError>;
+  };
+};
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof questionsControllerList>>> = ({ signal }) => questionsControllerList(projectId,params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError> }
-}
-
-export type QuestionsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof questionsControllerList>>>
-export type QuestionsControllerListQueryError = void
-
+export type QuestionsControllerListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof questionsControllerList>>
+>;
+export type QuestionsControllerListQueryError = void;
 
 /** @summary Câu hỏi làm rõ yêu cầu của dự án */
-export function useQuestionsControllerList<TData = Awaited<ReturnType<typeof questionsControllerList>>, TError = void>(
- projectId: string,
-    params: undefined |  QuestionsControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>> & Pick<
+export function useQuestionsControllerList<
+  TData = Awaited<ReturnType<typeof questionsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  params: undefined | QuestionsControllerListParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof questionsControllerList>>,
           TError,
           Awaited<ReturnType<typeof questionsControllerList>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError>;
+};
 /** @summary Câu hỏi làm rõ yêu cầu của dự án */
-export function useQuestionsControllerList<TData = Awaited<ReturnType<typeof questionsControllerList>>, TError = void>(
- projectId: string,
-    params?: QuestionsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>> & Pick<
+export function useQuestionsControllerList<
+  TData = Awaited<ReturnType<typeof questionsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  params?: QuestionsControllerListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof questionsControllerList>>,
           TError,
           Awaited<ReturnType<typeof questionsControllerList>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError> }
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError>;
+};
 /** @summary Câu hỏi làm rõ yêu cầu của dự án */
-export function useQuestionsControllerList<TData = Awaited<ReturnType<typeof questionsControllerList>>, TError = void>(
- projectId: string,
-    params?: QuestionsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError> }
+export function useQuestionsControllerList<
+  TData = Awaited<ReturnType<typeof questionsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  params?: QuestionsControllerListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError>;
+};
 /** @summary Câu hỏi làm rõ yêu cầu của dự án */
-export function useQuestionsControllerList<TData = Awaited<ReturnType<typeof questionsControllerList>>, TError = void>(
- projectId: string,
-    params?: QuestionsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError> } {
+export function useQuestionsControllerList<
+  TData = Awaited<ReturnType<typeof questionsControllerList>>,
+  TError = void,
+>(
+  projectId: string,
+  params?: QuestionsControllerListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof questionsControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError>;
+} {
+  const queryOptions = getQuestionsControllerListQueryOptions(projectId, params, options);
 
-  const queryOptions = getQuestionsControllerListQueryOptions(projectId,params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof questionsControllerList>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-
-
-
-
-
-export const getQuestionsControllerCreateUrl = (projectId: string,) => {
-
-
-
-
-  return `/projects/${projectId}/questions`
-}
+export const getQuestionsControllerCreateUrl = (projectId: string) => {
+  return `/projects/${projectId}/questions`;
+};
 
 /**
  * @summary Tạo câu hỏi (PM hoặc Analyst agent qua runner)
  */
-export const questionsControllerCreate = async (projectId: string,
-    createQuestionDto: CreateQuestionDto, options?: Parameters<typeof apiFetch>[1]): Promise<QuestionDto> => {
-
-  return apiFetch<QuestionDto>(getQuestionsControllerCreateUrl(projectId),
-  {
+export const questionsControllerCreate = async (
+  projectId: string,
+  createQuestionDto: CreateQuestionDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<QuestionDto> => {
+  return apiFetch<QuestionDto>(getQuestionsControllerCreateUrl(projectId), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(createQuestionDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(createQuestionDto),
+  });
+};
 
 export const getQuestionsControllerCreateMutationKey = () => ['questionsControllerCreate'] as const;
 
-export const getQuestionsControllerCreateMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof questionsControllerCreate>>, TError,QuestionsControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof questionsControllerCreate>>, TError,QuestionsControllerCreateMutationVariables, TContext> => {
+export const getQuestionsControllerCreateMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof questionsControllerCreate>>,
+    TError,
+    QuestionsControllerCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof questionsControllerCreate>>,
+  TError,
+  QuestionsControllerCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getQuestionsControllerCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getQuestionsControllerCreateMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof questionsControllerCreate>>,
+    QuestionsControllerCreateMutationVariables
+  > = (props) => {
+    const { projectId, data } = props ?? {};
 
+    return questionsControllerCreate(projectId, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type QuestionsControllerCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof questionsControllerCreate>>
+>;
+export type QuestionsControllerCreateMutationBody = CreateQuestionDto;
+export type QuestionsControllerCreateMutationError = unknown;
+export type QuestionsControllerCreateMutationVariables = {
+  projectId: string;
+  data: CreateQuestionDto;
+};
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof questionsControllerCreate>>, QuestionsControllerCreateMutationVariables> = (props) => {
-          const {projectId,data} = props ?? {};
-
-          return  questionsControllerCreate(projectId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type QuestionsControllerCreateMutationResult = NonNullable<Awaited<ReturnType<typeof questionsControllerCreate>>>
-    export type QuestionsControllerCreateMutationBody = CreateQuestionDto
-    export type QuestionsControllerCreateMutationError = unknown
-    export type QuestionsControllerCreateMutationVariables = {projectId: string;data: CreateQuestionDto}
-
-    /** @summary Tạo câu hỏi (PM hoặc Analyst agent qua runner) */
-export const useQuestionsControllerCreate = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof questionsControllerCreate>>, TError,QuestionsControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof questionsControllerCreate>>,
-        TError,
-        QuestionsControllerCreateMutationVariables,
-        TContext
-      > => {
-      return useMutation(getQuestionsControllerCreateMutationOptions(options), queryClient);
-    }
-    export const getQuestionsControllerUpdateUrl = (projectId: string,
-    qid: string,) => {
-
-
-
-
-  return `/projects/${projectId}/questions/${qid}`
-}
+/** @summary Tạo câu hỏi (PM hoặc Analyst agent qua runner) */
+export const useQuestionsControllerCreate = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof questionsControllerCreate>>,
+      TError,
+      QuestionsControllerCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof questionsControllerCreate>>,
+  TError,
+  QuestionsControllerCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getQuestionsControllerCreateMutationOptions(options), queryClient);
+};
+export const getQuestionsControllerUpdateUrl = (projectId: string, qid: string) => {
+  return `/projects/${projectId}/questions/${qid}`;
+};
 
 /**
  * @summary Sửa nội dung / cờ blocking (khi chưa trả lời)
  */
-export const questionsControllerUpdate = async (projectId: string,
-    qid: string,
-    updateQuestionDto: UpdateQuestionDto, options?: Parameters<typeof apiFetch>[1]): Promise<QuestionDto> => {
-
-  return apiFetch<QuestionDto>(getQuestionsControllerUpdateUrl(projectId,qid),
-  {
+export const questionsControllerUpdate = async (
+  projectId: string,
+  qid: string,
+  updateQuestionDto: UpdateQuestionDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<QuestionDto> => {
+  return apiFetch<QuestionDto>(getQuestionsControllerUpdateUrl(projectId, qid), {
     ...options,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(updateQuestionDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(updateQuestionDto),
+  });
+};
 
 export const getQuestionsControllerUpdateMutationKey = () => ['questionsControllerUpdate'] as const;
 
-export const getQuestionsControllerUpdateMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof questionsControllerUpdate>>, TError,QuestionsControllerUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof questionsControllerUpdate>>, TError,QuestionsControllerUpdateMutationVariables, TContext> => {
+export const getQuestionsControllerUpdateMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof questionsControllerUpdate>>,
+    TError,
+    QuestionsControllerUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof questionsControllerUpdate>>,
+  TError,
+  QuestionsControllerUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getQuestionsControllerUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getQuestionsControllerUpdateMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof questionsControllerUpdate>>,
+    QuestionsControllerUpdateMutationVariables
+  > = (props) => {
+    const { projectId, qid, data } = props ?? {};
 
+    return questionsControllerUpdate(projectId, qid, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type QuestionsControllerUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof questionsControllerUpdate>>
+>;
+export type QuestionsControllerUpdateMutationBody = UpdateQuestionDto;
+export type QuestionsControllerUpdateMutationError = void;
+export type QuestionsControllerUpdateMutationVariables = {
+  projectId: string;
+  qid: string;
+  data: UpdateQuestionDto;
+};
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof questionsControllerUpdate>>, QuestionsControllerUpdateMutationVariables> = (props) => {
-          const {projectId,qid,data} = props ?? {};
-
-          return  questionsControllerUpdate(projectId,qid,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type QuestionsControllerUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof questionsControllerUpdate>>>
-    export type QuestionsControllerUpdateMutationBody = UpdateQuestionDto
-    export type QuestionsControllerUpdateMutationError = void
-    export type QuestionsControllerUpdateMutationVariables = {projectId: string;qid: string;data: UpdateQuestionDto}
-
-    /** @summary Sửa nội dung / cờ blocking (khi chưa trả lời) */
-export const useQuestionsControllerUpdate = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof questionsControllerUpdate>>, TError,QuestionsControllerUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof questionsControllerUpdate>>,
-        TError,
-        QuestionsControllerUpdateMutationVariables,
-        TContext
-      > => {
-      return useMutation(getQuestionsControllerUpdateMutationOptions(options), queryClient);
-    }
-    export const getQuestionsControllerSendUrl = (projectId: string,
-    qid: string,) => {
-
-
-
-
-  return `/projects/${projectId}/questions/${qid}/send`
-}
+/** @summary Sửa nội dung / cờ blocking (khi chưa trả lời) */
+export const useQuestionsControllerUpdate = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof questionsControllerUpdate>>,
+      TError,
+      QuestionsControllerUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof questionsControllerUpdate>>,
+  TError,
+  QuestionsControllerUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getQuestionsControllerUpdateMutationOptions(options), queryClient);
+};
+export const getQuestionsControllerSendUrl = (projectId: string, qid: string) => {
+  return `/projects/${projectId}/questions/${qid}/send`;
+};
 
 /**
  * @summary Đánh dấu đã gửi khách (open → sent)
  */
-export const questionsControllerSend = async (projectId: string,
-    qid: string, options?: Parameters<typeof apiFetch>[1]): Promise<QuestionDto> => {
-
-  return apiFetch<QuestionDto>(getQuestionsControllerSendUrl(projectId,qid),
-  {
+export const questionsControllerSend = async (
+  projectId: string,
+  qid: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<QuestionDto> => {
+  return apiFetch<QuestionDto>(getQuestionsControllerSendUrl(projectId, qid), {
     ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
+    method: 'POST',
+  });
+};
 
 export const getQuestionsControllerSendMutationKey = () => ['questionsControllerSend'] as const;
 
-export const getQuestionsControllerSendMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof questionsControllerSend>>, TError,QuestionsControllerSendMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof questionsControllerSend>>, TError,QuestionsControllerSendMutationVariables, TContext> => {
+export const getQuestionsControllerSendMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof questionsControllerSend>>,
+    TError,
+    QuestionsControllerSendMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof questionsControllerSend>>,
+  TError,
+  QuestionsControllerSendMutationVariables,
+  TContext
+> => {
+  const mutationKey = getQuestionsControllerSendMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getQuestionsControllerSendMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof questionsControllerSend>>,
+    QuestionsControllerSendMutationVariables
+  > = (props) => {
+    const { projectId, qid } = props ?? {};
 
+    return questionsControllerSend(projectId, qid, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type QuestionsControllerSendMutationResult = NonNullable<
+  Awaited<ReturnType<typeof questionsControllerSend>>
+>;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof questionsControllerSend>>, QuestionsControllerSendMutationVariables> = (props) => {
-          const {projectId,qid} = props ?? {};
+export type QuestionsControllerSendMutationError = void;
+export type QuestionsControllerSendMutationVariables = { projectId: string; qid: string };
 
-          return  questionsControllerSend(projectId,qid,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type QuestionsControllerSendMutationResult = NonNullable<Awaited<ReturnType<typeof questionsControllerSend>>>
-
-    export type QuestionsControllerSendMutationError = void
-    export type QuestionsControllerSendMutationVariables = {projectId: string;qid: string}
-
-    /** @summary Đánh dấu đã gửi khách (open → sent) */
-export const useQuestionsControllerSend = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof questionsControllerSend>>, TError,QuestionsControllerSendMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof questionsControllerSend>>,
-        TError,
-        QuestionsControllerSendMutationVariables,
-        TContext
-      > => {
-      return useMutation(getQuestionsControllerSendMutationOptions(options), queryClient);
-    }
-    export const getQuestionsControllerAnswerUrl = (projectId: string,
-    qid: string,) => {
-
-
-
-
-  return `/projects/${projectId}/questions/${qid}/answer`
-}
+/** @summary Đánh dấu đã gửi khách (open → sent) */
+export const useQuestionsControllerSend = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof questionsControllerSend>>,
+      TError,
+      QuestionsControllerSendMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof questionsControllerSend>>,
+  TError,
+  QuestionsControllerSendMutationVariables,
+  TContext
+> => {
+  return useMutation(getQuestionsControllerSendMutationOptions(options), queryClient);
+};
+export const getQuestionsControllerAnswerUrl = (projectId: string, qid: string) => {
+  return `/projects/${projectId}/questions/${qid}/answer`;
+};
 
 /**
  * @summary Nhập câu trả lời của khách (trả lời lại = cập nhật)
  */
-export const questionsControllerAnswer = async (projectId: string,
-    qid: string,
-    answerQuestionDto: AnswerQuestionDto, options?: Parameters<typeof apiFetch>[1]): Promise<QuestionDto> => {
-
-  return apiFetch<QuestionDto>(getQuestionsControllerAnswerUrl(projectId,qid),
-  {
+export const questionsControllerAnswer = async (
+  projectId: string,
+  qid: string,
+  answerQuestionDto: AnswerQuestionDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<QuestionDto> => {
+  return apiFetch<QuestionDto>(getQuestionsControllerAnswerUrl(projectId, qid), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(answerQuestionDto)
-  }
-);}
-
-
-
-
+    body: JSON.stringify(answerQuestionDto),
+  });
+};
 
 export const getQuestionsControllerAnswerMutationKey = () => ['questionsControllerAnswer'] as const;
 
-export const getQuestionsControllerAnswerMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof questionsControllerAnswer>>, TError,QuestionsControllerAnswerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof questionsControllerAnswer>>, TError,QuestionsControllerAnswerMutationVariables, TContext> => {
+export const getQuestionsControllerAnswerMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof questionsControllerAnswer>>,
+    TError,
+    QuestionsControllerAnswerMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof questionsControllerAnswer>>,
+  TError,
+  QuestionsControllerAnswerMutationVariables,
+  TContext
+> => {
+  const mutationKey = getQuestionsControllerAnswerMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getQuestionsControllerAnswerMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof questionsControllerAnswer>>,
+    QuestionsControllerAnswerMutationVariables
+  > = (props) => {
+    const { projectId, qid, data } = props ?? {};
 
+    return questionsControllerAnswer(projectId, qid, data, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type QuestionsControllerAnswerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof questionsControllerAnswer>>
+>;
+export type QuestionsControllerAnswerMutationBody = AnswerQuestionDto;
+export type QuestionsControllerAnswerMutationError = unknown;
+export type QuestionsControllerAnswerMutationVariables = {
+  projectId: string;
+  qid: string;
+  data: AnswerQuestionDto;
+};
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof questionsControllerAnswer>>, QuestionsControllerAnswerMutationVariables> = (props) => {
-          const {projectId,qid,data} = props ?? {};
-
-          return  questionsControllerAnswer(projectId,qid,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type QuestionsControllerAnswerMutationResult = NonNullable<Awaited<ReturnType<typeof questionsControllerAnswer>>>
-    export type QuestionsControllerAnswerMutationBody = AnswerQuestionDto
-    export type QuestionsControllerAnswerMutationError = unknown
-    export type QuestionsControllerAnswerMutationVariables = {projectId: string;qid: string;data: AnswerQuestionDto}
-
-    /** @summary Nhập câu trả lời của khách (trả lời lại = cập nhật) */
-export const useQuestionsControllerAnswer = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof questionsControllerAnswer>>, TError,QuestionsControllerAnswerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof questionsControllerAnswer>>,
-        TError,
-        QuestionsControllerAnswerMutationVariables,
-        TContext
-      > => {
-      return useMutation(getQuestionsControllerAnswerMutationOptions(options), queryClient);
-    }
+/** @summary Nhập câu trả lời của khách (trả lời lại = cập nhật) */
+export const useQuestionsControllerAnswer = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof questionsControllerAnswer>>,
+      TError,
+      QuestionsControllerAnswerMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof questionsControllerAnswer>>,
+  TError,
+  QuestionsControllerAnswerMutationVariables,
+  TContext
+> => {
+  return useMutation(getQuestionsControllerAnswerMutationOptions(options), queryClient);
+};

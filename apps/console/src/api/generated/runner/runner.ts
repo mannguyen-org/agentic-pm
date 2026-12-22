@@ -5,95 +5,99 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
-import {
-  useMutation
-} from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import type {
   MutationFunction,
   QueryClient,
   UseMutationOptions,
-  UseMutationResult
+  UseMutationResult,
 } from '@tanstack/react-query';
 
-import type {
-  RepoAccessDto
-} from '../model';
+import type { RepoAccessDto } from '../model';
 
 import { apiFetch } from '../../fetcher';
 
-
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-
-
-export const getRepoAccessControllerGrantUrl = (id: string,) => {
-
-
-
-
-  return `/tasks/${id}/repo-access`
-}
+export const getRepoAccessControllerGrantUrl = (id: string) => {
+  return `/tasks/${id}/repo-access`;
+};
 
 /**
  * @summary Runner xin token truy cập repo dự án cho task đang chạy (RUN-02)
  */
-export const repoAccessControllerGrant = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<RepoAccessDto> => {
-
-  return apiFetch<RepoAccessDto>(getRepoAccessControllerGrantUrl(id),
-  {
+export const repoAccessControllerGrant = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RepoAccessDto> => {
+  return apiFetch<RepoAccessDto>(getRepoAccessControllerGrantUrl(id), {
     ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
+    method: 'POST',
+  });
+};
 
 export const getRepoAccessControllerGrantMutationKey = () => ['repoAccessControllerGrant'] as const;
 
-export const getRepoAccessControllerGrantMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof repoAccessControllerGrant>>, TError,RepoAccessControllerGrantMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof repoAccessControllerGrant>>, TError,RepoAccessControllerGrantMutationVariables, TContext> => {
+export const getRepoAccessControllerGrantMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof repoAccessControllerGrant>>,
+    TError,
+    RepoAccessControllerGrantMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof repoAccessControllerGrant>>,
+  TError,
+  RepoAccessControllerGrantMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRepoAccessControllerGrantMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-const mutationKey = getRepoAccessControllerGrantMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof repoAccessControllerGrant>>,
+    RepoAccessControllerGrantMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
 
+    return repoAccessControllerGrant(id, requestOptions);
+  };
 
+  return { mutationFn, ...mutationOptions };
+};
 
+export type RepoAccessControllerGrantMutationResult = NonNullable<
+  Awaited<ReturnType<typeof repoAccessControllerGrant>>
+>;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof repoAccessControllerGrant>>, RepoAccessControllerGrantMutationVariables> = (props) => {
-          const {id} = props ?? {};
+export type RepoAccessControllerGrantMutationError = void;
+export type RepoAccessControllerGrantMutationVariables = { id: string };
 
-          return  repoAccessControllerGrant(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RepoAccessControllerGrantMutationResult = NonNullable<Awaited<ReturnType<typeof repoAccessControllerGrant>>>
-
-    export type RepoAccessControllerGrantMutationError = void
-    export type RepoAccessControllerGrantMutationVariables = {id: string}
-
-    /** @summary Runner xin token truy cập repo dự án cho task đang chạy (RUN-02) */
-export const useRepoAccessControllerGrant = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof repoAccessControllerGrant>>, TError,RepoAccessControllerGrantMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof repoAccessControllerGrant>>,
-        TError,
-        RepoAccessControllerGrantMutationVariables,
-        TContext
-      > => {
-      return useMutation(getRepoAccessControllerGrantMutationOptions(options), queryClient);
-    }
+/** @summary Runner xin token truy cập repo dự án cho task đang chạy (RUN-02) */
+export const useRepoAccessControllerGrant = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof repoAccessControllerGrant>>,
+      TError,
+      RepoAccessControllerGrantMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof repoAccessControllerGrant>>,
+  TError,
+  RepoAccessControllerGrantMutationVariables,
+  TContext
+> => {
+  return useMutation(getRepoAccessControllerGrantMutationOptions(options), queryClient);
+};

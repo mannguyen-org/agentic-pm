@@ -6,8 +6,8 @@
  * OpenAPI spec version: console
  */
 
-export type QuestionsControllerListStatus = typeof QuestionsControllerListStatus[keyof typeof QuestionsControllerListStatus];
-
+export type QuestionsControllerListStatus =
+  (typeof QuestionsControllerListStatus)[keyof typeof QuestionsControllerListStatus];
 
 export const QuestionsControllerListStatus = {
   open: 'open',
