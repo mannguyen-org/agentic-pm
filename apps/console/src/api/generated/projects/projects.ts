@@ -27,7 +27,7 @@ import type {
 import type {
   CreateProjectDto,
   ProjectDetailDto,
-  ProjectSummaryDto,
+  ProjectListItemDto,
   ProjectWithRepoDto,
   ProjectsControllerListParams,
   UpdateProjectDto
@@ -162,11 +162,11 @@ export const useProjectsControllerCreate = <TError = void,
 }
 
 /**
- * @summary Danh sách dự án (mới nhất trước)
+ * @summary Danh sách dự án (mới nhất trước), kèm tiến độ, việc chờ PM, chi phí agent
  */
-export const projectsControllerList = async (params?: ProjectsControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<ProjectSummaryDto[]> => {
+export const projectsControllerList = async (params?: ProjectsControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<ProjectListItemDto[]> => {
 
-  return apiFetch<ProjectSummaryDto[]>(getProjectsControllerListUrl(params),
+  return apiFetch<ProjectListItemDto[]>(getProjectsControllerListUrl(params),
   {
     ...options,
     method: 'GET'
@@ -209,7 +209,7 @@ export type ProjectsControllerListQueryResult = NonNullable<Awaited<ReturnType<t
 export type ProjectsControllerListQueryError = unknown
 
 
-/** @summary Danh sách dự án (mới nhất trước) */
+/** @summary Danh sách dự án (mới nhất trước), kèm tiến độ, việc chờ PM, chi phí agent */
 export function useProjectsControllerList<TData = Awaited<ReturnType<typeof projectsControllerList>>, TError = unknown>(
  params: undefined |  ProjectsControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof projectsControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -220,7 +220,7 @@ export function useProjectsControllerList<TData = Awaited<ReturnType<typeof proj
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof projectsControllerList>>, TError> }
-/** @summary Danh sách dự án (mới nhất trước) */
+/** @summary Danh sách dự án (mới nhất trước), kèm tiến độ, việc chờ PM, chi phí agent */
 export function useProjectsControllerList<TData = Awaited<ReturnType<typeof projectsControllerList>>, TError = unknown>(
  params?: ProjectsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof projectsControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -231,12 +231,12 @@ export function useProjectsControllerList<TData = Awaited<ReturnType<typeof proj
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof projectsControllerList>>, TError> }
-/** @summary Danh sách dự án (mới nhất trước) */
+/** @summary Danh sách dự án (mới nhất trước), kèm tiến độ, việc chờ PM, chi phí agent */
 export function useProjectsControllerList<TData = Awaited<ReturnType<typeof projectsControllerList>>, TError = unknown>(
  params?: ProjectsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof projectsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof projectsControllerList>>, TError> }
-/** @summary Danh sách dự án (mới nhất trước) */
+/** @summary Danh sách dự án (mới nhất trước), kèm tiến độ, việc chờ PM, chi phí agent */
 export function useProjectsControllerList<TData = Awaited<ReturnType<typeof projectsControllerList>>, TError = unknown>(
  params?: ProjectsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof projectsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient

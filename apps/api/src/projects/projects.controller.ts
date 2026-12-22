@@ -31,7 +31,7 @@ import {
   createProjectSchema,
   listProjectsQuery,
   ProjectDetailDto,
-  ProjectSummaryDto,
+  ProjectListItemDto,
   ProjectWithRepoDto,
   UpdateProjectDto,
   updateProjectSchema,
@@ -98,10 +98,12 @@ export class ProjectsController {
 
   @Get()
   @Roles(...READ_ROLES)
-  @ApiOperation({ summary: 'Danh sách dự án (mới nhất trước)' })
+  @ApiOperation({
+    summary: 'Danh sách dự án (mới nhất trước), kèm tiến độ, việc chờ PM, chi phí agent',
+  })
   @ApiQuery({ name: 'status', required: false, enum: ['active', 'paused', 'done'] })
-  @ApiOkResponse({ type: ProjectSummaryDto, isArray: true })
-  list(@Query() query: unknown): Promise<ProjectSummaryDto[]> {
+  @ApiOkResponse({ type: ProjectListItemDto, isArray: true })
+  list(@Query() query: unknown): Promise<ProjectListItemDto[]> {
     return this.projects.list(parseBody(listProjectsQuery, query).status);
   }
 

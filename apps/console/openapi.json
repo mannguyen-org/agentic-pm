@@ -371,7 +371,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ProjectSummaryDto"
+                    "$ref": "#/components/schemas/ProjectListItemDto"
                   }
                 }
               }
@@ -383,7 +383,7 @@
             "bearer": []
           }
         ],
-        "summary": "Danh sách dự án (mới nhất trước)",
+        "summary": "Danh sách dự án (mới nhất trước), kèm tiến độ, việc chờ PM, chi phí agent",
         "tags": [
           "projects"
         ]
@@ -3311,7 +3311,7 @@
           "repoBootstrap"
         ]
       },
-      "ProjectSummaryDto": {
+      "ProjectListItemDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -3360,6 +3360,24 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "progress": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Tiến độ % (như Dashboard)"
+          },
+          "pendingGates": {
+            "type": "number",
+            "description": "Gate đang chờ PM duyệt"
+          },
+          "pendingReviews": {
+            "type": "number",
+            "description": "Task đang chờ PM duyệt (awaiting_review)"
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "Tổng chi phí các run agent (USD)"
           }
         },
         "required": [
@@ -3370,7 +3388,11 @@
           "currentPhase",
           "customer",
           "openBlockingQuestions",
-          "createdAt"
+          "createdAt",
+          "progress",
+          "pendingGates",
+          "pendingReviews",
+          "costUsd"
         ]
       },
       "ProjectDetailDto": {
