@@ -299,9 +299,9 @@
 - **Thành phần:** UI (PM Console (giao diện)) · **Ước lượng:** 5h · **Lịch:** 17/01/2027 → 19/01/2027
 - **Phụ thuộc:** UI-01, RUN-03
 - **Các bước:**
-  - [ ] Danh sách run, lọc theo dự án/trạng thái
-  - [ ] Log stream qua SSE
-  - [ ] Cancel / Retry
+  - [x] Danh sách run, lọc theo dự án/trạng thái
+  - [x] Log stream qua SSE
+  - [x] Cancel / Retry
 - **DoD:** Log trễ < 2 giây
 
 ### SCH-01 · Scheduler

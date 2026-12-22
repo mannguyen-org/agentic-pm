@@ -34,8 +34,10 @@ import type {
   RunEventBatchDto,
   RunEventDto,
   RunFinishDto,
+  RunListDto,
   RunResponseDto,
   RunsControllerListParams,
+  RunsControllerListRunsParams,
   RunsControllerStreamParams
 } from '../model';
 
@@ -80,6 +82,114 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getRunsControllerListRunsUrl = (params?: RunsControllerListRunsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/runs?${stringifiedParams}` : `/runs`
+}
+
+/**
+ * @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái
+ */
+export const runsControllerListRuns = async (params?: RunsControllerListRunsParams, options?: Parameters<typeof apiFetch>[1]): Promise<RunListDto> => {
+
+  return apiFetch<RunListDto>(getRunsControllerListRunsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getRunsControllerListRunsQueryKey = (params?: RunsControllerListRunsParams,) => {
+    const queryKey = [
+    `/runs`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, unknown>;
+    }
+
+
+export const getRunsControllerListRunsQueryOptions = <TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(params?: RunsControllerListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRunsControllerListRunsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof runsControllerListRuns>>> = ({ signal }) => runsControllerListRuns(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> }
+}
+
+export type RunsControllerListRunsQueryResult = NonNullable<Awaited<ReturnType<typeof runsControllerListRuns>>>
+export type RunsControllerListRunsQueryError = unknown
+
+
+/** @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái */
+export function useRunsControllerListRuns<TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(
+ params: undefined |  RunsControllerListRunsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof runsControllerListRuns>>,
+          TError,
+          Awaited<ReturnType<typeof runsControllerListRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> }
+/** @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái */
+export function useRunsControllerListRuns<TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(
+ params?: RunsControllerListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof runsControllerListRuns>>,
+          TError,
+          Awaited<ReturnType<typeof runsControllerListRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> }
+/** @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái */
+export function useRunsControllerListRuns<TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(
+ params?: RunsControllerListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> }
+/** @summary Danh sách run (mới nhất trước), lọc theo dự án và trạng thái */
+export function useRunsControllerListRuns<TData = Awaited<ReturnType<typeof runsControllerListRuns>>, TError = unknown>(
+ params?: RunsControllerListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runsControllerListRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> } {
+
+  const queryOptions = getRunsControllerListRunsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runsControllerListRuns>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getRunsControllerOpenUrl = (id: string,) => {
 
