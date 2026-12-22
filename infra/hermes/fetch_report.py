@@ -15,6 +15,8 @@ import urllib.request
 
 DEFAULT_ENV_FILE = "/opt/data/secrets/pm-report.env"
 KEYS = ("PM_API", "PM_REPORT_TOKEN")
+# Cloudflare chặn UA mặc định "Python-urllib/x" (lỗi 1010, HTTP 403): luôn gửi UA riêng.
+USER_AGENT = "agentic-pm-hermes/1.0 (+REP-01)"
 
 
 def load_settings():
@@ -44,9 +46,12 @@ def main():
         print("fetch_report: thiếu " + ", ".join(missing), file=sys.stderr)
         return 1
     url = s["PM_API"].rstrip("/") + "/reports/daily"
-    req = urllib.request.Request(
-        url, headers={"Authorization": "Bearer " + s["PM_REPORT_TOKEN"], "Accept": "application/json"}
-    )
+    headers = {
+        "Authorization": "Bearer " + s["PM_REPORT_TOKEN"],
+        "Accept": "application/json",
+        "User-Agent": USER_AGENT,
+    }
+    req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=30) as res:
             data = json.loads(res.read().decode("utf-8"))

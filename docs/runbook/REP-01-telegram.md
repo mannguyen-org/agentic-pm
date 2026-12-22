@@ -58,6 +58,7 @@ COOLIFY_URL=https://<coolify-domain> ROOT_DOMAIN=<domain> COOLIFY_TOKEN=<token> 
 | Hiện tượng | Nguyên nhân / cách xử lý |
 |---|---|
 | Telegram nhận "error" thay cho báo cáo | `fetch_report.py` thoát 1. Xem log cron của Hermes (`hermes cron runs pm-daily-report`): `HTTP 401/403` → token sai hoặc không phải role reporter; `HTTP 5xx`/không kết nối → pm-api lỗi |
+| `fetch_report: … trả HTTP 403` | Chạy `curl -A 'Python-urllib/3' https://api-pm.<domain>/reports/daily`: trả `error code: 1010` là Cloudflare chặn User-Agent (script đã gửi UA `agentic-pm-hermes/…` từ 23/12). Trả JSON 403 thì token không phải role reporter |
 | Không nhận gì lúc 18:00 | `hermes cron list` có `pm-daily-report`? Container pm-hermes đang chạy `gateway run`? Múi giờ cron (`--timezone`) |
 | Người lạ nhắn bot | Bị từ chối (chỉ `TELEGRAM_ALLOWED_USERS`). Không duyệt mã pairing của người lạ |
 | Đổi giờ gửi | Đặt `REPORT_CRON` trên pm-hermes, xoá cron cũ (`hermes cron remove pm-daily-report`), redeploy |

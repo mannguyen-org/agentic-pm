@@ -16,13 +16,17 @@ const hasPython = spawnSync('python3', ['--version']).status === 0;
 describe.skipIf(!hasPython)('REP-01 · fetch_report.py', () => {
   let server: Server;
   let base = '';
-  const seen: Array<{ url: string; auth: string | undefined }> = [];
+  const seen: Array<{ url: string; auth: string | undefined; ua: string | undefined }> = [];
   let status = 200;
   let body: unknown = { text: '📊 Báo cáo tiến độ · 01/12/2026\n\n🟢 CRM · P3 Implement · 58%' };
 
   beforeAll(async () => {
     server = createServer((req, res) => {
-      seen.push({ url: req.url ?? '', auth: req.headers.authorization });
+      seen.push({
+        url: req.url ?? '',
+        auth: req.headers.authorization,
+        ua: req.headers['user-agent'],
+      });
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(typeof body === 'string' ? body : JSON.stringify(body));
     });
@@ -48,7 +52,9 @@ describe.skipIf(!hasPython)('REP-01 · fetch_report.py', () => {
     const r = await run({ PM_API: `${base}/`, PM_REPORT_TOKEN: 'tok-123' });
     expect(r.status).toBe(0);
     expect(r.stdout).toBe('📊 Báo cáo tiến độ · 01/12/2026\n\n🟢 CRM · P3 Implement · 58%\n');
-    expect(seen.at(-1)).toEqual({ url: '/reports/daily', auth: 'Bearer tok-123' });
+    expect(seen.at(-1)).toMatchObject({ url: '/reports/daily', auth: 'Bearer tok-123' });
+    // Cloudflare chặn UA mặc định "Python-urllib/x" (lỗi 1010, HTTP 403)
+    expect(seen.at(-1)?.ua).toMatch(/^agentic-pm-hermes\//);
   });
 
   it('môi trường script bị Hermes lọc: đọc biến từ file env (chmod 600) nếu thiếu', async () => {
