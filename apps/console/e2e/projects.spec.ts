@@ -59,3 +59,23 @@ test('Nút Tạo dự án mở wizard', async ({ page }) => {
   await page.getByRole('link', { name: 'Tạo dự án' }).first().click();
   await expect(page).toHaveURL(/\/projects\/new$/);
 });
+
+test('API cũ hơn Console (thiếu tiến độ, chi phí): trang vẫn mở, hiện "–"', async ({ page }) => {
+  const api = await mockApi(page);
+  // Như lúc pm-api production chưa kịp deploy bản mới: chỉ trả các trường cũ.
+  api.projectList = api.projectList.map(
+    ({ progress: _p, costUsd: _c, pendingGates: _g, pendingReviews: _r, ...old }) => old,
+  ) as typeof api.projectList;
+  await login(page);
+  await page.goto('/projects');
+  await expect(page.getByText('Application error')).toHaveCount(0);
+  await expect(cards(page)).toHaveCount(4);
+  await expect(page.getByText('4 đang chạy · 1 đã xong · chi phí agent –')).toBeVisible();
+  const crm = cards(page).filter({ hasText: 'CRM-ACME' });
+  await expect(crm).not.toContainText('undefined');
+  await expect(crm).not.toContainText('NaN');
+  await expect(crm.getByRole('progressbar', { name: 'Tiến độ CRM-ACME' })).toHaveAttribute(
+    'aria-valuenow',
+    '0',
+  );
+});

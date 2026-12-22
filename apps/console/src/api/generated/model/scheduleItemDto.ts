@@ -5,6 +5,7 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
+import type { ScheduleExecutionDto } from './scheduleExecutionDto';
 import type { ScheduleItemDtoJob } from './scheduleItemDtoJob';
 import type { ScheduleItemDtoState } from './scheduleItemDtoState';
 
@@ -17,4 +18,9 @@ export interface ScheduleItemDto {
   state: ScheduleItemDtoState;
   /** @nullable */
   runs: number | null;
+  /**
+     * SCH-01: lần chạy gần nhất hôm nay (job_execution); null nếu chưa chạy
+     * @nullable
+     */
+  execution: ScheduleExecutionDto | null;
 }

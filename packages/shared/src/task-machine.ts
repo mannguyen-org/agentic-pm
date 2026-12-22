@@ -114,7 +114,8 @@ export const TASK_TRANSITIONS: Readonly<Record<TaskEvent, Rule>> = {
   fail: {
     from: 'running',
     to: 'failed',
-    roles: ['runner'],
+    // SCH-01: watchdog (scheduler) đánh fail run treo khi runner chết
+    roles: ['runner', 'scheduler'],
     domainEvent: 'run.failed',
     attempt: 'keep',
     guards: [],

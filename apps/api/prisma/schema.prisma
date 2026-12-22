@@ -569,3 +569,29 @@ model RequirementFile {
   @@index([projectId, status])
   @@map("requirement_file")
 }
+
+enum JobExecutionStatus {
+  running
+  success
+  failed
+  skipped
+}
+
+/// SCH-01: lịch sử chạy job theo lịch (daily-run, rework-run, watchdog, nightly-scan).
+/// Mỗi job chỉ một dòng running (index unique một phần trong migration) để không chạy chồng.
+model JobExecution {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  job         String
+  /// cron (Coolify Scheduled Task) hoặc manual (PM bấm Run now)
+  trigger     String
+  triggeredBy String             @map("triggered_by")
+  status      JobExecutionStatus @default(running)
+  startedAt   DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt     DateTime?          @map("ended_at") @db.Timestamptz(3)
+  result      Json?
+  error       String?
+
+  @@index([job, startedAt])
+  @@index([startedAt])
+  @@map("job_execution")
+}

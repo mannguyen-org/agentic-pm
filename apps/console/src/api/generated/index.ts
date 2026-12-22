@@ -4,6 +4,7 @@ export * from './auth/auth';
 export * from './dashboard/dashboard';
 export * from './gates/gates';
 export * from './health/health';
+export * from './jobs/jobs';
 export * from './projects/projects';
 export * from './questions/questions';
 export * from './queue/queue';

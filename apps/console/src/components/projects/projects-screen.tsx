@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useProjectsControllerList } from '@/api/generated/projects/projects';
 import type { ProjectListItemDto } from '@/api/generated/model';
-import { formatUsd, phaseLabel } from '@/components/dashboard/format';
+import { formatPercent, formatUsd, phaseLabel, sumKnown } from '@/components/dashboard/format';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState, Skeleton } from '@/components/ui/empty-state';
@@ -43,13 +43,15 @@ function ProjectCard({ p }: { p: ProjectListItemDto }) {
         </span>
         <span className="text-sm">{phaseLabel(p.currentPhase)}</span>
         <span className="flex items-center gap-2.5">
-          <Meter value={p.progress} label={`Tiến độ ${p.code}`} className="flex-1" />
-          <span className="text-xs font-semibold tabular-nums">{p.progress}%</span>
+          <Meter value={p.progress ?? 0} label={`Tiến độ ${p.code}`} className="flex-1" />
+          <span className="text-xs font-semibold tabular-nums">{formatPercent(p.progress)}</span>
         </span>
         <span className="mt-auto flex justify-between gap-2.5 text-xs text-ink-2">
           <span
             className={cn(
-              note && p.pendingGates + p.pendingReviews > 0 && 'font-semibold text-accent-strong',
+              note &&
+                (p.pendingGates ?? 0) + (p.pendingReviews ?? 0) > 0 &&
+                'font-semibold text-accent-strong',
             )}
           >
             {note || '–'}
@@ -78,7 +80,7 @@ export function ProjectsScreen() {
   const items = useMemo(() => list.data ?? [], [list.data]);
   const counts = useMemo(() => countByFilter(items), [items]);
   const shown = useMemo(() => filterProjects(items, filter, query), [items, filter, query]);
-  const cost = items.reduce((n, p) => n + p.costUsd, 0);
+  const cost = sumKnown(items.map((p) => p.costUsd));
 
   const sync = (next: { filter: ProjectFilter; q: string }) => {
     const qs = new URLSearchParams();

@@ -303,7 +303,8 @@ describe.skipIf(!url)('UI-02 · dashboard', () => {
       'daily-run': { total: 6, running: 0 },
       'rework-run': { total: 2, running: 1 },
     });
-    expect(body.schedule).toEqual(expected);
+    // SCH-01: chưa có job_execution nào hôm nay → execution null
+    expect(body.schedule).toEqual(expected.map((e) => ({ ...e, execution: null })));
   });
 
   it('PM và reporter xem được; runner bị 403; chưa đăng nhập 401', async () => {

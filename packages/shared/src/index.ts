@@ -14,3 +14,4 @@ export * from './repo-bootstrap.js';
 export * from './run-inputs.js';
 export * from './story-check.js';
 export * from './dashboard.js';
+export * from './scheduler.js';

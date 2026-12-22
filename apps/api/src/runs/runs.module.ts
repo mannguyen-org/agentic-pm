@@ -11,5 +11,6 @@ import { RunsService } from './runs.service.js';
   imports: [ReviewsModule, TasksModule],
   controllers: [RunsController],
   providers: [RunsService, RunResultsService, RunsListService],
+  exports: [RunsService],
 })
 export class RunsModule {}

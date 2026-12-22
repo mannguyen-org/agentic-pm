@@ -26,7 +26,7 @@ const EXPECTED: Record<TaskEvent, { from: TaskState; to: TaskState; roles: TaskA
   queue: { from: 'draft', to: 'queued', roles: ['pm', 'scheduler'] },
   start: { from: 'queued', to: 'running', roles: ['runner'] },
   complete: { from: 'running', to: 'awaiting_review', roles: ['runner'] },
-  fail: { from: 'running', to: 'failed', roles: ['runner'] },
+  fail: { from: 'running', to: 'failed', roles: ['runner', 'scheduler'] },
   retry: { from: 'failed', to: 'queued', roles: ['pm', 'scheduler'] },
   block: { from: 'failed', to: 'blocked', roles: ['scheduler'] },
   unblock: { from: 'blocked', to: 'queued', roles: ['pm'] },
@@ -264,5 +264,18 @@ describe('findDependencyCycle', () => {
 
   it('tự phụ thuộc → vòng', () => {
     expect(findDependencyCycle([['a', 'a']])).toEqual(['a', 'a']);
+  });
+});
+
+describe('SCH-01: watchdog (scheduler) được đánh fail run treo', () => {
+  it('running + fail bởi scheduler → failed; PM vẫn không được', () => {
+    expect(decideTransition('running', 'fail', 'scheduler', OK)).toMatchObject({
+      ok: true,
+      to: 'failed',
+    });
+    expect(decideTransition('running', 'fail', 'pm', OK)).toMatchObject({
+      ok: false,
+      code: 'forbidden',
+    });
   });
 });

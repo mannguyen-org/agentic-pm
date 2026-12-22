@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { DashboardDto } from '@/api/generated/model';
+import type { ScheduleItemDto, ScheduleItemDtoJob } from '@/api/generated/model';
 import { InboxPanel, KpiRow, ProjectsPanel, SchedulePanel } from './sections';
 
 const NOW = new Date('2027-01-10T07:00:00Z');
@@ -48,14 +49,29 @@ const DATA: DashboardDto = {
     gates: [{ id: 'g1', code: 'G3', projectId: 'c', projectCode: 'HRM', phase: 'P2' }],
   },
   schedule: [
-    { time: '08:00', job: 'daily-run', label: 'daily-run', state: 'done', runs: 6 },
-    { time: '13:00', job: 'rework-run', label: 'rework-run', state: 'running', runs: 2 },
+    {
+      time: '08:00',
+      job: 'daily-run',
+      label: 'daily-run',
+      state: 'done',
+      runs: 6,
+      execution: { status: 'success', startedAt: '2027-01-10T01:00:00Z', trigger: 'cron' },
+    },
+    {
+      time: '13:00',
+      job: 'rework-run',
+      label: 'rework-run',
+      state: 'running',
+      runs: 2,
+      execution: null,
+    },
     {
       time: '18:00',
       job: 'daily-report',
       label: 'Báo cáo Telegram',
       state: 'upcoming',
       runs: null,
+      execution: null,
     },
   ],
 };
@@ -113,4 +129,50 @@ describe('Dashboard', () => {
     expect(items[2]).toHaveTextContent('Báo cáo Telegram');
     expect(items[2]).toHaveTextContent('chờ');
   });
+
+  it('SCH-01: trạng thái lấy từ lần chạy job thật (job_execution) khi có', () => {
+    const at = '2027-01-10T01:00:00Z';
+    render(
+      <SchedulePanel
+        schedule={[
+          {
+            ...base('daily-run'),
+            state: 'done',
+            execution: { status: 'failed', startedAt: at, trigger: 'cron' },
+          },
+          {
+            ...base('rework-run'),
+            state: 'upcoming',
+            execution: { status: 'running', startedAt: at, trigger: 'manual' },
+          },
+          {
+            ...base('nightly-scan'),
+            state: 'passed',
+            execution: { status: 'skipped', startedAt: at, trigger: 'cron' },
+          },
+          {
+            ...base('daily-report'),
+            state: 'passed',
+            execution: { status: 'success', startedAt: at, trigger: 'cron' },
+          },
+        ]}
+      />,
+    );
+    const items = screen.getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('lỗi');
+    expect(items[1]).toHaveTextContent('đang chạy');
+    expect(items[1]).toHaveTextContent('chạy tay');
+    expect(items[2]).toHaveTextContent('bỏ qua');
+    expect(items[3]).toHaveTextContent('xong');
+  });
+
+  it('API cũ chưa có execution: vẫn hiện theo state cũ, không sập', () => {
+    const old = { ...base('daily-run'), state: 'done' } as unknown as ScheduleItemDto;
+    render(<SchedulePanel schedule={[old]} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('xong');
+  });
 });
+
+function base(job: ScheduleItemDtoJob) {
+  return { time: '08:00', job, label: job, runs: null } as const;
+}

@@ -44,6 +44,17 @@ export class ScheduleItemDto {
   @ApiProperty({ required: false, description: 'Chạy rạng sáng hôm sau' }) nextDay?: boolean;
   @ApiProperty({ enum: ['upcoming', 'running', 'done', 'passed'] }) state!: string;
   @ApiProperty({ type: Number, nullable: true }) runs!: number | null;
+  @ApiProperty({
+    type: () => ScheduleExecutionDto,
+    nullable: true,
+    description: 'SCH-01: lần chạy gần nhất hôm nay (job_execution); null nếu chưa chạy',
+  })
+  execution!: ScheduleExecutionDto | null;
+}
+export class ScheduleExecutionDto {
+  @ApiProperty({ enum: ['running', 'success', 'failed', 'skipped'] }) status!: string;
+  @ApiProperty() startedAt!: Date;
+  @ApiProperty({ enum: ['cron', 'manual'] }) trigger!: string;
 }
 export class DashboardDto {
   @ApiProperty() generatedAt!: Date;
