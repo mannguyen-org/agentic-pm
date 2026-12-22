@@ -282,6 +282,7 @@
   - [x] Stepper P0–P7 + gate
   - [x] Tab Board (kanban theo trạng thái), Yêu cầu & Q&A, Artifacts
   - [x] Nút Approve Gate, Pause
+  - [x] Trang danh sách dự án `/projects` (bổ sung 22/12: bị sót khỏi kế hoạch ban đầu)
 - **DoD:** Trạng thái cập nhật không cần reload (polling/SSE)
 
 ### UI-05 · Màn hình duyệt
