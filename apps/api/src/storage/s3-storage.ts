@@ -10,7 +10,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { S3Config } from '../config/config.js';
-import type { ObjectStat, ObjectStorage } from './object-storage.js';
+import type { ObjectRead, ObjectStat, ObjectStorage } from './object-storage.js';
 
 const client = (cfg: S3Config, endpoint: string) =>
   new S3Client({
@@ -80,6 +80,36 @@ export class S3Storage implements ObjectStorage {
         hash.update(buf);
       }
       return { size, contentType: res.ContentType ?? null, sha256: hash.digest('hex') };
+    } catch (e) {
+      if (e instanceof S3ServiceException && e.$metadata.httpStatusCode === 404) return null;
+      throw e;
+    }
+  }
+
+  async read(key: string, maxBytes: number): Promise<ObjectRead | null> {
+    try {
+      const res = await this.internal.send(
+        new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key }),
+      );
+      const stream = res.Body as Readable;
+      const size = res.ContentLength ?? 0;
+      const contentType = res.ContentType ?? null;
+      if (size > maxBytes) {
+        stream.destroy();
+        return { size, contentType, body: null };
+      }
+      const chunks: Buffer[] = [];
+      let read = 0;
+      for await (const chunk of stream) {
+        const buf = chunk as Buffer;
+        read += buf.length;
+        if (read > maxBytes) {
+          stream.destroy();
+          return { size: Math.max(size, read), contentType, body: null };
+        }
+        chunks.push(buf);
+      }
+      return { size: read, contentType, body: Buffer.concat(chunks) };
     } catch (e) {
       if (e instanceof S3ServiceException && e.$metadata.httpStatusCode === 404) return null;
       throw e;

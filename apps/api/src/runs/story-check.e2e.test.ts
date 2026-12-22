@@ -19,6 +19,9 @@ const JWT = 'story-check-e2e-secret-'.repeat(2);
 const ORG = 'acme-org';
 
 class FakePulls implements PullRequests {
+  files() {
+    return Promise.resolve({ files: [], truncated: false });
+  }
   readonly calls: Array<Parameters<PullRequests['ensure']>[0]> = [];
   ensure(o: Parameters<PullRequests['ensure']>[0]) {
     this.calls.push(o);

@@ -10,7 +10,7 @@ import {
 } from '@agentic-pm/shared';
 import { z } from 'zod';
 
-const PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
+export const PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
 
 const dependsOn = z
   .array(z.uuid())
