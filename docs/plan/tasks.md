@@ -329,9 +329,9 @@
 - **Thành phần:** QA (Kiểm thử hệ thống & Pilot) · **Ước lượng:** 5h · **Lịch:** 22/01/2027 → 23/01/2027
 - **Phụ thuộc:** UI-05
 - **Các bước:**
-  - [ ] Playwright: đăng nhập 2FA → tạo dự án → duyệt G1
-  - [ ] Chạy trong GitHub Actions với stack docker compose
-  - [ ] Fake runner để test không tốn token
+  - [x] Playwright: đăng nhập 2FA → tạo dự án → duyệt G1
+  - [x] Chạy trong GitHub Actions với stack docker compose
+  - [x] Fake runner để test không tốn token
 - **DoD:** E2E xanh trong CI
 
 ### QA-02 · Pilot 1: P0–P1 trên yêu cầu thật

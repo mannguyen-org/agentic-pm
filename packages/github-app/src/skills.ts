@@ -1,12 +1,17 @@
 import { z } from 'zod';
-import { type FetchLike, GitHubAppError, RepoNameSchema, type RepoTokenProvider } from './token.js';
+import {
+  type FetchLike,
+  GitHubAppError,
+  githubApiBase,
+  RepoNameSchema,
+  type RepoTokenProvider,
+} from './token.js';
 
 /**
  * Nguồn skill (SKL-01): đọc repo agentic-pm-skills bằng token chỉ đọc (`contents: read`).
  * Ghim theo commit mới nhất đụng vào `skills/<tên>/`, nên commit sửa skill khác không làm đổi SHA.
  */
 
-const API = 'https://api.github.com';
 const NAME_RE = /^_?[a-z0-9][a-z0-9-]{0,62}$/;
 
 export interface ResolvedSkill {
@@ -27,8 +32,11 @@ export function createSkillsSource(o: {
   owner: string;
   repo: string;
   fetch?: FetchLike;
+  /** QA-01: mặc định https://api.github.com. */
+  apiUrl?: string;
 }): SkillsSource {
   const fetchFn: FetchLike = o.fetch ?? ((url, init) => fetch(url, init));
+  const API = githubApiBase(o.apiUrl);
   const repo = RepoNameSchema.parse(o.repo);
 
   return {

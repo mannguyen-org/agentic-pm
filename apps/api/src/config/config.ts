@@ -47,6 +47,8 @@ export interface GithubConfig {
   templateRepo: string | null;
   /** GH-03: login GitHub của PM, ghi vào CODEOWNERS; null = không có CODEOWNERS. */
   pmLogin: string | null;
+  /** QA-01: base URL REST GitHub; null = https://api.github.com. */
+  apiUrl: string | null;
 }
 
 export interface QueueConfig {
@@ -153,6 +155,8 @@ const schema = z
         .regex(/^[A-Za-z0-9._-]{1,100}$/, 'chỉ tên repo trong org, không kèm owner')
         .optional(),
     ),
+    /** QA-01: đổi địa chỉ REST GitHub (GitHub giả trong E2E); trống = api.github.com. */
+    GITHUB_API_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
     GITHUB_PM_LOGIN: z.preprocess(
       emptyToUndefined,
       z.string().regex(GITHUB_LOGIN_RE, 'login GitHub, không kèm @').optional(),
@@ -265,6 +269,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
           skillsRepo: e.SKILLS_REPO ?? null,
           templateRepo: e.GITHUB_TEMPLATE_REPO ?? null,
           pmLogin: e.GITHUB_PM_LOGIN ?? null,
+          apiUrl: e.GITHUB_API_URL ?? null,
         }
       : null,
     queue: e.REDIS_URL

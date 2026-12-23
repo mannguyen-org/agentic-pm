@@ -1,0 +1,39 @@
+# QA-01: hạ tầng cho E2E full stack (Postgres, Redis, Garage S3). API, Console, GitHub giả và
+# runner giả chạy từ source trên máy (infra/e2e/stack.sh). Cổng riêng để không đụng compose dev.
+#   bash infra/e2e/up.sh      # dựng + khởi tạo Garage
+#   pnpm test:e2e:full        # dựng, build, chạy Playwright, dọn
+# Mật khẩu ở đây chỉ dùng cho container test, không phải secret.
+name: agentic-pm-e2e
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agentic_pm_e2e
+    ports:
+      - '127.0.0.1:5433:5432'
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '127.0.0.1:6380:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      retries: 30
+
+  garage:
+    image: dxflrs/garage:v2.1.0
+    ports:
+      - '127.0.0.1:3900:3900'
+    volumes:
+      - ./infra/e2e/garage.toml:/etc/garage.toml:ro
+    tmpfs:
+      - /var/lib/garage/meta
+      - /var/lib/garage/data

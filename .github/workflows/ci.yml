@@ -107,6 +107,38 @@ jobs:
           path: apps/console/playwright-report/
           retention-days: 7
 
+  e2e-full:
+    # QA-01: E2E full stack: API thật + Postgres + Redis + Garage (docker-compose.e2e.yml),
+    # GitHub giả, runner giả (không gọi Claude, không tốn token). Kịch bản PM: 2FA → tạo dự án →
+    # duyệt task P0 → duyệt G1 → sang P1.
+    name: E2E full stack
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cài Chromium cho Playwright
+        run: pnpm --filter @agentic-pm/console exec playwright install --with-deps chromium
+      - run: pnpm test:e2e:full
+        env:
+          E2E_KEEP: 1 # giữ container cho bước log khi lỗi; runner CI tự huỷ
+      - name: Log hạ tầng khi lỗi
+        if: failure()
+        run: docker compose -f docker-compose.e2e.yml logs --no-color --tail 100 || true
+      - name: Báo cáo Playwright khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-full
+          path: apps/console/playwright-report/
+          retention-days: 7
+
   docker:
     name: Docker ${{ matrix.app }}
     needs: check
