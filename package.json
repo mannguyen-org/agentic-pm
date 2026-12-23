@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "test:coverage": "turbo run test:coverage"
+    "test:coverage": "turbo run test:coverage",
+    "test:e2e:full": "bash infra/e2e/run.sh"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
