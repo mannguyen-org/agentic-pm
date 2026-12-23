@@ -28,6 +28,7 @@ import type {
   CreateProjectDto,
   ProjectDetailDto,
   ProjectListItemDto,
+  ProjectMetricsDto,
   ProjectWithRepoDto,
   ProjectsControllerListParams,
   UpdateProjectDto
@@ -498,3 +499,104 @@ export const useProjectsControllerUpdate = <TError = void,
       > => {
       return useMutation(getProjectsControllerUpdateMutationOptions(options), queryClient);
     }
+    export const getMetricsControllerGetUrl = (id: string,) => {
+
+
+
+
+  return `/projects/${id}/metrics`
+}
+
+/**
+ * @summary KPI pilot của dự án: first-pass approval, thời gian chờ duyệt, chi phí (QA-02)
+ */
+export const metricsControllerGet = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ProjectMetricsDto> => {
+
+  return apiFetch<ProjectMetricsDto>(getMetricsControllerGetUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMetricsControllerGetQueryKey = (id: string,) => {
+    const queryKey = [
+    `/projects/${id}/metrics`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof metricsControllerGet>>, void>;
+    }
+
+
+export const getMetricsControllerGetQueryOptions = <TData = Awaited<ReturnType<typeof metricsControllerGet>>, TError = void>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof metricsControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMetricsControllerGetQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof metricsControllerGet>>> = ({ signal }) => metricsControllerGet(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof metricsControllerGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof metricsControllerGet>>, TError> }
+}
+
+export type MetricsControllerGetQueryResult = NonNullable<Awaited<ReturnType<typeof metricsControllerGet>>>
+export type MetricsControllerGetQueryError = void
+
+
+/** @summary KPI pilot của dự án: first-pass approval, thời gian chờ duyệt, chi phí (QA-02) */
+export function useMetricsControllerGet<TData = Awaited<ReturnType<typeof metricsControllerGet>>, TError = void>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof metricsControllerGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof metricsControllerGet>>,
+          TError,
+          Awaited<ReturnType<typeof metricsControllerGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof metricsControllerGet>>, TError> }
+/** @summary KPI pilot của dự án: first-pass approval, thời gian chờ duyệt, chi phí (QA-02) */
+export function useMetricsControllerGet<TData = Awaited<ReturnType<typeof metricsControllerGet>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof metricsControllerGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof metricsControllerGet>>,
+          TError,
+          Awaited<ReturnType<typeof metricsControllerGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof metricsControllerGet>>, TError> }
+/** @summary KPI pilot của dự án: first-pass approval, thời gian chờ duyệt, chi phí (QA-02) */
+export function useMetricsControllerGet<TData = Awaited<ReturnType<typeof metricsControllerGet>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof metricsControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof metricsControllerGet>>, TError> }
+/** @summary KPI pilot của dự án: first-pass approval, thời gian chờ duyệt, chi phí (QA-02) */
+export function useMetricsControllerGet<TData = Awaited<ReturnType<typeof metricsControllerGet>>, TError = void>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof metricsControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof metricsControllerGet>>, TError> } {
+
+  const queryOptions = getMetricsControllerGetQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof metricsControllerGet>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

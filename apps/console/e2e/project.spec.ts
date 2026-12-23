@@ -140,6 +140,19 @@ test('Yêu cầu & Q&A: tải thêm file, ghi câu trả lời của khách; Art
   await expect(page.getByText('Tab này có ở UI-08.')).toBeVisible();
 });
 
+test('QA-02: Tổng quan có chỉ số pilot; trượt mục tiêu chờ duyệt thì báo', async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  await page.goto('/projects/p1');
+  const pilot = page.getByRole('region', { name: 'Chỉ số pilot' });
+  await expect(pilot.getByText('75%')).toBeVisible();
+  await expect(pilot.getByText('3/4 task duyệt ngay · mục tiêu ≥ 60%')).toBeVisible();
+  await expect(pilot.getByText('14,5 giờ')).toBeVisible();
+  await expect(pilot.getByText('lâu nhất 30 giờ · 3 lần quá 12 giờ · 2 đang chờ')).toBeVisible();
+  await expect(pilot.getByText('$6.2')).toBeVisible();
+  await expect(pilot.getByText('7 run · 1 lỗi · P0 $1.4 · P1 $4.8')).toBeVisible();
+});
+
 test('Dự án không tồn tại: báo rõ, có đường về Dashboard', async ({ page }) => {
   await mockApi(page);
   await login(page);

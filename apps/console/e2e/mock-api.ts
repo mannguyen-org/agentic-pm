@@ -593,6 +593,29 @@ export async function mockApi(page: Page) {
       if (sub === '/requirements') return reply(route, 200, d.files);
       if (sub === '/questions') return reply(route, 200, d.questions);
       if (sub === '/artifacts') return reply(route, 200, d.artifacts);
+      // QA-02: KPI pilot.
+      if (sub === '/metrics')
+        return reply(route, 200, {
+          firstPass: { decided: 4, firstTime: 3, rate: 0.75, meetsTarget: true },
+          reviewWait: {
+            decided: 5,
+            medianHours: 14.5,
+            maxHours: 30,
+            overTarget: 3,
+            pending: 2,
+            oldestPendingHours: 6,
+            meetsTarget: false,
+          },
+          cost: {
+            totalUsd: 6.2,
+            runs: 7,
+            failedRuns: 1,
+            byPhase: [
+              { phase: 'P0', usd: 1.4, runs: 2 },
+              { phase: 'P1', usd: 4.8, runs: 5 },
+            ],
+          },
+        });
     }
     if (path === '/projects/p1' && req.method() === 'PATCH') {
       if (!authed) return reply(route, 401, { message: 'Unauthorized' });
