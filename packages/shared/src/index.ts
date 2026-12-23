@@ -16,3 +16,4 @@ export * from './story-check.js';
 export * from './dashboard.js';
 export * from './scheduler.js';
 export * from './report.js';
+export * from './pilot-metrics.js';

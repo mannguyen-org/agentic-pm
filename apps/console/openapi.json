@@ -2830,6 +2830,48 @@
           "reports"
         ]
       }
+    },
+    "/projects/{id}/metrics": {
+      "get": {
+        "operationId": "MetricsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMetricsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "KPI pilot của dự án: first-pass approval, thời gian chờ duyệt, chi phí (QA-02)",
+        "tags": [
+          "projects"
+        ]
+      }
     }
   },
   "info": {
@@ -6422,6 +6464,144 @@
           "projects",
           "console_url",
           "text"
+        ]
+      },
+      "PilotFirstPassDto": {
+        "type": "object",
+        "properties": {
+          "decided": {
+            "type": "number",
+            "description": "Số task đã có ít nhất một quyết định của PM"
+          },
+          "firstTime": {
+            "type": "number",
+            "description": "Số task được duyệt ngay ở quyết định đầu tiên"
+          },
+          "rate": {
+            "type": "number",
+            "nullable": true,
+            "description": "0–1; null = chưa có quyết định"
+          },
+          "meetsTarget": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "rate ≥ 0,6"
+          }
+        },
+        "required": [
+          "decided",
+          "firstTime",
+          "rate",
+          "meetsTarget"
+        ]
+      },
+      "PilotReviewWaitDto": {
+        "type": "object",
+        "properties": {
+          "decided": {
+            "type": "number",
+            "description": "Số lần chờ duyệt đã có quyết định"
+          },
+          "medianHours": {
+            "type": "number",
+            "nullable": true
+          },
+          "maxHours": {
+            "type": "number",
+            "nullable": true
+          },
+          "overTarget": {
+            "type": "number",
+            "description": "Số lần chờ quá 12 giờ"
+          },
+          "pending": {
+            "type": "number",
+            "description": "Số task đang chờ duyệt"
+          },
+          "oldestPendingHours": {
+            "type": "number",
+            "nullable": true
+          },
+          "meetsTarget": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "trung vị < 12 giờ"
+          }
+        },
+        "required": [
+          "decided",
+          "medianHours",
+          "maxHours",
+          "overTarget",
+          "pending",
+          "oldestPendingHours",
+          "meetsTarget"
+        ]
+      },
+      "PilotPhaseCostDto": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string",
+            "description": "P0…P7, \"?\" nếu không rõ"
+          },
+          "usd": {
+            "type": "number"
+          },
+          "runs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "phase",
+          "usd",
+          "runs"
+        ]
+      },
+      "PilotCostDto": {
+        "type": "object",
+        "properties": {
+          "totalUsd": {
+            "type": "number"
+          },
+          "runs": {
+            "type": "number"
+          },
+          "failedRuns": {
+            "type": "number",
+            "description": "Run kết thúc không thành công"
+          },
+          "byPhase": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PilotPhaseCostDto"
+            }
+          }
+        },
+        "required": [
+          "totalUsd",
+          "runs",
+          "failedRuns",
+          "byPhase"
+        ]
+      },
+      "ProjectMetricsDto": {
+        "type": "object",
+        "properties": {
+          "firstPass": {
+            "$ref": "#/components/schemas/PilotFirstPassDto"
+          },
+          "reviewWait": {
+            "$ref": "#/components/schemas/PilotReviewWaitDto"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/PilotCostDto"
+          }
+        },
+        "required": [
+          "firstPass",
+          "reviewWait",
+          "cost"
         ]
       }
     }

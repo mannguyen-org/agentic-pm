@@ -11,6 +11,7 @@ export default defineConfig({
       ...sharedTestConfig.test.coverage,
       thresholds: {
         'src/task-machine.ts': FULL,
+        'src/pilot-metrics.ts': FULL,
         'src/gate-engine.ts': FULL,
         'src/phase-tasks.ts': FULL,
         'src/review-feedback.ts': FULL,
