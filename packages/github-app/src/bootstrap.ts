@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   type FetchLike,
   GitHubAppError,
+  githubApiBase,
   type OrgTokenProvider,
   RepoNameSchema,
   type RepoTokenProvider,
@@ -17,7 +18,6 @@ import {
  * - Gói GitHub Free không cho branch protection trên repo private (403): trả cảnh báo, không lỗi.
  */
 
-const API = 'https://api.github.com';
 const READY_ATTEMPTS = 15;
 const READY_DELAY_MS = 1_000;
 const CODEOWNERS_PATH = '.github/CODEOWNERS';
@@ -63,9 +63,12 @@ export function createRepoBootstrapper(o: {
   owner: string;
   templateRepo: string;
   fetch?: FetchLike;
+  /** QA-01: mặc định https://api.github.com. */
+  apiUrl?: string;
   sleep?: (ms: number) => Promise<void>;
 }): RepoBootstrapper {
   const fetchFn: FetchLike = o.fetch ?? ((url, init) => fetch(url, init));
+  const API = githubApiBase(o.apiUrl);
   const sleep = o.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
   const template = RepoNameSchema.parse(o.templateRepo);
   const owner = encodeURIComponent(o.owner);

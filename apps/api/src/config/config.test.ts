@@ -226,6 +226,7 @@ describe('loadConfig: GitHub App (RUN-02)', () => {
       skillsRepo: null,
       templateRepo: null,
       pmLogin: null,
+      apiUrl: null,
     });
   });
 
@@ -242,6 +243,16 @@ describe('loadConfig: GitHub App (RUN-02)', () => {
     );
     expect(() => loadConfig({ ...S, GITHUB_ORG: 'o', GITHUB_PM_LOGIN: '@pm' })).toThrow(
       /GITHUB_PM_LOGIN/,
+    );
+  });
+
+  it('QA-01: GITHUB_API_URL (http/https) cho GitHub giả trong E2E; sai → lỗi', () => {
+    expect(
+      loadConfig({ ...S, GITHUB_ORG: 'o', GITHUB_API_URL: 'http://fake-github:4010' }).github
+        ?.apiUrl,
+    ).toBe('http://fake-github:4010');
+    expect(() => loadConfig({ ...S, GITHUB_ORG: 'o', GITHUB_API_URL: 'ftp://x' })).toThrow(
+      /GITHUB_API_URL/,
     );
   });
 
@@ -263,6 +274,7 @@ describe('loadConfig: GitHub App (RUN-02)', () => {
       skillsRepo: null,
       templateRepo: null,
       pmLogin: null,
+      apiUrl: null,
     });
   });
 

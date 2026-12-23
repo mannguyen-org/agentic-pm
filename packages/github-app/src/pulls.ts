@@ -1,13 +1,17 @@
 import { z } from 'zod';
-import { type FetchLike, GitHubAppError, RepoNameSchema, type RepoTokenProvider } from './token.js';
+import {
+  type FetchLike,
+  GitHubAppError,
+  githubApiBase,
+  RepoNameSchema,
+  type RepoTokenProvider,
+} from './token.js';
 
 /**
  * Mở PR cho branch của agent (RUN-04, 1a): chỉ API gọi, bằng installation token thu hẹp về đúng
  * repo với quyền `pull_requests: write` và `contents: read` (GitHub cần đọc được branch, thiếu
  * thì trả 422 "not all refs are readable"). Rework: PR đang mở của branch được cập nhật mô tả.
  */
-
-const API = 'https://api.github.com';
 
 export interface PullRequestRef {
   url: string;
@@ -51,8 +55,11 @@ export function createPullRequests(o: {
   tokens: RepoTokenProvider;
   owner: string;
   fetch?: FetchLike;
+  /** QA-01: mặc định https://api.github.com. */
+  apiUrl?: string;
 }): PullRequests {
   const fetchFn: FetchLike = o.fetch ?? ((url, init) => fetch(url, init));
+  const API = githubApiBase(o.apiUrl);
 
   const caller =
     (token: string) =>

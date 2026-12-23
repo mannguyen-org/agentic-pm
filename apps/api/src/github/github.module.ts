@@ -27,26 +27,33 @@ export class GithubModule {
     bootstrapOverride?: RepoBootstrapper,
   ): DynamicModule {
     const app = config.github?.app;
+    const apiUrl = config.github?.apiUrl ?? undefined;
     const real =
       config.github && app
         ? createRepoTokenProvider({
             appId: app.appId,
             privateKeyPem: app.privateKeyPem,
             org: config.github.org,
+            apiUrl,
           })
         : null;
     const value: RepoTokenProvider | null = override ?? real;
     const pulls: PullRequests | null =
       pullsOverride ??
       (config.github && value
-        ? createPullRequests({ tokens: value, owner: config.github.org })
+        ? createPullRequests({ tokens: value, owner: config.github.org, apiUrl })
         : null);
     const skillsRepo = config.github?.skillsRepo;
     const skills: SkillsSource | null =
       skillsRepo && config.github
         ? (skillsOverride ??
           (value
-            ? createSkillsSource({ tokens: value, owner: config.github.org, repo: skillsRepo })
+            ? createSkillsSource({
+                tokens: value,
+                owner: config.github.org,
+                repo: skillsRepo,
+                apiUrl,
+              })
             : null))
         : null;
     // GH-03: chỉ dựng từ App thật (cần token cấp installation); test truyền bản giả.
@@ -55,7 +62,12 @@ export class GithubModule {
       templateRepo && config.github
         ? (bootstrapOverride ??
           (real && !override
-            ? createRepoBootstrapper({ tokens: real, owner: config.github.org, templateRepo })
+            ? createRepoBootstrapper({
+                tokens: real,
+                owner: config.github.org,
+                templateRepo,
+                apiUrl,
+              })
             : null))
         : null;
     return {

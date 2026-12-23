@@ -11,7 +11,13 @@ import { z } from 'zod';
  * - Không log token hay JWT.
  */
 
-const API = 'https://api.github.com';
+/** Địa chỉ REST mặc định; QA-01 cho phép đổi (GITHUB_API_URL) để E2E trỏ sang GitHub giả. */
+export const GITHUB_API_DEFAULT = 'https://api.github.com';
+
+/** Base URL không có dấu / cuối. */
+export function githubApiBase(url?: string): string {
+  return (url ?? GITHUB_API_DEFAULT).replace(/\/+$/, '');
+}
 const REFRESH_BEFORE_MS = 5 * 60_000;
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -63,6 +69,8 @@ export interface ProviderOptions {
   org: string;
   fetch?: FetchLike;
   nowMs?: () => number;
+  /** QA-01: mặc định https://api.github.com. */
+  apiUrl?: string;
 }
 
 export class GitHubAppError extends Error {
@@ -93,6 +101,7 @@ const AccessTokenSchema = z.object({ token: z.string(), expires_at: z.string() }
 export function createRepoTokenProvider(o: ProviderOptions): RepoTokenProvider & OrgTokenProvider {
   const fetchFn: FetchLike = o.fetch ?? ((url, init) => fetch(url, init));
   const now = o.nowMs ?? Date.now;
+  const API = githubApiBase(o.apiUrl);
   const cache = new Map<string, RepoToken>();
   let installationId: number | undefined;
 
