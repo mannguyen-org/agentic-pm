@@ -3,6 +3,7 @@ import type { ProjectDetailDto, TaskDto } from '@/api/generated/model';
 import { KpiTile } from '@/components/ui/kpi-tile';
 import { Meter } from '@/components/ui/meter';
 import { phaseName } from '@/lib/project/project';
+import { PilotMetrics } from './pilot-metrics';
 
 export function overviewNumbers(project: ProjectDetailDto, tasks: TaskDto[]) {
   const current = tasks.filter((t) => t.phase === project.currentPhase);
@@ -50,6 +51,7 @@ export function OverviewTab({ project, tasks }: { project: ProjectDetailDto; tas
         />
       </section>
       <Meter value={n.progress} label={`Tiến độ ${project.code}`} />
+      <PilotMetrics projectId={project.id} />
       <section aria-labelledby="ov-active" className="glass rounded-[26px] p-5">
         <h2 id="ov-active" className="m-0 mb-2 text-lg font-bold">
           Agent đang làm

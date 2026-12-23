@@ -92,6 +92,11 @@ test('PM: đăng nhập 2FA → tạo dự án → duyệt task P0 → duyệt G
   await approve.click();
   await expect(page.getByRole('status').filter({ hasText: 'Đã approve G1' })).toBeVisible();
 
+  // QA-02: KPI pilot tính từ dữ liệu thật: task P0 được duyệt ngay lần đầu.
+  const pilot = page.getByRole('region', { name: 'Chỉ số pilot' });
+  await expect(pilot.getByText('1/1 task duyệt ngay · mục tiêu ≥ 60%')).toBeVisible();
+  await expect(pilot.getByText('$0.01', { exact: true })).toBeVisible();
+
   // 5. Dự án sang P1, task P1 được sinh.
   await expect(page.getByRole('listitem').filter({ hasText: 'P1 · Khởi động' })).toHaveAttribute(
     'aria-current',
