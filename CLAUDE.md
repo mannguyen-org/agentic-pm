@@ -35,9 +35,10 @@ docker compose -f docker-compose.dev.yml up -d   # postgres, redis, minio local
 2. Kiểm tra phụ thuộc trong `PROGRESS.md`. Nếu chưa `done` thì dừng lại, báo PM.
 3. Tạo branch `feat/<ID>-<slug>` (ví dụ `feat/API-04-task-state-machine`).
 4. **TDD cho domain logic** (state machine, gate, budget, scheduler, queue): viết test trước, chạy cho fail, rồi mới code.
-5. Commit theo Conventional Commits, có ID: `feat(api): API-04 task state machine`.
-6. Xong việc: chạy lint, typecheck, test. Cập nhật `PROGRESS.md` (trạng thái `review`, giờ thực tế, ghi chú). Tóm tắt cho PM: đã làm gì, DoD đạt chưa, việc tiếp theo.
-7. Không tự merge vào `main`. PM review PR.
+5. **Mock UI trước khi code giao diện**: việc nào thêm hoặc đổi màn hình, hộp thoại, nút trên Console (kể cả bản sửa nhỏ) thì vẽ mock trước: thêm/sửa artboard trong canvas thiết kế Console (artifact trên claude.ai), gửi link cho PM. **Chờ PM duyệt mock** rồi mới code; code bám đúng mock đã duyệt.
+6. Commit theo Conventional Commits, có ID: `feat(api): API-04 task state machine`.
+7. Xong việc: chạy lint, typecheck, test. Cập nhật `PROGRESS.md` (trạng thái `review`, giờ thực tế, ghi chú). Tóm tắt cho PM: đã làm gì, DoD đạt chưa, việc tiếp theo.
+8. Không tự merge vào `main`. PM review PR.
 
 ## Quy ước code
 - Không dùng `any`. Validate input bằng zod hoặc class-validator.
