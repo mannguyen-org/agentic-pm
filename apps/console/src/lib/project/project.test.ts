@@ -4,6 +4,8 @@ import {
   artifactTree,
   boardColumns,
   gateView,
+  reworkBlockers,
+  reworkCandidates,
   stepperItems,
   type BoardTask,
   type PhaseLike,
@@ -176,5 +178,29 @@ describe('artifactTree (3a)', () => {
       ['docs/00-intake', ['analysis.md', 'questions.md']],
       ['docs/02-design', ['erd.mmd']],
     ]);
+  });
+});
+
+describe('rework ở gate (sửa UI-04: yêu cầu làm lại task đã duyệt)', () => {
+  const tasks = [
+    { id: 'a', phase: 'P1', status: 'approved', title: 'Viết PRD' },
+    { id: 'b', phase: 'P1', status: 'running', title: 'Đang chạy' },
+    { id: 'c', phase: 'P0', status: 'approved', title: 'Phase khác' },
+    { id: 'd', phase: 'P1', status: 'rejected', title: 'Bị loại' },
+  ];
+
+  it('chỉ task approved hoặc rejected của đúng phase được chọn làm lại', () => {
+    expect(reworkCandidates(tasks, 'P1').map((t) => t.id)).toEqual(['a', 'd']);
+  });
+
+  it('cần gate đang mở, ít nhất 1 task và có nhận xét', () => {
+    expect(reworkBlockers({ gateStatus: 'open', selected: 0, feedback: ' ' })).toEqual([
+      'Chọn ít nhất 1 task cần làm lại',
+      'Nhập nhận xét để agent biết cần sửa gì',
+    ]);
+    expect(reworkBlockers({ gateStatus: 'approved', selected: 1, feedback: 'x' })).toEqual([
+      'Gate đã được quyết định',
+    ]);
+    expect(reworkBlockers({ gateStatus: 'open', selected: 2, feedback: 'Thiếu PRD' })).toEqual([]);
   });
 });

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useArtifactsControllerList } from '@/api/generated/artifacts/artifacts';
 import {
   useGatesControllerApprove,
+  useGatesControllerRequestChanges,
   useGatesControllerSetChecklistItem,
 } from '@/api/generated/gates/gates';
 import {
@@ -27,7 +28,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, Skeleton } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Toast } from '@/components/ui/toast';
-import { stepperItems, type StepItem } from '@/lib/project/project';
+import { reworkCandidates, stepperItems, type StepItem } from '@/lib/project/project';
 import { errorText } from '@/lib/wizard/submit';
 import { cn } from '@/lib/utils';
 
@@ -133,6 +134,20 @@ export default function ProjectPage() {
         setNotice({ tone: 'success', text: `Đã approve ${g.code}. Phase sau đã mở.` });
       },
       onError: (e) => setGateErr(gateError(e)),
+      onSettled: refreshAll,
+    },
+  });
+
+  const rework = useGatesControllerRequestChanges({
+    mutation: {
+      onSuccess: (g) => {
+        setGateCode(null);
+        setNotice({
+          tone: 'success',
+          text: `Đã yêu cầu làm lại ở ${g.code}. Bấm Run now để agent chạy task làm lại.`,
+        });
+      },
+      onError: (e) => setGateErr(errorText(e)),
       onSettled: refreshAll,
     },
   });
@@ -276,7 +291,7 @@ export default function ProjectPage() {
         <GateDialog
           step={openStep}
           projectStatus={p.status}
-          busy={approve.isPending || tick.isPending}
+          busy={approve.isPending || tick.isPending || rework.isPending}
           error={gateErr}
           onClose={() => setGateCode(null)}
           onToggle={(key, checked) =>
@@ -285,6 +300,10 @@ export default function ProjectPage() {
           onApprove={(feedback) =>
             openStep.gate &&
             approve.mutate({ id: openStep.gate.id, data: feedback ? { feedback } : {} })
+          }
+          reworkTasks={reworkCandidates(tasks.data ?? [], openStep.code)}
+          onRequestChanges={(taskIds, feedback) =>
+            openStep.gate && rework.mutate({ id: openStep.gate.id, data: { taskIds, feedback } })
           }
         />
       ) : null}

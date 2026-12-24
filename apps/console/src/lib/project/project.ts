@@ -150,6 +150,29 @@ export function gateView(
   return { ready: r.ready, reasons };
 }
 
+/** Task có thể yêu cầu làm lại ở gate: đã xong (approved/rejected) và thuộc phase của gate. */
+export function reworkCandidates<T extends { phase: string; status: string }>(
+  tasks: readonly T[],
+  phase: string,
+): T[] {
+  return tasks.filter(
+    (t) => t.phase === phase && (t.status === 'approved' || t.status === 'rejected'),
+  );
+}
+
+/** Lý do chưa gửi được yêu cầu làm lại (luật API: gate open, ≥1 task, feedback bắt buộc). */
+export function reworkBlockers(v: {
+  gateStatus: string;
+  selected: number;
+  feedback: string;
+}): string[] {
+  if (v.gateStatus !== 'open') return ['Gate đã được quyết định'];
+  const out: string[] = [];
+  if (v.selected === 0) out.push('Chọn ít nhất 1 task cần làm lại');
+  if (v.feedback.trim() === '') out.push('Nhập nhận xét để agent biết cần sửa gì');
+  return out;
+}
+
 /** Nhóm artifact theo thư mục (đầu vào đã sắp theo đường dẫn). */
 export function artifactTree<T extends { path: string }>(
   list: readonly T[],

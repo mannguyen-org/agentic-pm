@@ -624,7 +624,7 @@ export async function mockApi(page: Page) {
       state.detail.project.status = b.status;
       return reply(route, 200, state.detail.project);
     }
-    m = /^\/gates\/([^/]+)\/(checklist|approve)$/.exec(path);
+    m = /^\/gates\/([^/]+)\/(checklist|approve|request-changes)$/.exec(path);
     if (m && authed && m[1] !== 'g2') {
       const phase = state.detail.project.phases.find((p) => p.gate?.id === m?.[1]);
       const gate = phase?.gate;
@@ -635,6 +635,23 @@ export async function mockApi(page: Page) {
         gate.checklist = gate.checklist.map((i) =>
           i.key === b.key ? { ...i, checked: b.checked } : i,
         );
+        return reply(route, 200, gate);
+      }
+      if (m[2] === 'request-changes' && req.method() === 'POST') {
+        const b = req.postDataJSON() as { taskIds: string[]; feedback: string };
+        state.detailCalls.push(`rework:${gate.code}:${b.taskIds.join(',')}:${b.feedback}`);
+        phase.status = 'active';
+        for (const id of b.taskIds) {
+          const src = state.detail.tasks.find((t) => t.id === id);
+          if (src) {
+            state.detail.tasks.push({
+              ...src,
+              id: `${id}-r`,
+              title: `[${gate.code}] Làm lại: ${src.title}`,
+              status: 'draft',
+            });
+          }
+        }
         return reply(route, 200, gate);
       }
       if (m[2] === 'approve' && req.method() === 'POST') {
