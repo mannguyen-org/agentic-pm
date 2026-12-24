@@ -172,6 +172,8 @@ export class TasksService {
   /**
    * UI-03: đưa các task draft của phase hiện tại vào hàng đợi (dự án tạo với
    * startFirstPhase=false). Task còn chờ phụ thuộc giữ draft. Gọi lại an toàn.
+   * Task PM yêu cầu sửa (changes_requested) cũng vào lại hàng đợi ngay (requeue),
+   * không phải chờ job rework-run 13:00.
    */
   async startCurrentPhase(projectId: string, actor: Principal) {
     await this.projects.assertExists(projectId);
@@ -183,7 +185,10 @@ export class TasksService {
       throw new ConflictException(`Dự án đang ${project.status}, không start được`);
     }
     const drafts = await this.db().task.findMany({
-      where: { status: 'draft', phase: { projectId, code: project.currentPhase } },
+      where: {
+        status: { in: ['draft', 'changes_requested'] },
+        phase: { projectId, code: project.currentPhase },
+      },
       include: TASK_INCLUDE,
       orderBy: { createdAt: 'asc' },
     });
@@ -196,7 +201,8 @@ export class TasksService {
         continue;
       }
       try {
-        await this.transition(t.id, { event: 'queue' }, actor);
+        const event = t.status === 'draft' ? 'queue' : 'requeue';
+        await this.transition(t.id, { event }, actor);
         queued.push(t.id);
       } catch (err) {
         if (!(err instanceof ConflictException)) throw err;

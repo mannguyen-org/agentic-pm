@@ -156,7 +156,7 @@ export class StartPhaseDto {
   @ApiProperty({
     type: String,
     isArray: true,
-    description: 'Task còn draft: chờ phụ thuộc hoặc hết ngân sách',
+    description: 'Task chưa vào hàng đợi: chờ phụ thuộc hoặc hết ngân sách',
   })
   waiting!: string[];
 }

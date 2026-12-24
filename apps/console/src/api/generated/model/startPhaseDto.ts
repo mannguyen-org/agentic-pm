@@ -12,6 +12,6 @@ export interface StartPhaseDto {
   phase: string;
   /** Task vừa vào hàng đợi */
   queued: string[];
-  /** Task còn draft: chờ phụ thuộc hoặc hết ngân sách */
+  /** Task chưa vào hàng đợi: chờ phụ thuộc hoặc hết ngân sách */
   waiting: string[];
 }

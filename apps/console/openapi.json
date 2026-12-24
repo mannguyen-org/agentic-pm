@@ -1196,7 +1196,7 @@
             "bearer": []
           }
         ],
-        "summary": "Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn",
+        "summary": "Đưa task draft và task PM yêu cầu sửa của phase hiện tại vào hàng đợi. Gọi lại an toàn",
         "tags": [
           "tasks"
         ]
@@ -4205,7 +4205,7 @@
             }
           },
           "waiting": {
-            "description": "Task còn draft: chờ phụ thuộc hoặc hết ngân sách",
+            "description": "Task chưa vào hàng đợi: chờ phụ thuộc hoặc hết ngân sách",
             "type": "array",
             "items": {
               "type": "string"

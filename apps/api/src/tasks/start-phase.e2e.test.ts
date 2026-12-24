@@ -164,4 +164,25 @@ describe.skipIf(!url)('UI-03 · tạo dự án chưa chạy P0, rồi start', ()
     await http().post(`/projects/${q.id}/start`).set(auth(pm)).expect(500);
     spy.mockRestore();
   });
+
+  it('Run now đưa lại task PM yêu cầu sửa (changes_requested) vào hàng đợi ngay, không chờ rework-run 13:00', async () => {
+    const p = await create({ startFirstPhase: false });
+    const [first] = await db.task.findMany({ where: { phase: { projectId: p.id, code: 'P0' } } });
+    if (!first) throw new Error('thiếu task P0');
+    await db.task.update({
+      where: { id: first.id },
+      data: { status: 'changes_requested', attempt: 2 },
+    });
+    const body = (await http().post(`/projects/${p.id}/start`).set(auth(pm)).expect(200))
+      .body as StartBody;
+    expect(body.queued).toEqual([first.id]);
+    const t = await db.task.findUniqueOrThrow({ where: { id: first.id } });
+    expect(t.status).toBe('queued');
+    expect(t.attempt).toBe(0); // requeue reset lượt như rework-run
+    const audit = await db.auditLog.findFirstOrThrow({
+      where: { action: 'project.start', entityId: p.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(audit.payload).toMatchObject({ queued: [first.id] });
+  });
 });
