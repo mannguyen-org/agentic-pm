@@ -144,7 +144,7 @@ export default function ProjectPage() {
         setGateCode(null);
         setNotice({
           tone: 'success',
-          text: `Đã yêu cầu làm lại ở ${g.code}. Bấm Run now để agent chạy task làm lại.`,
+          text: `Đã yêu cầu làm lại ở ${g.code}. Bấm Run now để agent chạy task làm lại ngay.`,
         });
       },
       onError: (e) => setGateErr(errorText(e)),

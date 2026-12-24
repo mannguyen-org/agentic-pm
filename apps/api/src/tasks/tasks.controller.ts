@@ -88,7 +88,7 @@ export class TasksController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn',
+      'Đưa task draft và task PM yêu cầu sửa của phase hiện tại vào hàng đợi. Gọi lại an toàn',
   })
   @ApiOkResponse({ type: StartPhaseDto })
   @ApiNotFoundResponse()

@@ -430,7 +430,7 @@ export const useTasksControllerUpdate = <TError = void,
 }
 
 /**
- * @summary Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn
+ * @summary Đưa task draft và task PM yêu cầu sửa của phase hiện tại vào hàng đợi. Gọi lại an toàn
  */
 export const tasksControllerStart = async (projectId: string, options?: Parameters<typeof apiFetch>[1]): Promise<StartPhaseDto> => {
 
@@ -481,7 +481,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type TasksControllerStartMutationError = void
     export type TasksControllerStartMutationVariables = {projectId: string}
 
-    /** @summary Đưa task draft của phase hiện tại vào hàng đợi (dự án tạo với startFirstPhase=false). Gọi lại an toàn */
+    /** @summary Đưa task draft và task PM yêu cầu sửa của phase hiện tại vào hàng đợi. Gọi lại an toàn */
 export const useTasksControllerStart = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tasksControllerStart>>, TError,TasksControllerStartMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
