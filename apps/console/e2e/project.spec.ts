@@ -71,6 +71,37 @@ test('Approve gate: checklist tick tay rồi mới approve được', async ({ p
   expect(api.detailCalls).toEqual(['tick:pm-read:true', 'approve:G2']);
 });
 
+test('Gate: yêu cầu làm lại task đã duyệt nhầm, có nhận xét bắt buộc', async ({ page }) => {
+  const api = await mockApi(page);
+  const p1 = api.detail.project.phases[1];
+  if (p1) p1.status = 'awaiting_gate';
+  for (const t of api.detail.tasks) if (t.phase === 'P1') t.status = 'approved';
+  await login(page);
+  await page.goto('/projects/p1');
+
+  await page.getByRole('button', { name: /Gate G2 Khởi động/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Gate G2 · Khởi động' });
+  await dialog.getByRole('button', { name: 'Yêu cầu làm lại…' }).click();
+  const send = dialog.getByRole('button', { name: /Yêu cầu làm lại \(/ });
+  await expect(send).toBeDisabled();
+  await expect(dialog.getByText('Chọn ít nhất 1 task cần làm lại')).toBeVisible();
+  await expect(dialog.getByLabel('Phân tích yêu cầu')).toHaveCount(0); // task P0 không có ở G2
+
+  await dialog.getByLabel('Viết PRD').check();
+  await expect(send).toBeDisabled();
+  await dialog.getByLabel('Nhận xét cho agent (bắt buộc)').fill('Thiếu baseline, viết lại PRD');
+  await expect(send).toHaveText('Yêu cầu làm lại (1)');
+  await send.click();
+
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Đã yêu cầu làm lại ở G2' }),
+  ).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  expect(api.detailCalls).toEqual(['rework:G2:t1:Thiếu baseline, viết lại PRD']);
+  await page.getByRole('tab', { name: 'Board' }).click();
+  await expect(page.getByText('[G2] Làm lại: Viết PRD')).toBeVisible();
+});
+
 test('Tạm dừng có xác nhận, chạy tiếp, Run now', async ({ page }) => {
   const api = await mockApi(page);
   await login(page);
