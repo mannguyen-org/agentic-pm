@@ -5753,6 +5753,40 @@
           "inputRefs"
         ]
       },
+      "RunGateDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "G1",
+              "G2",
+              "G3",
+              "G4",
+              "G5",
+              "G6",
+              "G7"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "approved",
+              "rejected"
+            ]
+          },
+          "decidedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "decidedAt"
+        ]
+      },
       "RunContextDto": {
         "type": "object",
         "properties": {
@@ -5774,6 +5808,13 @@
           "feedback": {
             "type": "string",
             "description": "Markdown feedback của PM khi rework"
+          },
+          "gates": {
+            "description": "SKL-04: gate của các phase trước phase của task (G1 → G7); prompt ghi \"Trạng thái gate\"",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunGateDto"
+            }
           }
         },
         "required": [
@@ -5782,7 +5823,8 @@
           "task",
           "rework",
           "attempt",
-          "feedback"
+          "feedback",
+          "gates"
         ]
       },
       "RunEventDto": {

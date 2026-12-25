@@ -37,6 +37,8 @@ import {
   artifactUploadRequestSchema,
   RUN_EVENT_KINDS,
   RUN_EXIT_STATUSES,
+  GATE_CODES,
+  GATE_STATUSES,
   type RunContext,
   type RunEvent,
   runEventBatchSchema,
@@ -112,6 +114,12 @@ class RunTaskDto {
   @ApiPropertyOptional({ type: String, nullable: true }) dueDate!: string | null;
 }
 
+class RunGateDto {
+  @ApiProperty({ enum: GATE_CODES }) code!: string;
+  @ApiProperty({ enum: GATE_STATUSES }) status!: string;
+  @ApiProperty({ type: String, nullable: true }) decidedAt!: string | null;
+}
+
 export class RunContextDto {
   @ApiProperty() runId!: string;
   @ApiProperty({ type: RunProfileDto }) profile!: RunProfileDto;
@@ -119,6 +127,13 @@ export class RunContextDto {
   @ApiProperty() rework!: boolean;
   @ApiProperty() attempt!: number;
   @ApiProperty({ description: 'Markdown feedback của PM khi rework' }) feedback!: string;
+  @ApiProperty({
+    type: RunGateDto,
+    isArray: true,
+    description:
+      'SKL-04: gate của các phase trước phase của task (G1 → G7); prompt ghi "Trạng thái gate"',
+  })
+  gates!: RunGateDto[];
 }
 
 class ArtifactFileDto {

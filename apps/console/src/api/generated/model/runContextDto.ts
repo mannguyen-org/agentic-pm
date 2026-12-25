@@ -5,6 +5,7 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
+import type { RunGateDto } from './runGateDto';
 import type { RunProfileDto } from './runProfileDto';
 import type { RunTaskDto } from './runTaskDto';
 
@@ -16,4 +17,6 @@ export interface RunContextDto {
   attempt: number;
   /** Markdown feedback của PM khi rework */
   feedback: string;
+  /** SKL-04: gate của các phase trước phase của task (G1 → G7); prompt ghi "Trạng thái gate" */
+  gates: RunGateDto[];
 }
