@@ -223,6 +223,9 @@ const schema = z
     }
   });
 
+/** DOC-01: tên mọi biến môi trường API đọc (README phải liệt kê đủ, test env-docs kiểm). */
+export const API_ENV_KEYS: readonly string[] = Object.keys(schema.shape);
+
 export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   const parsed = schema.safeParse(env);
   if (!parsed.success) {

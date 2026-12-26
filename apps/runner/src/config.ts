@@ -61,6 +61,9 @@ const schema = z.object({
   https_proxy: z.preprocess(empty, z.url({ protocol: /^https?$/ }).optional()),
 });
 
+/** DOC-01: tên mọi biến môi trường runner đọc (README phải liệt kê đủ, test env-docs kiểm). */
+export const RUNNER_ENV_KEYS: readonly string[] = Object.keys(schema.shape);
+
 export function loadRunnerConfig(env: Record<string, string | undefined>): RunnerConfig {
   const r = schema.safeParse(env);
   if (!r.success) {
