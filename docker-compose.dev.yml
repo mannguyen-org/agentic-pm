@@ -1,7 +1,7 @@
 # Hạ tầng cho máy dev (DB-01). Chỉ dùng local, mật khẩu ở đây không phải secret.
 #   docker compose -f docker-compose.dev.yml up -d
 #   export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/agentic_pm
-#   pnpm --filter @agentic-pm/api db:migrate && pnpm --filter @agentic-pm/api db:seed
+#   pnpm build && pnpm --filter @agentic-pm/api db:migrate && pnpm --filter @agentic-pm/api db:seed
 # Test tích hợp: DATABASE_URL=postgresql://postgres:postgres@localhost:5432/agentic_pm_test pnpm test
 # Lưu trữ file (Garage, ADR-002) sẽ thêm khi có việc dùng tới.
 services:

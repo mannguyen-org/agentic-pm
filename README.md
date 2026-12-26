@@ -53,12 +53,14 @@ export JWT_SECRET=dev-secret-at-least-32-characters-long
 export AUTH_ENCRYPTION_KEY=$(openssl rand -base64 32)
 ```
 
-```bash
-pnpm --filter @agentic-pm/api db:migrate && pnpm --filter @agentic-pm/api db:seed
-```
+Build trước (sinh Prisma client và build `packages/shared`; thiếu bước này `db:seed` báo `Cannot find module '../generated/prisma/client.js'`):
 
 ```bash
 pnpm build
+```
+
+```bash
+pnpm --filter @agentic-pm/api db:migrate && pnpm --filter @agentic-pm/api db:seed
 ```
 
 ```bash

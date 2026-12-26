@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { API_ENV_KEYS } from './config.js';
 
 /** DOC-01: mọi biến môi trường API đọc phải có trong bảng "Biến môi trường" của README. */
-const readme = readFileSync(new URL('../../../../README.md', import.meta.url), 'utf8');
+const readme = readFileSync(resolve(__dirname, '../../../../README.md'), 'utf8');
 const section = readme.split('\n## ').find((s) => s.startsWith('Biến môi trường')) ?? '';
 
 describe('DOC-01 · README liệt kê biến môi trường của API', () => {
