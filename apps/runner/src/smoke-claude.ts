@@ -106,6 +106,7 @@ async function main(): Promise<number> {
     skill: null,
     notes: [],
     inputs: { requirementFiles: [], questions: [] },
+    gates: [],
   };
 
   const t0 = Date.now();

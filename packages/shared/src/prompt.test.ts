@@ -34,6 +34,7 @@ const CTX: RunContext = {
   skill: null,
   notes: [],
   inputs: { requirementFiles: [], questions: [] },
+  gates: [],
 };
 
 describe('runContextSchema (RUN-03)', () => {
@@ -104,6 +105,62 @@ describe('SKL-02: inputs (file yêu cầu + Q&A)', () => {
     ).prompt;
     expect(filesOnly).toContain('docs/requirements/original/brief.pdf');
     expect(filesOnly).not.toContain('qa.md (');
+  });
+});
+
+describe('SKL-04: trạng thái gate các phase trước', () => {
+  const P1: RunContext = {
+    ...CTX,
+    task: { ...CTX.task, phase: 'P1', skill: 'kickoff-docs' },
+    gates: [{ code: 'G1', status: 'approved', decidedAt: '2026-12-24T08:33:00.000Z' }],
+  };
+
+  it('API cũ không gửi → mặc định rỗng; từ chối gate sai mã hoặc sai trạng thái', () => {
+    const old: Record<string, unknown> = { ...CTX };
+    delete old['gates'];
+    expect(runContextSchema.parse(old).gates).toEqual([]);
+    expect(runContextSchema.parse(P1).gates).toEqual(P1.gates);
+    expect(() =>
+      runContextSchema.parse({
+        ...P1,
+        gates: [{ code: 'G9', status: 'approved', decidedAt: null }],
+      }),
+    ).toThrow();
+    expect(() =>
+      runContextSchema.parse({ ...P1, gates: [{ code: 'G1', status: 'done', decidedAt: null }] }),
+    ).toThrow();
+  });
+
+  it('gate đã duyệt → prompt nói rõ đã duyệt, ngày duyệt, artifact là đầu vào chính thức', () => {
+    const { prompt } = buildPrompt(P1, null);
+    expect(prompt).toContain('## Trạng thái gate');
+    expect(prompt).toContain('- G1: đã duyệt (24/12/2026)');
+    expect(prompt).toContain('Artifact của phase đã qua gate duyệt là đầu vào chính thức');
+    const rework = buildPrompt({ ...P1, rework: true, attempt: 2, feedback: 'Sửa PRD' }, null);
+    expect(rework.prompt.indexOf('## Trạng thái gate')).toBeLessThan(
+      rework.prompt.indexOf('# Feedback'),
+    );
+  });
+
+  it('gate mở hoặc bị từ chối → ghi đúng trạng thái; ngày giờ theo múi giờ Việt Nam', () => {
+    const { prompt } = buildPrompt(
+      {
+        ...P1,
+        gates: [
+          { code: 'G1', status: 'approved', decidedAt: '2026-12-24T18:30:00.000Z' },
+          { code: 'G2', status: 'rejected', decidedAt: '2026-12-26T01:00:00.000Z' },
+          { code: 'G3', status: 'open', decidedAt: null },
+        ],
+      },
+      null,
+    );
+    expect(prompt).toContain('- G1: đã duyệt (25/12/2026)');
+    expect(prompt).toContain('- G2: bị từ chối (26/12/2026)');
+    expect(prompt).toContain('- G3: chưa duyệt');
+  });
+
+  it('không có gate → không nhắc', () => {
+    expect(buildPrompt(CTX, null).prompt).not.toContain('Trạng thái gate');
   });
 });
 

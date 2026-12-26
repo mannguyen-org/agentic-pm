@@ -3,7 +3,7 @@
  * 5 lớp: profile (system prompt) · skill (SKILL.md) · dự án (CLAUDE.md của repo) · task · feedback.
  */
 import { z } from 'zod';
-import { AGENT_ROLES, PHASE_CODES } from './lifecycle.js';
+import { AGENT_ROLES, GATE_CODES, PHASE_CODES } from './lifecycle.js';
 import { ORIGINAL_DIR, QA_FILE, runInputsSchema } from './run-inputs.js';
 import { skillPinSchema } from './skill.js';
 
@@ -28,6 +28,9 @@ export const DEFAULT_ALLOWED_TOOLS: readonly string[] = [
   'Grep',
   ...GIT_LOCAL_TOOLS,
 ];
+
+/** Trạng thái gate (khớp enum GateStatus của DB). */
+export const GATE_STATUSES = ['open', 'approved', 'rejected'] as const;
 
 /** API trả về khi runner mở run (POST /tasks/:id/runs). */
 export const runContextSchema = z
@@ -64,9 +67,40 @@ export const runContextSchema = z
     notes: z.array(z.string()).default([]),
     /** SKL-02: file yêu cầu + Q&A, runner đặt vào docs/requirements/ trước khi Claude chạy. */
     inputs: runInputsSchema.default({ requirementFiles: [], questions: [] }),
+    /**
+     * SKL-04: gate của các phase trước phase của task (Pilot 1: agent P1 tưởng G1 chưa duyệt).
+     * API cũ không gửi → rỗng.
+     */
+    gates: z
+      .array(
+        z
+          .object({
+            code: z.enum(GATE_CODES),
+            status: z.enum(GATE_STATUSES),
+            decidedAt: z.iso.datetime().nullable(),
+          })
+          .strict(),
+      )
+      .default([]),
   })
   .strict();
 export type RunContext = z.infer<typeof runContextSchema>;
+
+const GATE_STATUS_LABEL: Readonly<Record<(typeof GATE_STATUSES)[number], string>> = {
+  open: 'chưa duyệt',
+  approved: 'đã duyệt',
+  rejected: 'bị từ chối',
+};
+
+/** Ngày dd/mm/yyyy theo giờ Việt Nam. */
+function vnDate(iso: string): string {
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(iso));
+}
 
 /** Luật chung cho mọi agent, nối sau system prompt của profile. */
 const RUNNER_RULES = `# Luật của Agentic PM Studio
@@ -116,6 +150,19 @@ export function buildPrompt(
       );
     }
     parts.push('## Yêu cầu & Q&A', 'Runner đã đặt sẵn trong repo (đã commit):', lines.join('\n'));
+  }
+  if (ctx.gates.length > 0) {
+    const lines = ctx.gates.map((g) => {
+      const label = GATE_STATUS_LABEL[g.status];
+      return g.decidedAt && g.status !== 'open'
+        ? `- ${g.code}: ${label} (${vnDate(g.decidedAt)})`
+        : `- ${g.code}: ${label}`;
+    });
+    parts.push(
+      '## Trạng thái gate',
+      lines.join('\n'),
+      'Artifact của phase đã qua gate duyệt là đầu vào chính thức của task này: dùng luôn, không hỏi lại trạng thái gate.',
+    );
   }
   if (t.dueDate) parts.push(`Deadline: ${t.dueDate}`);
   if (ctx.rework) {

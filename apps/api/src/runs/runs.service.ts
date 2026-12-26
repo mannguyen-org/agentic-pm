@@ -14,6 +14,8 @@ import {
   AGENT_PROFILE_DEFAULTS,
   agentBranch,
   parseSkillManifest,
+  PHASE_CODES,
+  type PhaseCode,
   requirementLocalNames,
   type RunContext,
   type RunInputs,
@@ -146,6 +148,7 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
     const feedback = rework ? (await this.reviews.feedback(taskId)).markdown : '';
     const { pin, notes } = await this.pinSkill(task.skill);
     const inputs = await this.loadInputs(task.phase.project.id, notes);
+    const gates = await this.priorGates(task.phase.project.id, task.phase.code);
 
     const run = await db.$transaction(async (tx) => {
       const d = AGENT_PROFILE_DEFAULTS.find((p) => p.role === task.agentRole);
@@ -231,7 +234,24 @@ export class RunsService implements OnModuleInit, OnModuleDestroy {
       skill: pin,
       notes,
       inputs,
+      gates,
     };
+  }
+
+  /** SKL-04: gate của các phase trước phase của task, theo thứ tự G1 → G7. */
+  private async priorGates(projectId: string, phase: PhaseCode): Promise<RunContext['gates']> {
+    const before = PHASE_CODES.slice(0, PHASE_CODES.indexOf(phase));
+    if (before.length === 0) return [];
+    const rows = await this.db().gate.findMany({
+      where: { phase: { projectId, code: { in: [...before] } } },
+      select: { code: true, status: true, decidedAt: true },
+      orderBy: { code: 'asc' },
+    });
+    return rows.map((g) => ({
+      code: g.code,
+      status: g.status,
+      decidedAt: g.decidedAt?.toISOString() ?? null,
+    }));
   }
 
   /**

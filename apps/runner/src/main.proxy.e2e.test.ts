@@ -97,6 +97,7 @@ describe.skipIf(!url)('runner tải file yêu cầu qua proxy egress (RUN-05, SK
           feedback: '',
           skill: null,
           notes: [],
+          gates: [],
           inputs: {
             requirementFiles: [
               {

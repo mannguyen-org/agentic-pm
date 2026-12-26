@@ -66,6 +66,7 @@ const CTX: RunContext = {
   skill: null,
   notes: [],
   inputs: { requirementFiles: [], questions: [] },
+  gates: [],
 };
 
 const RESULT = {

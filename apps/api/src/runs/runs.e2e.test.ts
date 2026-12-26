@@ -122,6 +122,8 @@ describe.skipIf(!dbUrl || !redisUrl)('RUN-03 · runs, log realtime, cancel', () 
     (await http().post(`/tasks/${taskId}/runs`).set(auth(runner)).send({}).expect(201)).body as {
       runId: string;
     };
+  const openRun2 = (taskId: string) =>
+    http().post(`/tasks/${taskId}/runs`).set(auth(runner)).send({}).expect(201);
   const ev = (n: number, text: string, kind = 'text') => ({
     seq: n,
     at: new Date().toISOString(),
@@ -171,6 +173,22 @@ describe.skipIf(!dbUrl || !redisUrl)('RUN-03 · runs, log realtime, cancel', () 
     });
     expect(audit.projectId).toBe(projectId);
     expect(audit.actor).toMatch(/^runner:/);
+  });
+
+  it('SKL-04: gửi gate của các phase trước (P0 không có; P1 thấy G1 đã duyệt kèm ngày)', async () => {
+    const { projectId, taskId } = await startedTask();
+    expect(runContextSchema.parse((await openRun2(taskId)).body).gates).toEqual([]);
+
+    const decidedAt = new Date('2026-12-24T08:33:00.000Z');
+    const p0 = await db.phase.findFirstOrThrow({ where: { projectId, code: 'P0' } });
+    const p1 = await db.phase.findFirstOrThrow({ where: { projectId, code: 'P1' } });
+    await db.gate.update({ where: { phaseId: p0.id }, data: { status: 'approved', decidedAt } });
+    await db.task.update({ where: { id: taskId }, data: { phaseId: p1.id } });
+    const ctx = runContextSchema.parse((await openRun2(taskId)).body);
+    expect(ctx.task.phase).toBe('P1');
+    expect(ctx.gates).toEqual([
+      { code: 'G1', status: 'approved', decidedAt: decidedAt.toISOString() },
+    ]);
   });
 
   it('chưa có agent_profile cho vai trò → tạo từ giá trị mặc định', async () => {

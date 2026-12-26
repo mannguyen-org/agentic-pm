@@ -10,7 +10,7 @@ Skill `kickoff-docs` (repo `agentic-pm-skills`, `skills/kickoff-docs/`) cho BA �
 | `docs/01-kickoff/plan.md` | WBS, ước lượng, milestone P2–P7, sprint plan |
 | `docs/01-kickoff/risks.md` | Risk register (owner) + RACI |
 
-Chưa có `baseline-v1.md` (G1 chưa duyệt): agent không viết gì, trả một câu hỏi blocking.
+Chưa có `baseline-v1.md`: từ 1.1.0 (SKL-04) agent tự lập baseline nếu G1 đã duyệt hoặc hết blocking; chỉ dừng hỏi khi G1 chưa duyệt và còn blocking. Xem `SKL-04-pilot1-tuning.md`.
 
 ## Kiểm story tự động (DoD: 100% story có Given/When/Then)
 

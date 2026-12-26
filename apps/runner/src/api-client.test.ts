@@ -131,6 +131,7 @@ describe('api-client', () => {
       skill: null,
       notes: [],
       inputs: { requirementFiles: [], questions: [] },
+      gates: [],
     });
     expect(open.calls[0]?.url).toBe(`http://api/tasks/${TASK}/runs`);
 
