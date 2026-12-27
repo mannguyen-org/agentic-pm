@@ -95,7 +95,7 @@ describe('summarizeDesign (SKL-05)', () => {
   it('sơ đồ lỗi + lỗi Spectral → problems có file và dòng; warning Spectral → warnings', () => {
     const c = summarizeDesign({
       diagrams: [
-        ok.diagrams[0]!,
+        ...ok.diagrams.slice(0, 1),
         {
           block: { path: 'docs/02-design/seq.md', line: 12, code: 'z' },
           error: 'Parse error on line 2:\n...\nExpecting X\n  at stack',
@@ -149,7 +149,7 @@ describe('summarizeDesign (SKL-05)', () => {
     }));
     const c = summarizeDesign({ diagrams: many, openapi: ok.openapi });
     expect(c.problems).toHaveLength(200);
-    expect(c.problems[0]!.message.length).toBeLessThanOrEqual(500);
+    expect(c.problems[0]?.message.length).toBeLessThanOrEqual(500);
     expect(() => designCheckSchema.parse(c)).not.toThrow();
   });
 

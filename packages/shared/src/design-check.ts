@@ -41,7 +41,8 @@ export function extractMermaid(path: string, text: string): MermaidBlock[] {
     let j = i + 1;
     for (; j < lines.length; j++) {
       const l = (lines[j] ?? '').trim();
-      if (l.startsWith(fence[0]!.repeat(fence.length)) && l.replace(/[`~]/g, '') === '') break;
+      const ch = fence.charAt(0);
+      if (l.length >= fence.length && [...l].every((c) => c === ch)) break;
       body.push(lines[j] ?? '');
     }
     const code = dedent(body, indent);

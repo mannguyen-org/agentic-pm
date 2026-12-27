@@ -2,7 +2,13 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkDesign, createMmdcRenderer, lintOpenApi, type DesignTools } from './design.js';
+import {
+  checkDesign,
+  createMmdcRenderer,
+  defaultDesignTools,
+  lintOpenApi,
+  type DesignTools,
+} from './design.js';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -72,6 +78,12 @@ describe('lintOpenApi (SKL-05): Spectral spectral:oas + rule bổ sung', () => {
     );
   });
 
+  it('schema không phải object (giá trị lạ) → không báo apm-schema-type', async () => {
+    const odd = GOOD_API.replace('    Order:\n', '    Flag: true\n    Order:\n');
+    const codes = (await lintOpenApi(odd, 'openapi.yaml')).map((i) => i.code);
+    expect(codes).not.toContain('apm-schema-type');
+  });
+
   it('YAML hỏng → error', async () => {
     const issues = await lintOpenApi('openapi: 3.1.0\ninfo: [\n', 'openapi.yaml');
     expect(issues.some((i) => i.severity === 'error')).toBe(true);
@@ -132,6 +144,11 @@ describe('checkDesign (SKL-05)', () => {
     });
     expect(c.rendered).toBe(0);
     expect(c.problems[0]?.message).toContain('spawn mmdc ENOENT');
+    const c2 = await checkDesign(d, {
+      render: () => Promise.reject('chuỗi lỗi'),
+      lint: async () => [],
+    });
+    expect(c2.problems[0]?.message).toContain('chuỗi lỗi');
   });
 });
 
@@ -167,7 +184,15 @@ echo '<svg/>' > "$out"
   });
 
   it('không có mmdc → báo lỗi rõ', async () => {
-    const render = createMmdcRenderer({ bin: join(ws(), 'khong-co'), timeoutMs: 10_000 });
+    const render = createMmdcRenderer({ bin: join(ws(), 'khong-co') });
     expect(await render('flowchart LR')).toMatch(/ENOENT|không chạy được mmdc/);
+  });
+});
+
+describe('defaultDesignTools (SKL-05)', () => {
+  it('lint là Spectral, render là mmdc', async () => {
+    const t = defaultDesignTools();
+    expect(t.lint).toBe(lintOpenApi);
+    expect(typeof t.render).toBe('function');
   });
 });

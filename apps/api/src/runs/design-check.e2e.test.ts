@@ -32,8 +32,6 @@ class FakePulls implements PullRequests {
   }
 }
 
-type Checklist = Array<{ key: string; checked: boolean; auto: boolean }>;
-
 const OK = {
   diagrams: 6,
   rendered: 6,
