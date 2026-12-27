@@ -3,11 +3,12 @@ import {
   type AgentJob,
   type RunContext,
   type RunResult,
+  DESIGN_CHECK_SKILLS,
   STORY_CHECK_SKILLS,
-  type StoryCheck,
 } from '@agentic-pm/shared';
-import type { ApiClient } from './api-client.js';
+import type { ApiClient, RunChecks } from './api-client.js';
 import type { CancelWatcher } from './cancel.js';
+import { checkDesign, defaultDesignTools, type DesignTools } from './design.js';
 import { createEventSink } from './event-sink.js';
 import { type DiskLimits, type DiskUsage, diskVerdict } from './disk.js';
 import type { Executor, RunOutcome } from './executor.js';
@@ -33,6 +34,8 @@ export interface RunDeps {
   diskLimits?: DiskLimits | undefined;
   /** SKL-02: tải file yêu cầu (URL ký sẵn); mặc định fetch toàn cục. */
   fetch?: ((url: string) => Promise<Response>) | undefined;
+  /** SKL-05: render Mermaid + lint OpenAPI; mặc định mmdc và Spectral trong image runner. */
+  design?: DesignTools | undefined;
 }
 
 const errText = (e: unknown) => String(e instanceof Error ? e.message : e);
@@ -88,7 +91,7 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
 
   let dir: string | null = null;
   let result: RunResult | null = null;
-  let storyCheck: StoryCheck | undefined;
+  const checks: RunChecks = {};
   let outcome: RunOutcome = {
     status: 'failed',
     usage: { tokensIn: 0, tokensOut: 0 },
@@ -173,10 +176,23 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
         sink.push('info', `đã push ${access.branch}`);
         result = collected.result;
         if (STORY_CHECK_SKILLS.includes(run.task.skill)) {
-          storyCheck = await checkStories(dir);
+          const storyCheck = await checkStories(dir);
+          checks.storyCheck = storyCheck;
           sink.push(
             'info',
             `kiểm story: ${storyCheck.withAc}/${storyCheck.total} story có Given/When/Then`,
+          );
+        }
+        if (DESIGN_CHECK_SKILLS.includes(run.task.skill)) {
+          const d = await checkDesign(dir, deps.design ?? defaultDesignTools());
+          checks.designCheck = d;
+          const o = d.openapi;
+          sink.push(
+            'info',
+            `kiểm thiết kế: ${d.rendered}/${d.diagrams} sơ đồ Mermaid render được, ` +
+              (o.found
+                ? `openapi.yaml ${o.errors} error, ${o.warnings} warning`
+                : 'chưa có openapi.yaml'),
           );
         }
       }
@@ -203,7 +219,7 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
   deps.heartbeat.setRun(null);
   if (outcome.status === 'success' && result) {
     try {
-      const c = await deps.api.completeRun(run.runId, result, storyCheck);
+      const c = await deps.api.completeRun(run.runId, result, checks);
       deps.log(`task ${job.taskId}: hoàn tất → ${c.taskStatus}, PR ${c.prUrl ?? '(không có)'}`);
       return;
     } catch (e) {

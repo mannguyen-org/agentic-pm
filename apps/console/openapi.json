@@ -6170,6 +6170,68 @@
           "warnings"
         ]
       },
+      "DesignOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "docs/02-design/openapi.yaml"
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "number",
+            "description": "Số lỗi Spectral (severity error)"
+          },
+          "warnings": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "path",
+          "found",
+          "errors",
+          "warnings"
+        ]
+      },
+      "DesignCheckDto": {
+        "type": "object",
+        "properties": {
+          "diagrams": {
+            "type": "number",
+            "description": "Số sơ đồ Mermaid trong docs/02-design"
+          },
+          "rendered": {
+            "type": "number",
+            "description": "Số sơ đồ render được bằng mmdc"
+          },
+          "openapi": {
+            "$ref": "#/components/schemas/DesignOpenApiDto"
+          },
+          "problems": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoryNoteDto"
+            }
+          },
+          "warnings": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoryNoteDto"
+            }
+          }
+        },
+        "required": [
+          "diagrams",
+          "rendered",
+          "openapi",
+          "problems",
+          "warnings"
+        ]
+      },
       "RunCompleteRequestDto": {
         "type": "object",
         "properties": {
@@ -6186,6 +6248,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/StoryCheckDto"
+              }
+            ]
+          },
+          "designCheck": {
+            "description": "SKL-05: kết quả kiểm thiết kế (run system-design): Mermaid render, Spectral; ghi vào PR",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DesignCheckDto"
               }
             ]
           }

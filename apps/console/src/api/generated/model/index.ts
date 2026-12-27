@@ -52,6 +52,8 @@ export * from './dailyReportDto';
 export * from './dashboardDto';
 export * from './dashboardProjectDto';
 export * from './dashboardProjectDtoStatus';
+export * from './designCheckDto';
+export * from './designOpenApiDto';
 export * from './diffFileDto';
 export * from './dispatchResultDto';
 export * from './downloadDto';

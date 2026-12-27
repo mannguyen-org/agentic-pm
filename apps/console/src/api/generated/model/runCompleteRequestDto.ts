@@ -5,6 +5,7 @@
  * API của Orchestrator (design mục 13). Client cho Console sinh bằng orval từ openapi.json.
  * OpenAPI spec version: console
  */
+import type { DesignCheckDto } from './designCheckDto';
 import type { RunResultDto } from './runResultDto';
 import type { StoryCheckDto } from './storyCheckDto';
 
@@ -13,4 +14,6 @@ export interface RunCompleteRequestDto {
   result: RunResultDto;
   /** SKL-03: kết quả kiểm story Gherkin (run kickoff-docs); tự tick G2 stories_gherkin */
   storyCheck?: StoryCheckDto;
+  /** SKL-05: kết quả kiểm thiết kế (run system-design): Mermaid render, Spectral; ghi vào PR */
+  designCheck?: DesignCheckDto;
 }
