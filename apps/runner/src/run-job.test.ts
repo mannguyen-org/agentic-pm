@@ -18,10 +18,9 @@ import type {
   RunEvent,
   RunFinish,
   RunResult,
-  StoryCheck,
 } from '@agentic-pm/shared';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ApiClient } from './api-client.js';
+import type { ApiClient, RunChecks } from './api-client.js';
 import type { Executor } from './executor.js';
 import { type RunDeps, runJob } from './run-job.js';
 import { createRemote } from './test/git-fixture.js';
@@ -171,7 +170,7 @@ function harness(
   const runs: Array<string | null> = [];
   const events: RunEvent[] = [];
   const finishes: RunFinish[] = [];
-  const completes: Array<{ runId: string; result: RunResult; storyCheck?: StoryCheck }> = [];
+  const completes: Array<{ runId: string; result: RunResult } & RunChecks> = [];
   const puts: Array<{ upload: ArtifactUpload; body: string }> = [];
   const order: string[] = [];
   const api: ApiClient = {
@@ -220,10 +219,10 @@ function harness(
       puts.push({ upload, body: body.toString() });
       return Promise.resolve();
     },
-    completeRun: (runId, result, storyCheck) => {
+    completeRun: (runId, result, checks) => {
       order.push('complete');
       if (opts.completeFails) return Promise.reject(new Error('complete 502'));
-      completes.push(storyCheck ? { runId, result, storyCheck } : { runId, result });
+      completes.push({ runId, result, ...checks });
       return Promise.resolve({
         taskStatus: 'awaiting_review',
         prUrl: 'https://github.com/o/r/pull/1',
@@ -610,6 +609,50 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
       warnings: [],
     });
     expect(texts(h2.events)).toContain('kiểm story: 1/2 story có Given/When/Then');
+    expect(h2.completes[0]).not.toHaveProperty('designCheck');
+  });
+
+  it('SKL-05: run system-design → kiểm docs/02-design (Mermaid + OpenAPI), gửi kèm complete', async () => {
+    const h = harness();
+    await runJob(JOB, 'job-design-0', h.deps);
+    expect(h.completes[0]).not.toHaveProperty('designCheck');
+
+    const h2 = harness();
+    const base2 = h2.deps.executor;
+    h2.deps.executor = (c) => {
+      const dir = join(c.dir, 'docs/02-design');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        join(dir, 'c4.md'),
+        '```mermaid\nflowchart LR\n  A-->B\n```\n\n```mermaid\nBAD\n```\n',
+      );
+      writeFileSync(join(dir, 'openapi.yaml'), 'openapi: 3.1.0\n');
+      return base2(c);
+    };
+    const rendered: string[] = [];
+    h2.deps.design = {
+      render: (code) => {
+        rendered.push(code);
+        return Promise.resolve(code === 'BAD' ? 'Parse error' : null);
+      },
+      lint: () =>
+        Promise.resolve([
+          { severity: 'error', line: 1, code: 'oas3-schema', message: 'thiếu info' },
+        ]),
+    };
+    const design = { ...CTX, task: { ...CTX.task, skill: 'system-design', phase: 'P2' as const } };
+    h2.deps.api.openRun = () => Promise.resolve(design);
+    await runJob(JOB, 'job-design', h2.deps);
+    expect(rendered).toEqual(['flowchart LR\n  A-->B', 'BAD']);
+    expect(h2.completes[0]?.designCheck).toMatchObject({
+      diagrams: 2,
+      rendered: 1,
+      openapi: { path: 'docs/02-design/openapi.yaml', found: true, errors: 1, warnings: 0 },
+    });
+    expect(h2.completes[0]).not.toHaveProperty('storyCheck');
+    expect(texts(h2.events)).toContain(
+      'kiểm thiết kế: 1/2 sơ đồ Mermaid render được, openapi.yaml 1 error, 0 warning',
+    );
   });
 
   it('SKL-02: file tải về sai sha256 → run failed, không chạy Claude', async () => {

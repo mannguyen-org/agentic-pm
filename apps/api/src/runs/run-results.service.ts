@@ -14,6 +14,8 @@ import {
   type ArtifactUploadRequest,
   artifactContentType,
   artifactObjectKey,
+  type DesignCheck,
+  designPassed,
   evaluateGate,
   type GateChecklistEntry,
   type GateMetrics,
@@ -159,7 +161,7 @@ export class RunResultsService {
     }
 
     // 2. PR cho branch của agent.
-    const pr = await this.openPullRequest(run, result, body.storyCheck);
+    const pr = await this.openPullRequest(run, result, body.storyCheck, body.designCheck);
 
     // 3. Ghi kết quả trong một transaction.
     const { artifacts, questionIds } = await this.db().$transaction(async (tx) => {
@@ -213,6 +215,17 @@ export class RunResultsService {
         questions: questionIds.length,
         ...(result.tests_added !== undefined ? { testsAdded: result.tests_added } : {}),
         ...(result.coverage !== undefined ? { coverage: result.coverage } : {}),
+        ...(body.designCheck
+          ? {
+              designCheck: {
+                diagrams: body.designCheck.diagrams,
+                rendered: body.designCheck.rendered,
+                openapiFound: body.designCheck.openapi.found,
+                openapiErrors: body.designCheck.openapi.errors,
+                passed: designPassed(body.designCheck),
+              },
+            }
+          : {}),
       });
       return { artifacts, questionIds };
     });
@@ -262,6 +275,7 @@ export class RunResultsService {
     run: Awaited<ReturnType<RunResultsService['load']>>,
     result: RunComplete['result'],
     storyCheck: StoryCheck | undefined,
+    designCheck: DesignCheck | undefined,
   ): Promise<{ url: string; created: boolean } | null> {
     const github = this.config.github;
     if (!github || !this.pulls) {
@@ -277,6 +291,7 @@ export class RunResultsService {
       agentRole: run.task.agentRole,
       result,
       storyCheck,
+      designCheck,
     });
     try {
       const pr = await this.pulls.ensure({ repo: repo.repo, head: run.gitBranch, ...text });

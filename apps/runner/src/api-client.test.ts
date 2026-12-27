@@ -213,7 +213,7 @@ describe('api-client', () => {
 
     // SKL-03: kèm kết quả kiểm story khi có.
     const storyCheck = { total: 1, withAc: 1, problems: [], warnings: [] };
-    await api3.completeRun(RUN, result, storyCheck);
+    await api3.completeRun(RUN, result, { storyCheck });
     expect(JSON.parse(String(done.calls[1]?.init?.body))).toEqual({ result, storyCheck });
   });
 });

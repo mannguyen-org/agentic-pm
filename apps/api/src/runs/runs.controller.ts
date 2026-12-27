@@ -183,6 +183,21 @@ class StoryCheckDto {
   @ApiProperty({ type: StoryNoteDto, isArray: true, maxItems: 200 }) warnings!: StoryNoteDto[];
 }
 
+class DesignOpenApiDto {
+  @ApiProperty({ example: 'docs/02-design/openapi.yaml' }) path!: string;
+  @ApiProperty() found!: boolean;
+  @ApiProperty({ description: 'Số lỗi Spectral (severity error)' }) errors!: number;
+  @ApiProperty() warnings!: number;
+}
+
+class DesignCheckDto {
+  @ApiProperty({ description: 'Số sơ đồ Mermaid trong docs/02-design' }) diagrams!: number;
+  @ApiProperty({ description: 'Số sơ đồ render được bằng mmdc' }) rendered!: number;
+  @ApiProperty({ type: DesignOpenApiDto }) openapi!: DesignOpenApiDto;
+  @ApiProperty({ type: StoryNoteDto, isArray: true, maxItems: 200 }) problems!: StoryNoteDto[];
+  @ApiProperty({ type: StoryNoteDto, isArray: true, maxItems: 200 }) warnings!: StoryNoteDto[];
+}
+
 export class RunCompleteRequestDto {
   @ApiProperty({ type: RunResultDto, description: 'Nội dung .agent/result.json đã kiểm tra' })
   result!: RunResultDto;
@@ -192,6 +207,12 @@ export class RunCompleteRequestDto {
       'SKL-03: kết quả kiểm story Gherkin (run kickoff-docs); tự tick G2 stories_gherkin',
   })
   storyCheck?: StoryCheckDto;
+  @ApiPropertyOptional({
+    type: DesignCheckDto,
+    description:
+      'SKL-05: kết quả kiểm thiết kế (run system-design): Mermaid render, Spectral; ghi vào PR',
+  })
+  designCheck?: DesignCheckDto;
 }
 
 class ArtifactResponseDto implements ArtifactDto {

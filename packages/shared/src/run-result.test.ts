@@ -190,6 +190,22 @@ describe('runCompleteSchema', () => {
       runCompleteSchema.safeParse({ result: { summary: 'x' }, storyCheck: { total: -1 } }).success,
     ).toBe(false);
   });
+
+  it('SKL-05: nhận kèm kết quả kiểm thiết kế (tuỳ chọn)', () => {
+    const designCheck = {
+      diagrams: 3,
+      rendered: 3,
+      openapi: { path: 'docs/02-design/openapi.yaml', found: true, errors: 0, warnings: 2 },
+      problems: [],
+      warnings: [],
+    };
+    const r = runCompleteSchema.safeParse({ result: { summary: 'x' }, designCheck });
+    expect(r.success && r.data.designCheck).toEqual(designCheck);
+    expect(
+      runCompleteSchema.safeParse({ result: { summary: 'x' }, designCheck: { diagrams: 1 } })
+        .success,
+    ).toBe(false);
+  });
 });
 
 describe('pullRequestText', () => {
@@ -249,6 +265,24 @@ describe('pullRequestText', () => {
     expect(t.body).toContain('❌ 1/2 story');
     expect(t.body).toContain('- `b.feature`: Scenario "s" (dòng 2) thiếu Then');
     expect(pullRequestText(base).body).not.toContain('Kiểm story');
+  });
+
+  it('SKL-05: có kết quả kiểm thiết kế → thêm mục Kiểm thiết kế', () => {
+    const t = pullRequestText({
+      ...base,
+      designCheck: {
+        diagrams: 2,
+        rendered: 1,
+        openapi: { path: 'docs/02-design/openapi.yaml', found: true, errors: 0, warnings: 0 },
+        problems: [
+          { path: 'docs/02-design/c4.md', message: 'sơ đồ ở dòng 5 không render được: x' },
+        ],
+        warnings: [],
+      },
+    });
+    expect(t.body).toContain('## Kiểm thiết kế (Mermaid, OpenAPI)');
+    expect(t.body).toContain('❌ 1/2 sơ đồ Mermaid render được');
+    expect(pullRequestText(base).body).not.toContain('Kiểm thiết kế');
   });
 
   it('cắt tiêu đề dài', () => {
