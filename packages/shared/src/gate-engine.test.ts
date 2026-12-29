@@ -34,7 +34,7 @@ describe('checklist gate có key và cờ auto (design 4.2)', () => {
     expect(auto).toEqual({
       G1: ['no_blocking_questions'],
       G2: ['stories_gherkin'],
-      G3: [],
+      G3: ['mock_covers_stories'],
       G4: ['ci_green', 'coverage_80', 'no_review_blockers', 'preview_running'],
       G5: ['e2e_pass', 'no_critical_high_bugs'],
       G6: ['no_critical_high_vulns'],
@@ -110,6 +110,16 @@ describe('evaluateGate: tự tick mục đo được', () => {
     expect(tick({ storiesTotal: 0, storiesWithoutAc: 0 })).toBe(false);
     expect(tick({ storiesTotal: 5, storiesWithoutAc: 1 })).toBe(false);
     expect(tick({ storiesTotal: 5, storiesWithoutAc: 0 })).toBe(true);
+  });
+
+  it('G3 (SKL-06): có story bắt buộc và mọi story có màn hình mock → tick', () => {
+    const tick = (m: Parameters<typeof evaluateGate>[1]) =>
+      evaluateGate(buildGateChecklist('G3'), m).find((i) => i.key === 'mock_covers_stories')
+        ?.checked;
+    expect(tick({})).toBe(false);
+    expect(tick({ mockStoriesRequired: 0, mockStoriesUncovered: 0 })).toBe(false);
+    expect(tick({ mockStoriesRequired: 4, mockStoriesUncovered: 1 })).toBe(false);
+    expect(tick({ mockStoriesRequired: 4, mockStoriesUncovered: 0 })).toBe(true);
   });
 
   it('không đụng mục tick tay', () => {

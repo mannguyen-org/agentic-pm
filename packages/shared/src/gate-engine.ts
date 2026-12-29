@@ -28,6 +28,9 @@ export interface GateMetrics {
   /** SKL-03: số story (.feature) và số story thiếu Given/When/Then. */
   storiesTotal?: number;
   storiesWithoutAc?: number;
+  /** SKL-06: số story @must/@should và số story chưa có màn hình mock (hoặc ảnh chụp lỗi). */
+  mockStoriesRequired?: number;
+  mockStoriesUncovered?: number;
 }
 
 type Rule = (m: GateMetrics) => boolean;
@@ -44,6 +47,7 @@ export const GATE_AUTO_RULES: Readonly<Record<string, Rule>> = {
   no_critical_high_vulns: (m) => m.openCriticalHighVulns === 0,
   smoke_pass: (m) => m.smokePassed === true,
   stories_gherkin: (m) => (m.storiesTotal ?? 0) > 0 && m.storiesWithoutAc === 0,
+  mock_covers_stories: (m) => (m.mockStoriesRequired ?? 0) > 0 && m.mockStoriesUncovered === 0,
 };
 
 export function buildGateChecklist(gate: GateCode): GateChecklistEntry[] {
