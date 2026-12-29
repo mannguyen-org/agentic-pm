@@ -143,7 +143,8 @@ describe('createTailwindBuilder', () => {
     put(
       root,
       'assets/tailwind.css',
-      '@import "tailwindcss";\n@import \'tailwindcss/utilities\' layer(u);',
+      '/* không @plugin, @config, @import "x.css" */\n@import "tailwindcss";\n' +
+        "@import 'tailwindcss/utilities' layer(u);",
     );
     expect(await b(root)).toBeNull();
     expect(existsSync(ran)).toBe(true);

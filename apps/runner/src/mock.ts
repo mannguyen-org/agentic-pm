@@ -55,6 +55,8 @@ const errText = (e: unknown): string => (e instanceof Error ? e.message : String
  * kéo được file khác vào. Chỉ cho `@import "tailwindcss"` (và `tailwindcss/...`).
  */
 export function tailwindPolicyError(css: string): string | null {
+  // Comment CSS không được Tailwind thực thi; bỏ trước khi kiểm để không bắt nhầm chữ trong đó.
+  css = css.replace(/\/\*[\s\S]*?\*\//g, '');
   if (/@(plugin|config)\b/i.test(css))
     return 'không cho phép @plugin / @config trong CSS mock (chạy JS)';
   for (const m of css.matchAll(/@import\s+([^;]*)/gi)) {
