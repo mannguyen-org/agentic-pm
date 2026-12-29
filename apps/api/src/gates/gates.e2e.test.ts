@@ -65,6 +65,8 @@ const ALL_GREEN = {
   smokePassed: true,
   storiesTotal: 3,
   storiesWithoutAc: 0,
+  mockStoriesRequired: 3,
+  mockStoriesUncovered: 0,
 };
 
 describe.skipIf(!url)('API-05 · phase & gate engine', () => {

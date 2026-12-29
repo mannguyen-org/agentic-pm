@@ -4360,6 +4360,14 @@
           "storiesWithoutAc": {
             "type": "number",
             "description": "SKL-03: số story thiếu Given/When/Then"
+          },
+          "mockStoriesRequired": {
+            "type": "number",
+            "description": "SKL-06: số story @must/@should cần màn mock"
+          },
+          "mockStoriesUncovered": {
+            "type": "number",
+            "description": "SKL-06: số story chưa có màn mock (ảnh chụp lỗi tính ≥ 1)"
           }
         }
       },
