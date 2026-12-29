@@ -19,6 +19,9 @@ import {
   evaluateGate,
   type GateChecklistEntry,
   type GateMetrics,
+  type MockCheck,
+  mockMetrics,
+  mockPassed,
   parseGithubRepoUrl,
   pullRequestText,
   type RunComplete,
@@ -161,7 +164,7 @@ export class RunResultsService {
     }
 
     // 2. PR cho branch của agent.
-    const pr = await this.openPullRequest(run, result, body.storyCheck, body.designCheck);
+    const pr = await this.openPullRequest(run, result, body);
 
     // 3. Ghi kết quả trong một transaction.
     const { artifacts, questionIds } = await this.db().$transaction(async (tx) => {
@@ -203,6 +206,8 @@ export class RunResultsService {
       }
       if (body.storyCheck)
         await this.recordStoryCheck(tx, actor, task.phaseId, runId, body.storyCheck);
+      if (body.mockCheck)
+        await this.recordMockCheck(tx, actor, task.phaseId, runId, body.mockCheck);
       await tx.agentRun.update({
         where: { id: runId },
         data: { summary: result.summary, prUrl: pr?.url ?? null },
@@ -223,6 +228,18 @@ export class RunResultsService {
                 openapiFound: body.designCheck.openapi.found,
                 openapiErrors: body.designCheck.openapi.errors,
                 passed: designPassed(body.designCheck),
+              },
+            }
+          : {}),
+        ...(body.mockCheck
+          ? {
+              mockCheck: {
+                screens: body.mockCheck.screens,
+                shotsOk: body.mockCheck.shotsOk,
+                shots: body.mockCheck.shots,
+                storiesRequired: body.mockCheck.storiesRequired,
+                storiesCovered: body.mockCheck.storiesCovered,
+                passed: mockPassed(body.mockCheck),
               },
             }
           : {}),
@@ -271,11 +288,42 @@ export class RunResultsService {
     await writeAudit(tx, actor, 'gate.metrics', 'gate', gate.id, { ...input, runId });
   }
 
+  /**
+   * SKL-06: độ phủ mock → mục G3 mock_covers_stories (gate đang open). Dự án tạo trước SKL-06 lưu
+   * mục này auto=false: chuyển sang auto rồi tick theo số liệu như mục auto khác.
+   */
+  private async recordMockCheck(
+    tx: Prisma.TransactionClient,
+    actor: Principal,
+    phaseId: string,
+    runId: string,
+    check: MockCheck,
+  ): Promise<void> {
+    await lockPhase(tx, phaseId);
+    const gate = await tx.gate.findUnique({ where: { phaseId } });
+    const stored = (gate?.checklist ?? []) as unknown as GateChecklistEntry[];
+    if (!gate || gate.status !== 'open' || !stored.some((i) => i.key === 'mock_covers_stories')) {
+      return;
+    }
+    const checklist = stored.map((i) =>
+      i.key === 'mock_covers_stories' ? { ...i, auto: true } : i,
+    );
+    const input = mockMetrics(check);
+    const metrics: GateMetrics = { ...(gate.metrics as GateMetrics), ...input };
+    await tx.gate.update({
+      where: { id: gate.id },
+      data: {
+        metrics: metrics as unknown as Prisma.InputJsonValue,
+        checklist: evaluateGate(checklist, metrics) as unknown as Prisma.InputJsonValue,
+      },
+    });
+    await writeAudit(tx, actor, 'gate.metrics', 'gate', gate.id, { ...input, runId });
+  }
+
   private async openPullRequest(
     run: Awaited<ReturnType<RunResultsService['load']>>,
     result: RunComplete['result'],
-    storyCheck: StoryCheck | undefined,
-    designCheck: DesignCheck | undefined,
+    checks: { storyCheck?: StoryCheck; designCheck?: DesignCheck; mockCheck?: MockCheck },
   ): Promise<{ url: string; created: boolean } | null> {
     const github = this.config.github;
     if (!github || !this.pulls) {
@@ -290,8 +338,9 @@ export class RunResultsService {
       runId: run.id,
       agentRole: run.task.agentRole,
       result,
-      storyCheck,
-      designCheck,
+      storyCheck: checks.storyCheck,
+      designCheck: checks.designCheck,
+      mockCheck: checks.mockCheck,
     });
     try {
       const pr = await this.pulls.ensure({ repo: repo.repo, head: run.gitBranch, ...text });

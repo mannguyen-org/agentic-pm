@@ -6,6 +6,7 @@
  * OpenAPI spec version: console
  */
 import type { DesignCheckDto } from './designCheckDto';
+import type { MockCheckDto } from './mockCheckDto';
 import type { RunResultDto } from './runResultDto';
 import type { StoryCheckDto } from './storyCheckDto';
 
@@ -16,4 +17,6 @@ export interface RunCompleteRequestDto {
   storyCheck?: StoryCheckDto;
   /** SKL-05: kết quả kiểm thiết kế (run system-design): Mermaid render, Spectral; ghi vào PR */
   designCheck?: DesignCheckDto;
+  /** SKL-06: kết quả kiểm mock UI (run ui-design): độ phủ story, ảnh chụp; tự tick G3 mock_covers_stories */
+  mockCheck?: MockCheckDto;
 }

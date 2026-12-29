@@ -198,6 +198,28 @@ class DesignCheckDto {
   @ApiProperty({ type: StoryNoteDto, isArray: true, maxItems: 200 }) warnings!: StoryNoteDto[];
 }
 
+class MockCheckDto {
+  @ApiProperty({ description: 'Số màn hình mock (design/mockups/**/*.html, trừ index)' })
+  screens!: number;
+  @ApiProperty({ description: 'Số ảnh cần chụp (màn hình × khổ desktop, mobile)' }) shots!: number;
+  @ApiProperty({ description: 'Số ảnh chụp được' }) shotsOk!: number;
+  @ApiProperty({ description: 'Số story @must/@should (hoặc chưa gắn MoSCoW)' })
+  storiesRequired!: number;
+  @ApiProperty({ description: 'Số story bắt buộc có ít nhất một màn hình' })
+  storiesCovered!: number;
+  @ApiProperty({ description: 'Số sơ đồ Mermaid trong docs/02-design/ui' }) diagrams!: number;
+  @ApiProperty({ description: 'Số sơ đồ render được' }) rendered!: number;
+  @ApiProperty({
+    type: String,
+    isArray: true,
+    maxItems: 200,
+    description: 'Story chưa có màn hình',
+  })
+  uncovered!: string[];
+  @ApiProperty({ type: StoryNoteDto, isArray: true, maxItems: 200 }) problems!: StoryNoteDto[];
+  @ApiProperty({ type: StoryNoteDto, isArray: true, maxItems: 200 }) warnings!: StoryNoteDto[];
+}
+
 export class RunCompleteRequestDto {
   @ApiProperty({ type: RunResultDto, description: 'Nội dung .agent/result.json đã kiểm tra' })
   result!: RunResultDto;
@@ -213,6 +235,12 @@ export class RunCompleteRequestDto {
       'SKL-05: kết quả kiểm thiết kế (run system-design): Mermaid render, Spectral; ghi vào PR',
   })
   designCheck?: DesignCheckDto;
+  @ApiPropertyOptional({
+    type: MockCheckDto,
+    description:
+      'SKL-06: kết quả kiểm mock UI (run ui-design): độ phủ story, ảnh chụp; tự tick G3 mock_covers_stories',
+  })
+  mockCheck?: MockCheckDto;
 }
 
 class ArtifactResponseDto implements ArtifactDto {
