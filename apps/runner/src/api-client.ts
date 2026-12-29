@@ -9,6 +9,7 @@ import {
   type RunFinish,
   type RunResult,
   type DesignCheck,
+  type MockCheck,
   type StoryCheck,
 } from '@agentic-pm/shared';
 
@@ -37,10 +38,11 @@ export interface ApiClient {
   ): Promise<{ taskStatus: string; prUrl: string | null }>;
 }
 
-/** Kết quả runner tự kiểm sau run (SKL-03 story, SKL-05 thiết kế), gửi kèm complete. */
+/** Kết quả runner tự kiểm sau run (SKL-03 story, SKL-05 thiết kế, SKL-06 mock), gửi kèm complete. */
 export interface RunChecks {
   storyCheck?: StoryCheck;
   designCheck?: DesignCheck;
+  mockCheck?: MockCheck;
 }
 
 export class ApiError extends Error {

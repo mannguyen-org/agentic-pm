@@ -23,6 +23,7 @@
     "@stoplight/spectral-rulesets": "^1.23.1",
     "bullmq": "^5.81.6",
     "ioredis": "^5.11.1",
+    "playwright-core": "1.66.1",
     "undici": "^7.30.5",
     "zod": "^4.6.7"
   },

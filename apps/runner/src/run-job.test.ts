@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type {
   AgentJob,
   ArtifactUpload,
@@ -653,6 +653,61 @@ describe('runJob (RUN-03, RUN-04): start → mở run → clone → Claude → a
     expect(texts(h2.events)).toContain(
       'kiểm thiết kế: 1/2 sơ đồ Mermaid render được, openapi.yaml 1 error, 0 warning',
     );
+  });
+
+  it('SKL-06: run ui-design → build CSS + chụp mock trước khi push, ảnh có trong branch, gửi mockCheck', async () => {
+    const h = harness();
+    const base = h.deps.executor;
+    h.deps.executor = (c) => {
+      const s = join(c.dir, 'docs/01-kickoff/stories');
+      mkdirSync(s, { recursive: true });
+      writeFileSync(
+        join(s, 'a.feature'),
+        '@must\nFeature: A\n  Scenario: s\n    Given a\n    When b\n    Then c\n',
+      );
+      const m = join(c.dir, 'design/mockups');
+      mkdirSync(m, { recursive: true });
+      writeFileSync(join(m, 'a.html'), '<meta name="story" content="a.feature">');
+      return base(c);
+    };
+    h.deps.mock = {
+      buildCss: (root) => {
+        mkdirSync(join(root, 'assets'), { recursive: true });
+        writeFileSync(join(root, 'assets/app.css'), 'h1{}');
+        return Promise.resolve(null);
+      },
+      capture: (_root, jobs) => {
+        for (const j of jobs) {
+          mkdirSync(dirname(j.out), { recursive: true });
+          writeFileSync(j.out, 'PNG');
+        }
+        return Promise.resolve(jobs.map(() => null));
+      },
+      render: () => Promise.resolve(null),
+    };
+    const ui = { ...CTX, task: { ...CTX.task, skill: 'ui-design', phase: 'P2' as const } };
+    h.deps.api.openRun = () => Promise.resolve(ui);
+    await runJob(JOB, 'job-mock', h.deps);
+    expect(h.remote.files(`agent/${TASK}`)).toEqual(
+      expect.arrayContaining([
+        'design/mockups/a.html',
+        'design/mockups/assets/app.css',
+        'design/mockups/screenshots/a-desktop.png',
+        'design/mockups/screenshots/a-mobile.png',
+      ]),
+    );
+    expect(h.completes[0]?.mockCheck).toMatchObject({
+      screens: 1,
+      shots: 2,
+      shotsOk: 2,
+      storiesRequired: 1,
+      storiesCovered: 1,
+    });
+    expect(h.completes[0]).not.toHaveProperty('designCheck');
+    expect(texts(h.events)).toContain(
+      'kiểm mock: 1/1 story có màn hình, 1 màn hình, chụp được 2/2 ảnh, 0/0 sơ đồ render được',
+    );
+    expect(texts(h.events)).toContain('đã commit CSS và ảnh chụp mock UI');
   });
 
   it('SKL-02: file tải về sai sha256 → run failed, không chạy Claude', async () => {
