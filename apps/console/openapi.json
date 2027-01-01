@@ -4360,6 +4360,14 @@
           "storiesWithoutAc": {
             "type": "number",
             "description": "SKL-03: số story thiếu Given/When/Then"
+          },
+          "mockStoriesRequired": {
+            "type": "number",
+            "description": "SKL-06: số story @must/@should cần màn mock"
+          },
+          "mockStoriesUncovered": {
+            "type": "number",
+            "description": "SKL-06: số story chưa có màn mock (ảnh chụp lỗi tính ≥ 1)"
           }
         }
       },
@@ -6232,6 +6240,73 @@
           "warnings"
         ]
       },
+      "MockCheckDto": {
+        "type": "object",
+        "properties": {
+          "screens": {
+            "type": "number",
+            "description": "Số màn hình mock (design/mockups/**/*.html, trừ index)"
+          },
+          "shots": {
+            "type": "number",
+            "description": "Số ảnh cần chụp (màn hình × khổ desktop, mobile)"
+          },
+          "shotsOk": {
+            "type": "number",
+            "description": "Số ảnh chụp được"
+          },
+          "storiesRequired": {
+            "type": "number",
+            "description": "Số story @must/@should (hoặc chưa gắn MoSCoW)"
+          },
+          "storiesCovered": {
+            "type": "number",
+            "description": "Số story bắt buộc có ít nhất một màn hình"
+          },
+          "diagrams": {
+            "type": "number",
+            "description": "Số sơ đồ Mermaid trong docs/02-design/ui"
+          },
+          "rendered": {
+            "type": "number",
+            "description": "Số sơ đồ render được"
+          },
+          "uncovered": {
+            "maxItems": 200,
+            "description": "Story chưa có màn hình",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "problems": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoryNoteDto"
+            }
+          },
+          "warnings": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoryNoteDto"
+            }
+          }
+        },
+        "required": [
+          "screens",
+          "shots",
+          "shotsOk",
+          "storiesRequired",
+          "storiesCovered",
+          "diagrams",
+          "rendered",
+          "uncovered",
+          "problems",
+          "warnings"
+        ]
+      },
       "RunCompleteRequestDto": {
         "type": "object",
         "properties": {
@@ -6256,6 +6331,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/DesignCheckDto"
+              }
+            ]
+          },
+          "mockCheck": {
+            "description": "SKL-06: kết quả kiểm mock UI (run ui-design): độ phủ story, ảnh chụp; tự tick G3 mock_covers_stories",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MockCheckDto"
               }
             ]
           }

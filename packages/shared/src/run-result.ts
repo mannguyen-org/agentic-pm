@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { designCheckMarkdown, designCheckSchema, type DesignCheck } from './design-check.js';
+import { mockCheckMarkdown, mockCheckSchema, type MockCheck } from './mock-check.js';
 import { storyCheckMarkdown, storyCheckSchema, type StoryCheck } from './story-check.js';
 
 /** Khớp enum ArtifactType trong Prisma. */
@@ -160,6 +161,7 @@ export const runCompleteSchema = z
     result: runResultSchema,
     storyCheck: storyCheckSchema.optional(),
     designCheck: designCheckSchema.optional(),
+    mockCheck: mockCheckSchema.optional(),
   })
   .strict();
 export type RunComplete = z.infer<typeof runCompleteSchema>;
@@ -173,6 +175,7 @@ export function pullRequestText(o: {
   result: RunResult;
   storyCheck?: StoryCheck | undefined;
   designCheck?: DesignCheck | undefined;
+  mockCheck?: MockCheck | undefined;
 }): { title: string; body: string } {
   const r = o.result;
   const lines = ['## Tóm tắt', '', r.summary, ''];
@@ -190,6 +193,7 @@ export function pullRequestText(o: {
   }
   if (o.storyCheck) lines.push(...storyCheckMarkdown(o.storyCheck));
   if (o.designCheck) lines.push(...designCheckMarkdown(o.designCheck));
+  if (o.mockCheck) lines.push(...mockCheckMarkdown(o.mockCheck));
   if (r.artifacts.length) {
     lines.push('## Artifact', '', ...r.artifacts.map((a) => `- \`${a.path}\` (${a.type})`), '');
   }

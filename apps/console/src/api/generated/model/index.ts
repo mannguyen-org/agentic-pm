@@ -83,6 +83,7 @@ export * from './meDto';
 export * from './meDtoKind';
 export * from './meDtoRole';
 export * from './metricsDto';
+export * from './mockCheckDto';
 export * from './pendingDto';
 export * from './phaseDto';
 export * from './phaseDtoCode';

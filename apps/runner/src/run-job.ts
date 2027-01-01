@@ -4,11 +4,13 @@ import {
   type RunContext,
   type RunResult,
   DESIGN_CHECK_SKILLS,
+  MOCK_CHECK_SKILLS,
   STORY_CHECK_SKILLS,
 } from '@agentic-pm/shared';
 import type { ApiClient, RunChecks } from './api-client.js';
 import type { CancelWatcher } from './cancel.js';
 import { checkDesign, defaultDesignTools, type DesignTools } from './design.js';
+import { checkMock, defaultMockTools, type MockTools } from './mock.js';
 import { createEventSink } from './event-sink.js';
 import { type DiskLimits, type DiskUsage, diskVerdict } from './disk.js';
 import type { Executor, RunOutcome } from './executor.js';
@@ -36,6 +38,8 @@ export interface RunDeps {
   fetch?: ((url: string) => Promise<Response>) | undefined;
   /** SKL-05: render Mermaid + lint OpenAPI; mặc định mmdc và Spectral trong image runner. */
   design?: DesignTools | undefined;
+  /** SKL-06: build CSS + chụp mock + render sơ đồ UI; mặc định Tailwind, Chromium, mmdc. */
+  mock?: MockTools | undefined;
 }
 
 const errText = (e: unknown) => String(e instanceof Error ? e.message : e);
@@ -171,6 +175,24 @@ export async function runJob(job: AgentJob, jobId: string, deps: RunDeps): Promi
         }
         if (await commitLeftovers({ dir, message: leftoverMessage(run.task.title) })) {
           sink.push('info', 'agent chưa commit hết, runner tự commit phần còn lại');
+        }
+        // SKL-06: CSS và ảnh chụp mock phải nằm trong branch trước khi push để PR có ảnh.
+        if (MOCK_CHECK_SKILLS.includes(run.task.skill)) {
+          const m = await checkMock(dir, deps.mock ?? defaultMockTools());
+          checks.mockCheck = m;
+          sink.push(
+            'info',
+            `kiểm mock: ${m.storiesCovered}/${m.storiesRequired} story có màn hình, ${m.screens} màn hình, ` +
+              `chụp được ${m.shotsOk}/${m.shots} ảnh, ${m.rendered}/${m.diagrams} sơ đồ render được`,
+          );
+          if (
+            await commitLeftovers({
+              dir,
+              message: 'docs(design): CSS và ảnh chụp mock UI (runner)',
+            })
+          ) {
+            sink.push('info', 'đã commit CSS và ảnh chụp mock UI');
+          }
         }
         await pushBranch({ dir, branch: access.branch, token: access.token });
         sink.push('info', `đã push ${access.branch}`);

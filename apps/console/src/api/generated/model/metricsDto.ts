@@ -29,4 +29,8 @@ export interface MetricsDto {
   storiesTotal?: number;
   /** SKL-03: số story thiếu Given/When/Then */
   storiesWithoutAc?: number;
+  /** SKL-06: số story @must/@should cần màn mock */
+  mockStoriesRequired?: number;
+  /** SKL-06: số story chưa có màn mock (ảnh chụp lỗi tính ≥ 1) */
+  mockStoriesUncovered?: number;
 }

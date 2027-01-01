@@ -206,6 +206,26 @@ describe('runCompleteSchema', () => {
         .success,
     ).toBe(false);
   });
+
+  it('SKL-06: nhận kèm kết quả kiểm mock UI (tuỳ chọn)', () => {
+    const mockCheck = {
+      screens: 2,
+      shots: 4,
+      shotsOk: 4,
+      storiesRequired: 2,
+      storiesCovered: 2,
+      diagrams: 1,
+      rendered: 1,
+      uncovered: [],
+      problems: [],
+      warnings: [],
+    };
+    const r = runCompleteSchema.safeParse({ result: { summary: 'x' }, mockCheck });
+    expect(r.success && r.data.mockCheck).toEqual(mockCheck);
+    expect(
+      runCompleteSchema.safeParse({ result: { summary: 'x' }, mockCheck: { screens: 1 } }).success,
+    ).toBe(false);
+  });
 });
 
 describe('pullRequestText', () => {
@@ -283,6 +303,27 @@ describe('pullRequestText', () => {
     expect(t.body).toContain('## Kiểm thiết kế (Mermaid, OpenAPI)');
     expect(t.body).toContain('❌ 1/2 sơ đồ Mermaid render được');
     expect(pullRequestText(base).body).not.toContain('Kiểm thiết kế');
+  });
+
+  it('SKL-06: có kết quả kiểm mock → thêm mục Kiểm mock UI', () => {
+    const t = pullRequestText({
+      ...base,
+      mockCheck: {
+        screens: 2,
+        shots: 4,
+        shotsOk: 4,
+        storiesRequired: 2,
+        storiesCovered: 2,
+        diagrams: 1,
+        rendered: 1,
+        uncovered: [],
+        problems: [],
+        warnings: [],
+      },
+    });
+    expect(t.body).toContain('## Kiểm mock UI');
+    expect(t.body).toContain('✅ 2/2 story @must/@should có màn hình mock');
+    expect(pullRequestText(base).body).not.toContain('Kiểm mock UI');
   });
 
   it('cắt tiêu đề dài', () => {

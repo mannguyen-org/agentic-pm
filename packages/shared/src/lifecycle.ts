@@ -229,7 +229,7 @@ export const GATE_CHECKLISTS: Readonly<Record<GateCode, GateChecklist>> = {
     name: 'Thiết kế',
     items: [
       { key: 'design_consistent', label: 'C4 + ERD + OpenAPI nhất quán với nhau', auto: false },
-      { key: 'mock_covers_stories', label: 'Mock UI phủ toàn bộ story', auto: false },
+      { key: 'mock_covers_stories', label: 'Mock UI phủ toàn bộ story', auto: true },
       { key: 'adr_written', label: 'ADR cho các quyết định lớn', auto: false },
       {
         key: 'threat_model_mitigated',
